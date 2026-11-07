@@ -364,7 +364,7 @@ fn prepare_operation(
                 "-Action".into(),
                 "Set".into(),
                 "-ConfigPath".into(),
-                model_config_path(&web_root).to_string_lossy().into_owned(),
+                model_config_path(web_root).to_string_lossy().into_owned(),
                 "-BaseUrl".into(),
                 base_url,
                 "-Model".into(),
@@ -789,7 +789,10 @@ mod tests {
             .arguments
             .iter()
             .any(|argument| argument == "-ReuseVerifiedArtifacts"));
-        assert!(!fast.arguments.iter().any(|argument| argument == "-SkipTests"));
+        assert!(!fast
+            .arguments
+            .iter()
+            .any(|argument| argument == "-SkipTests"));
         let skipped = prepare_operation(
             root,
             OperationRequest::DeployLocal {

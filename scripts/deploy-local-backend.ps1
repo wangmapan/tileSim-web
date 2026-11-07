@@ -111,8 +111,20 @@ function Remove-BridgeValidationState {
 function Test-WslExecutable {
     param([string]$Path)
     if ([string]::IsNullOrWhiteSpace($Path)) { return $false }
-    & wsl.exe -d $WslDistro --exec test -x $Path *> $null
-    return $LASTEXITCODE -eq 0
+    # Recent WSL builds emit the localhost-proxy notice on stderr even when
+    # the command succeeds.  With PowerShell's native-command error handling
+    # enabled by this script, redirecting all streams to $null can still turn
+    # that diagnostic into a terminating NativeCommandError.  Keep the probe
+    # fail-closed on the exit code while treating the known stderr diagnostic
+    # as non-fatal.
+    $previousPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = "Continue"
+        & wsl.exe -d $WslDistro --exec test -x $Path 2>$null 1>$null
+        return $LASTEXITCODE -eq 0
+    } finally {
+        $ErrorActionPreference = $previousPreference
+    }
 }
 
 function Get-WslFileDigest {
