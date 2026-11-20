@@ -311,6 +311,10 @@
   border-radius: 8px;
   background: var(--surface-muted);
 }
+.experiment-model-field {
+  max-width: 28rem;
+  margin: 0 25px 16px;
+}
 .experiment-input-toolbar {
   display: flex;
   gap: 14px;
@@ -466,6 +470,10 @@
   align-items: start;
   min-width: 0;
 }
+.topology-workspace:not(:has(.topology-device-inspector)) {
+  grid-template-columns: minmax(210px, 260px) minmax(0, 1fr);
+  grid-template-areas: "resources canvas";
+}
 .topology-resource-list {
   grid-area: resources;
   min-width: 0;
@@ -476,13 +484,49 @@
 }
 .topology-resource-list .device-inventory__header {
   display: grid;
-  gap: 8px;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 10px 8px;
+  align-items: center;
+}
+.topology-resource-list .device-inventory__header > svg {
+  grid-row: 1;
+  grid-column: 1;
+}
+.topology-resource-list .device-inventory__header > div:not(.device-inventory__add) {
+  grid-row: 1;
+  grid-column: 2;
 }
 .topology-resource-list .device-inventory__count {
-  margin-left: 0;
+  grid-row: 2;
+  grid-column: 1 / -1;
+  margin: 0;
 }
 .topology-resource-list .device-inventory__add {
-  flex-wrap: wrap;
+  grid-row: 3;
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.topology-resource-list .device-inventory__count {
+  display: grid;
+  grid-template-columns: auto minmax(72px, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+.topology-resource-list .device-inventory__count input {
+  width: 100%;
+  min-height: 32px;
+}
+.topology-resource-list .device-inventory__add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.topology-resource-list .device-inventory__add select,
+.topology-resource-list .device-inventory__add .button {
+  width: 100%;
+  min-height: 32px;
+  margin: 0;
+  justify-content: center;
 }
 .topology-resource-list .device-inventory-row {
   display: grid;
@@ -797,8 +841,8 @@
   color: var(--accent-ink);
 }
 .topology-canvas-scroll {
-  height: clamp(320px, 58vh, 620px);
-  min-height: 320px;
+  height: calc(100vh - 220px);
+  min-height: 480px;
   overflow: auto;
   border-radius: 7px;
   overscroll-behavior: contain;
@@ -992,7 +1036,7 @@
 }
 .topology-summary {
   display: grid;
-  grid-template-columns: repeat(3, minmax(92px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1px;
   overflow: hidden;
   border: 1px solid var(--line);
@@ -2157,10 +2201,7 @@
     grid-column: auto;
   }
   .topology-summary {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .topology-summary__metric:last-child {
-    grid-column: 1 / -1;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .topology-editor__body--selected {
     grid-template-columns: minmax(0, 1fr);
@@ -3024,20 +3065,6 @@ details > summary:hover {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .experiment-module-card,
-  .experiment-module-card::before,
-  .module-panel-enter-active,
-  .module-panel-leave-active {
-    transition: none;
-  }
-
-  .experiment-module-card:hover,
-  .experiment-module-card.is-active {
-    transform: none;
-  }
-}
-
 @media (max-width: 620px) {
   .app-header {
     height: 72px;
@@ -3254,16 +3281,6 @@ details > summary:hover {
   .toast-stack {
     right: 16px;
     bottom: 16px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    transition: none !important;
-    animation: none !important;
   }
 }
 

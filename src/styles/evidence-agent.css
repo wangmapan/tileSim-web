@@ -3,7 +3,6 @@
   gap: 20px;
   min-width: 0;
 }
-
 .evidence-agent-hero {
   overflow: hidden;
 }
@@ -912,16 +911,5 @@
   .evidence-agent-citation-identity dl,
   .evidence-agent-citations > li {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .evidence-agent-stack *,
-  .evidence-agent-stack *::before,
-  .evidence-agent-stack *::after {
-    scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
   }
 }

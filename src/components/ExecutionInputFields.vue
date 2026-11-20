@@ -1,15 +1,23 @@
 <script setup lang="ts">
-import { reactive } from "vue";
+import { computed, reactive } from "vue";
 import type { ExecutionDocument as Document } from "../contracts/execution-authoring";
 import { parseJsonLossless } from "../contracts/lossless-json";
+import { fieldLabel, optionLabel } from "./execution-field-labels";
+import SelectMenu from "./SelectMenu.vue";
 const cloneDocument = <T,>(value: T): T => JSON.parse(JSON.stringify(value));
 const props = defineProps<{
   value: Document;
   path?: string;
   blockedOptions?: Record<string, Record<string, string>>;
+  rankDevices?: string[];
   readonlyFields?: Record<string, string>;
+  omitKeys?: string[];
+  expanded?: boolean;
 }>();
 const emit = defineEmits<{ change: [path: string, value: unknown]; invalid: [path: string, message: string] }>();
+const visibleEntries = computed(() =>
+  Object.entries(props.value || {}).filter(([key]) => !(props.omitKeys || []).includes(key)),
+);
 const errors = reactive<Record<string, string>>({});
 const enums: Record<string, string[]> = {
   kind: ["device", "allreduce", "sendrecv"],
@@ -18,7 +26,6 @@ const enums: Record<string, string[]> = {
   view: ["aggregate", "expanded"],
   tilelang_model_dtype: ["float16", "bfloat16"],
   phase: ["prefill", "decode"],
-  operation: ["norm_qkv", "attention_output", "norm_gate_up", "activation_down", "final_norm_lm_head"],
   source: ["declared", "compiler_metadata", "launch_observation"],
   memory_policy: ["reload_operands", "wave_operand_reuse"],
   mapping: ["output_tile_per_block"],
@@ -42,26 +49,33 @@ function update(key: string, event: Event) {
     value = Number.isSafeInteger(number) || !Number.isInteger(number) ? number : input.value;
   }
   if (key === "kind" && value !== props.value.kind) {
+    const devices = props.rankDevices || [];
     emit(
       "change",
       props.path || "",
       value === "device"
-        ? { kind: "device", placement: "gpu0", stream: "default", flops: 0, memory_bytes: 0 }
-        : { kind: value, participants: ["gpu0", "gpu1"], bytes: 1, chunk_bytes: 0 },
+        ? { kind: "device", placement: devices[0] || "", stream: "default", flops: 0, memory_bytes: 0 }
+        : { kind: value, participants: devices.slice(0, 2), bytes: 1, chunk_bytes: 0 },
     );
   } else emit("change", fieldPath(key), value);
 }
 </script>
 <template>
   <div class="operator-fields">
-    <template v-for="(item, key) in value" :key="key">
-      <details v-if="item && typeof item === 'object' && !Array.isArray(item)" class="operator-object">
-        <summary>{{ key }}</summary>
+    <template v-for="[key, item] in visibleEntries" :key="key">
+      <details
+        v-if="item && typeof item === 'object' && !Array.isArray(item)"
+        class="operator-object"
+        :open="expanded || undefined"
+      >
+        <summary>{{ fieldLabel(key) }}</summary>
         <ExecutionInputFields
           :value="item"
           :path="fieldPath(String(key))"
           :blocked-options="blockedOptions"
+          :rank-devices="rankDevices"
           :readonly-fields="readonlyFields"
+          :omit-keys="omitKeys"
           @change="(p, v) => emit('change', p, v)"
           @invalid="(p, message) => emit('invalid', p, message)"
         />
@@ -71,14 +85,16 @@ function update(key: string, event: Event) {
         class="operator-object"
         open
       >
-        <summary>{{ key }} · {{ item.length }}</summary>
+        <summary>{{ fieldLabel(key) }} · {{ item.length }}</summary>
         <div v-for="(row, i) in item" :key="i" class="operator-array-row">
           <strong>#{{ i }}</strong
           ><ExecutionInputFields
             :value="row"
             :path="`${fieldPath(String(key))}/${i}`"
             :blocked-options="blockedOptions"
+            :rank-devices="rankDevices"
             :readonly-fields="readonlyFields"
+            :omit-keys="omitKeys"
             @change="(p, v) => emit('change', p, v)"
             @invalid="(p, message) => emit('invalid', p, message)"
           />
@@ -97,11 +113,11 @@ function update(key: string, event: Event) {
           </button>
         </div>
         <button type="button" @click="emit('change', fieldPath(String(key)), [...item, cloneDocument(item.at(-1))])">
-          新增 {{ key }}
+          新增 {{ fieldLabel(key) }}
         </button>
       </details>
       <label v-else-if="Array.isArray(item)" class="operator-field wide">
-        <span>{{ key }} <small>JSON array</small></span>
+        <span :title="fieldPath(String(key))">{{ fieldLabel(key) }}</span>
         <input
           :aria-label="fieldPath(String(key))"
           :value="JSON.stringify(item)"
@@ -126,22 +142,20 @@ function update(key: string, event: Event) {
         <small v-if="errors[key]" role="alert">{{ fieldPath(String(key)) }} · {{ errors[key] }}</small>
       </label>
       <label v-else class="operator-field">
-        <span :title="fieldPath(String(key))">{{ key }}</span>
-        <select
+        <span :title="fieldPath(String(key))">{{ fieldLabel(key) }}</span>
+        <SelectMenu
           v-if="enums[key]"
           :aria-label="fieldPath(String(key))"
-          :value="item"
+          :model-value="String(item ?? '')"
+          :options="
+            enums[key].map((option) => ({
+              value: option,
+              label: optionLabel(option) + (blockedOptions?.[key]?.[option] ? ' · ' + blockedOptions[key][option] : ''),
+              disabled: !!blockedOptions?.[key]?.[option],
+            }))
+          "
           @change="update(String(key), $event)"
-        >
-          <option
-            v-for="option in enums[key]"
-            :key="option"
-            :value="option"
-            :disabled="!!blockedOptions?.[key]?.[option]"
-          >
-            {{ option }}{{ blockedOptions?.[key]?.[option] ? " · " + blockedOptions[key][option] : "" }}
-          </option>
-        </select>
+        />
         <input
           v-else
           :aria-label="fieldPath(String(key))"

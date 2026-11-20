@@ -16,6 +16,7 @@ import {
   applyParameterEdits,
 } from "../../src/features/run-experiment";
 import {
+  alignRuntimeForDenseExecution,
   dynamicEngineIssue,
   engineModeOf,
   RUN_ENGINE_PROFILES,
@@ -233,6 +234,42 @@ describe("published runtime engine closure", () => {
     await nextTick();
     expect((restored.get("[data-engine-profile]").element as HTMLSelectElement).value).toBe("sglang");
     restored.unmount();
+  });
+
+  it("converts a prefill trace into dense dynamic requests", () => {
+    const draft = structuredClone(generic) as typeof generic & {
+      engine_type?: string;
+      policy: { initial_kv_tokens?: number };
+      requests: Array<(typeof row) & { decode_tokens: number; message_size_bytes?: number }>;
+    };
+    draft.policy.initial_kv_tokens = 256;
+    draft.requests[0].decode_tokens = 0;
+    draft.requests[0].message_size_bytes = 2097152;
+    alignRuntimeForDenseExecution(draft, topology);
+    expect(draft.requests.map((item) => item.phase)).toEqual(["request"]);
+    expect(draft.requests[0].decode_tokens).toBeGreaterThan(0);
+    expect(draft.requests[0].message_size_bytes).toBe(0);
+    expect(draft.policy.initial_kv_tokens).toBe(0);
+    expect(draft.engine_type).toBe("vllm");
+    expect(dynamicEngineIssue(draft, topology)).toBeNull();
+    expect(engineModeOf(draft)).toBe("dynamic");
+  });
+
+  it("turns every row into a dynamic request when that mode is chosen", async () => {
+    let latest = JSON.stringify(generic);
+    const wrapper = mount(RuntimeEngineForm, {
+      props: {
+        modelValue: latest,
+        "onUpdate:modelValue": (value: string) => {
+          latest = value;
+        },
+      },
+    });
+    await wrapper.get("[data-engine-mode]").setValue("dynamic");
+    const document = JSON.parse(latest);
+    expect(document.engine_type).toBe("vllm");
+    expect(document.requests.map((row: { phase: string }) => row.phase)).toEqual(["request"]);
+    wrapper.unmount();
   });
 
   it("selects observed replay without rewriting its phase or order", async () => {

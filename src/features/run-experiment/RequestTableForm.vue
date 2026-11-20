@@ -3,6 +3,9 @@ import { computed, ref } from "vue";
 import { Copy, ListOrdered, Plus, Trash2 } from "@lucide/vue";
 import { useI18n } from "../../i18n";
 import InlineHelp from "../../components/InlineHelp.vue";
+import { optionLabel } from "../../components/execution-field-labels";
+import SelectMenu from "../../components/SelectMenu.vue";
+import { engineModeOf } from "./runtime-engine";
 import {
   describeBounds,
   runtimeRequestFields,
@@ -32,13 +35,11 @@ const props = withDefaults(
     fieldPath?: string;
     errorMessage?: string;
     topologyJson?: string;
-    modelIds?: readonly unknown[];
   }>(),
   {
     fieldPath: "",
     errorMessage: "",
     topologyJson: "",
-    modelIds: () => [],
   },
 );
 const emit = defineEmits<{ (event: "update:modelValue", value: string): void }>();
@@ -51,7 +52,6 @@ const { t } = useI18n();
  */
 const REQUEST_COLUMN_KEYS = [
   "request_id",
-  "model_id",
   "arrival_time_ps",
   "phase",
   "prompt_tokens",
@@ -70,7 +70,6 @@ const REQUEST_COLUMN_KEYS = [
 /** Plain-language column labels; the contract key stays in the header tooltip. */
 const REQUEST_LABEL_SOURCE: Record<string, string> = {
   request_id: "请求编号",
-  model_id: "模型标识",
   arrival_time_ps: "到达时间",
   phase: "阶段",
   prompt_tokens: "输入 token 数",
@@ -100,6 +99,23 @@ function columnLabel(meta: SchemaFieldMeta): string {
   return source ? t(source) : meta.key;
 }
 
+/** Phase is conditional. A generic or replay trace only accepts Prefill and
+ *  Decode; `request` is legal only when every row is a dynamic request. */
+function enumOptions(field: SchemaFieldMeta): readonly string[] {
+  if (field.key !== "phase") return field.enumValues;
+  return phaseMode.value === "dynamic" ? ["request"] : ["prefill", "decode"];
+}
+
+function optionText(field: SchemaFieldMeta, option: string): string {
+  return field.key === "phase" ? optionLabel(option) : option;
+}
+
+function enumChoices(field: SchemaFieldMeta) {
+  const choices = enumOptions(field).map((option) => ({ value: option, label: optionText(field, option) }));
+  if (field.key === "phase" && phaseMode.value === "dynamic") return choices;
+  return [{ value: "", label: t("未设置") }, ...choices];
+}
+
 const localError = ref("");
 const parsed = computed(() => parseJsonDocument(props.modelValue, "Runtime trace"));
 const documentValue = computed<JsonObject | null>(() => (parsed.value.ok ? parsed.value.value : null));
@@ -116,6 +132,7 @@ const validation = computed(() =>
     ),
   ),
 );
+const phaseMode = computed(() => (documentValue.value ? engineModeOf(documentValue.value) : "generic"));
 const rowCount = computed(() => requests.value?.length ?? 0);
 const rowIndexes = computed(() => (requests.value || []).map((_, index) => index));
 const participantDeviceIds = computed(() => {
@@ -137,19 +154,7 @@ function rowAt(index: number): JsonObject | null {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonObject) : null;
 }
 
-const rowModelIds = computed(() => {
-  const values = new Set<string>();
-  for (const index of rowIndexes.value) {
-    const value = rowAt(index)?.model_id;
-    if (typeof value === "string" && value.trim()) values.add(value.trim());
-  }
-  return [...values];
-});
-const catalogModelIds = computed(() =>
-  props.modelIds.filter((value): value is string => typeof value === "string" && value.trim().length > 0),
-);
-const modelSuggestions = computed(() => [...new Set([...catalogModelIds.value, ...rowModelIds.value])]);
-const suggestionFields = computed(() => columns.filter((field) => stringListId(field) && field.key !== "model_id"));
+const suggestionFields = computed(() => columns.filter((field) => stringListId(field)));
 
 function boundsHint(meta: SchemaFieldMeta): string {
   return describeBounds(meta).text;
@@ -329,9 +334,7 @@ function stringSuggestions(field: SchemaFieldMeta): string[] {
 }
 
 function stringListId(field: SchemaFieldMeta): string | undefined {
-  return ["model_id", "collective_type", "placement_group_id", "disaggregation_group_id", "kv_handoff_id"].includes(
-    field.key,
-  )
+  return ["collective_type", "placement_group_id", "disaggregation_group_id", "kv_handoff_id"].includes(field.key)
     ? `request-${field.key}-suggestions`
     : undefined;
 }
@@ -396,20 +399,6 @@ function cellErrorId(index: number, key: string): string {
         </li>
       </ul>
 
-      <div class="request-model-summary" :aria-label="t('仿真模型标识')">
-        <span class="request-model-summary__label">
-          {{ t("仿真模型标识") }}
-          <InlineHelp :text="t('用于关联请求结果，不代表模型结构。')" />
-          <InlineHelp
-            v-if="catalogModelIds.length"
-            :text="t('后端可用模型：{models}', { models: catalogModelIds.join('、') })"
-            :label="t('后端可用模型')"
-          />
-        </span>
-        <code v-for="modelId in rowModelIds" :key="modelId">{{ modelId }}</code>
-        <span v-if="!rowModelIds.length" class="request-model-summary__empty">{{ t("未填写") }}</span>
-      </div>
-
       <div class="request-table-scroll" tabindex="0" role="region" :aria-label="t('请求表（可横向滚动）')">
         <table class="request-table">
           <thead>
@@ -436,17 +425,15 @@ function cellErrorId(index: number, key: string): string {
                 :data-input-path="cellPath(index, field.key)"
                 :class="{ 'request-table__cell--invalid': cellInvalid(index, field.key) }"
               >
-                <select
+                <SelectMenu
                   v-if="field.kind === 'enum'"
-                  :value="cellValue(field, index)"
+                  :model-value="String(cellValue(field, index) ?? '')"
                   :aria-label="`${columnLabel(field)} ${index + 1}`"
                   :aria-invalid="cellInvalid(index, field.key)"
                   :aria-describedby="cellInvalid(index, field.key) ? cellErrorId(index, field.key) : undefined"
+                  :options="enumChoices(field)"
                   @change="updateEnum(field, index, $event)"
-                >
-                  <option value="">{{ t("未设置") }}</option>
-                  <option v-for="option in field.enumValues" :key="option" :value="option">{{ option }}</option>
-                </select>
+                />
                 <details
                   v-else-if="field.key === 'participants' && participantDeviceIds.length"
                   class="request-participants-picker"
@@ -511,7 +498,6 @@ function cellErrorId(index: number, key: string): string {
                   :aria-label="`${columnLabel(field)} ${index + 1}`"
                   :aria-invalid="cellInvalid(index, field.key)"
                   :aria-describedby="cellInvalid(index, field.key) ? cellErrorId(index, field.key) : undefined"
-                  :placeholder="field.key === 'model_id' ? t('可填写任意仿真模型标识，例如 llama3-8b') : undefined"
                   @change="updateText(field, index, $event, field.required)"
                 />
                 <small
@@ -546,9 +532,6 @@ function cellErrorId(index: number, key: string): string {
         </table>
       </div>
 
-      <datalist id="request-model_id-suggestions">
-        <option v-for="modelId in modelSuggestions" :key="modelId" :value="modelId" />
-      </datalist>
       <datalist v-for="field in suggestionFields" :id="stringListId(field)" :key="stringListId(field)">
         <option v-for="value in stringSuggestions(field)" :key="value" :value="value" />
       </datalist>

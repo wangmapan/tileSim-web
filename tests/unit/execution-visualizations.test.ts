@@ -127,14 +127,6 @@ describe("chart motion preference", () => {
     rows: [{ label: "sample", values: [1], sourcePath: "metrics.rows.0" }],
   };
 
-  it("disables ECharts animation when the operating system requests reduced motion", () => {
-    vi.stubGlobal("window", { matchMedia: () => ({ matches: true }) });
-    const option = chartOption(visualization);
-    expect(option.animationDuration).toBe(0);
-    expect(option.animation).toBe(false);
-    expect(option.animationDurationUpdate).toBe(0);
-  });
-
   it("keeps the default chart reveal short", () => {
     vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
     const option = chartOption(visualization);

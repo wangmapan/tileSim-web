@@ -4,7 +4,7 @@
   "title": "OperatorExecutionDescriptor",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "schema_set_revision", "backend_identity", "modes", "examples", "custom_inputs"],
+  "required": ["schema_version", "schema_set_revision", "backend_identity", "modes", "examples", "custom_inputs", "authoring"],
   "properties": {
     "schema_version": {
       "const": "tilesim.bridge.operator_execution.v1"
@@ -82,6 +82,158 @@
         },
         {
           "$ref": "custom-run-inputs.schema.json"
+        }
+      ]
+    },
+    "authoring": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "schema_version",
+            "status",
+            "reason",
+            "flow",
+            "replaceable_operations",
+            "instance_catalog",
+            "admission_rules",
+            "scenario_qualification",
+            "rank_catalog"
+          ],
+          "properties": {
+            "schema_version": {
+              "const": "tilesim.bridge.operator_execution.authoring.v1"
+            },
+            "status": {
+              "enum": ["available", "unavailable", "not_covered", "unsupported_schema"]
+            },
+            "reason": {
+              "type": "string"
+            },
+            "flow": {
+              "anyOf": [
+                { "type": "null" },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["status", "tracks"],
+                  "properties": {
+                    "status": {
+                      "enum": ["available", "unavailable", "not_covered", "unsupported_schema"]
+                    },
+                    "tracks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["phase", "parallel", "segments"],
+                        "properties": {
+                          "phase": { "enum": ["prefill", "decode"] },
+                          "parallel": { "type": "boolean" },
+                          "segments": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": ["kind", "nodes"],
+                              "properties": {
+                                "kind": { "enum": ["step", "layer"] },
+                                "layer_count": { "type": ["integer", "null"], "minimum": 1 },
+                                "nodes": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": ["operation", "role", "label_key"],
+                                    "properties": {
+                                      "operation": { "type": "string", "minLength": 1 },
+                                      "role": { "enum": ["fixed", "replaceable"] },
+                                      "label_key": { "type": "string", "minLength": 1 }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "replaceable_operations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["operation", "role", "label_key", "modes"],
+                "properties": {
+                  "operation": { "type": "string", "minLength": 1 },
+                  "role": { "const": "replaceable" },
+                  "label_key": { "type": "string", "minLength": 1 },
+                  "modes": { "type": "array", "items": { "enum": ["kernel_strategy", "tilelang_source", "execution_partition"] } }
+                }
+              }
+            },
+            "instance_catalog": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["instance_id", "operation", "phase", "label_key"],
+                "properties": {
+                  "instance_id": { "type": "string", "minLength": 1 },
+                  "operation": { "type": "string", "minLength": 1 },
+                  "phase": { "enum": ["all", "prefill", "decode"] },
+                  "layer_index": { "type": "integer", "minimum": 0 },
+                  "label_key": { "type": "string", "minLength": 1 }
+                }
+              }
+            },
+            "admission_rules": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["rule_id", "path", "message_key"],
+                "properties": {
+                  "rule_id": { "type": "string", "minLength": 1 },
+                  "path": { "type": "string", "minLength": 1 },
+                  "message_key": { "type": "string", "minLength": 1 }
+                }
+              }
+            },
+            "scenario_qualification": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["status", "scenarios", "fidelity_policies", "input_modes"],
+                "properties": {
+                  "status": { "enum": ["available", "unavailable", "not_covered", "unsupported_schema"] },
+                  "scenarios": { "type": "array", "items": { "type": "string" } },
+                  "fidelity_policies": { "type": "array", "items": { "type": "string" } },
+                  "input_modes": { "type": "array", "items": { "type": "string" } }
+                }
+              }
+            },
+            "rank_catalog": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["status", "reason", "devices", "participants"],
+              "properties": {
+                "status": { "enum": ["available", "unavailable", "not_covered", "unsupported_schema"] },
+                "reason": { "type": "string" },
+                "devices": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+                "participants": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+              }
+            }
+          }
         }
       ]
     }

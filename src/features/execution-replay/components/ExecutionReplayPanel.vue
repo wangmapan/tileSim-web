@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, inject, onBeforeUnmount, ref, watch } from "vue";
 import { routeLocationKey, type LocationQuery } from "vue-router";
 import { OperatorEvidencePanel } from "../../execution-inspector";
 import type { ApiManifestResponse, ArtifactManifestResponse } from "../../../contracts/bridge-api";
@@ -29,6 +29,7 @@ const props = defineProps<{
   backendIdentity: string;
   schemaSetRevision: string;
   bridgeManifest: ApiManifestResponse | null;
+  concise?: boolean;
 }>();
 const route = inject(routeLocationKey, null) || { query: {} as LocationQuery };
 function applyRouteSeek() {
@@ -109,7 +110,6 @@ let playbackRemainderMs = 0;
 // division would otherwise discard on very short traces (for example a
 // 1-ps range). The denominator is the 1000 ms playback second.
 let playbackRemainderNumerator = 0n;
-let reducedMotionQuery: MediaQueryList | null = null;
 
 const document = computed(() =>
   normalizeReplayDocument({
@@ -331,14 +331,6 @@ function tick(now: number) {
 
 function togglePlayback() {
   if (!document.value.startPs || !document.value.endPs || !document.value.hasValidRange) return;
-  // Respect the operating-system preference by turning Play into a single
-  // evidence step. This keeps the control useful without starting a
-  // continuous RAF loop that the user explicitly asked us to avoid.
-  if (reducedMotion.value) {
-    if (isPlaying.value) stopPlayback();
-    else step(1);
-    return;
-  }
   if (isPlaying.value) stopPlayback();
   else {
     // Reaching the end is a normal playback state. Starting playback again
@@ -513,17 +505,6 @@ function onLayerVisibility(next: ReplayLayerVisibility) {
   layersCustomized.value = true;
   layerVisibility.value = next;
 }
-onMounted(() => {
-  reducedMotionQuery = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)") || null;
-  reducedMotion.value = reducedMotionQuery?.matches || false;
-  reducedMotionQuery?.addEventListener?.("change", onReducedMotionChange);
-});
-
-function onReducedMotionChange(event: MediaQueryListEvent) {
-  reducedMotion.value = event.matches;
-  if (event.matches) stopPlayback();
-}
-
 function updateSpeed(value: number) {
   speed.value = clampReplaySpeed(value);
   // Changing the rate must never create a jump based on elapsed time that was
@@ -537,7 +518,6 @@ function updateSpeed(value: number) {
 }
 
 onBeforeUnmount(() => {
-  reducedMotionQuery?.removeEventListener?.("change", onReducedMotionChange);
   stopPlayback();
 });
 </script>
@@ -551,13 +531,14 @@ onBeforeUnmount(() => {
     aria-keyshortcuts="Space ArrowLeft ArrowRight Shift+ArrowLeft Shift+ArrowRight Home End"
     @keydown="onKeydown"
   >
-    <header class="panel-header panel-header--row">
+    <header v-if="!concise" class="panel-header panel-header--row">
       <div class="replay-coverage-status" :data-status="document.coverage.status">
         <ReplayCoverageState :coverage="document.coverage" compact />
         <span>{{ evidenceCount }} 条已报告证据</span>
       </div>
     </header>
     <OperatorEvidencePanel
+      :concise="concise"
       :fragment-id="document.events.find((e) => e.eventId === selectedEventId)?.fragmentId"
       :run-id="runId"
       :backend-identity="backendIdentity"
@@ -593,9 +574,10 @@ onBeforeUnmount(() => {
         {{ document.traceProvenance.calibrationLevel || "未报告" }} ·
         {{ document.traceProvenance.allowedClaimScope || "未报告" }}</span
       >
-      <span>{{ routeHeadline }}</span>
+      <span v-if="!concise">{{ routeHeadline }}</span>
     </div>
     <ReplayControls
+      v-if="!concise"
       :is-playing="isPlaying"
       :speed="speed"
       :can-play="Boolean(document.hasValidRange && document.startPs && document.endPs && playbackTimes.length > 0)"
@@ -614,11 +596,12 @@ onBeforeUnmount(() => {
       @next-collective="stepCollective(1)"
       @update:speed="updateSpeed"
     />
-    <details class="replay-display-options">
+    <details v-if="!concise" class="replay-display-options">
       <summary>显示</summary>
       <ReplayLayerSelector :document="document" :visibility="layerVisibility" @update:visibility="onLayerVisibility" />
     </details>
     <ReplayWorkspace
+      v-if="!concise"
       :key="`${document.runId || 'none'}:${document.artifactSha256 || 'none'}`"
       :document="document"
       :cursor-ps="cursorPs"
@@ -637,8 +620,8 @@ onBeforeUnmount(() => {
       @select-stage="selectStage"
       @update:cursor="seekCursor"
     />
-    <ReplayCoverageState :coverage="document.coverage" />
-    <div v-if="document.coverage.status !== 'available'" class="replay-coverage-note">
+    <ReplayCoverageState v-if="!concise" :coverage="document.coverage" />
+    <div v-if="!concise && document.coverage.status !== 'available'" class="replay-coverage-note">
       <span>当前回放含未报告或不完整证据；未生成推断路径、步骤或动画。</span>
       <details v-if="document.coverage.reasons.length">
         <summary>查看覆盖说明</summary>

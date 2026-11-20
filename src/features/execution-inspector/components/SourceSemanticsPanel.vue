@@ -7,7 +7,16 @@ import type { ExecutionDocument as Document } from "../../../contracts/execution
 import { queryClient } from "../../../lib/query-client";
 import { fetchVerifiedArtifact } from "../../run-evidence";
 import { artifactEvidenceRoute } from "../../inspect-artifact";
-import { evidenceValue } from "../model/operator-evidence";
+import {
+  fieldLabel,
+  optionLabel,
+  statusMessage,
+  statusText,
+  displayValue,
+} from "../../../components/execution-field-labels";
+function show(value: unknown) {
+  return displayValue(value);
+}
 const props = defineProps<{
   runId: string | null;
   backendIdentity: string;
@@ -34,7 +43,7 @@ const query = useQuery(
           ? "tilesim.bridge.source_semantics.v1"
           : "tilesim.bridge.execution_input_snapshot.v1";
       if (entry.value!.schema_identity !== expected) throw new Error("unsupported_schema");
-      if (BigInt(entry.value!.bytes) > 16000000n) throw new Error("partial · exceeds viewing budget");
+      if (BigInt(entry.value!.bytes) > 16000000n) throw new Error("partial · 超出查看预算");
       return (await fetchVerifiedArtifact(props.runId!, entry.value!, {
         backendRevision: props.backendIdentity,
         manifest: props.bridgeManifest,
@@ -82,26 +91,26 @@ const target = computed(() =>
 <template>
   <details v-if="entry" class="source-evidence">
     <summary>
-      {{
-        artifactId === "source-semantics"
-          ? "TileLang CPU 语义结果 / 独立 timeline"
-          : "运行输入 / Kernel / source selection / provenance"
-      }}
+      {{ artifactId === "source-semantics" ? "TileLang CPU 语义结果" : "运行输入与 Kernel 来源" }}
     </summary>
-    <p v-if="artifactManifest?.run_id !== runId" role="alert">unsupported_schema · 工件清单 run 身份不匹配</p>
-    <p v-else-if="query.isPending.value">pending · 校验工件 SHA256</p>
-    <p v-else-if="query.error.value" role="alert">{{ query.error.value.message }}</p>
+    <p v-if="artifactManifest?.run_id !== runId" role="alert" title="unsupported_schema">
+      Schema 不受支持 · 工件清单的运行身份不匹配
+    </p>
+    <p v-else-if="query.isPending.value" title="pending">等待中 · 正在校验工件摘要</p>
+    <p v-else-if="query.error.value" role="alert" :title="query.error.value.message">
+      {{ statusMessage(query.error.value.message) }}
+    </p>
     <template v-if="query.data.value && !query.error.value && artifactManifest?.run_id === runId">
       <p>
-        <RouterLink v-if="target" :to="target">原始输入与证据</RouterLink> · artifact SHA256
+        <RouterLink v-if="target" :to="target">原始输入与证据</RouterLink> · 工件摘要
         <code :title="entry.sha256">{{ entry.sha256 }}</code>
       </p>
       <p>
-        配置 SHA256 <code>{{ query.data.value.config_sha256 }}</code>
+        配置摘要 <code>{{ query.data.value.config_sha256 }}</code>
       </p>
       <template v-if="artifactId === 'input-execution'">
         <p>
-          source mode：{{ query.data.value.input.mode }} · model：{{ query.data.value.dense_execution.model_id }} /
+          来源：{{ optionLabel(query.data.value.input.mode) }} · 模型：{{ query.data.value.dense_execution.model_id }} /
           {{ query.data.value.dense_execution.model_revision }}
         </p>
         <pre>{{
@@ -117,16 +126,16 @@ const target = computed(() =>
           v-for="selection in query.data.value.dense_execution.tilelang_kernels || []"
           :key="selection.selection_id"
         >
-          <summary>{{ selection.selection_id }} · {{ selection.phase }} / {{ selection.operation }}</summary>
+          <summary>
+            {{ selection.selection_id }} · {{ optionLabel(selection.phase) }} / {{ optionLabel(selection.operation) }}
+          </summary>
           <p>
-            instances：{{ evidenceValue(selection.instances) }} · output_policy：{{
-              evidenceValue(selection.output_policy)
+            实例：{{ show(selection.instances) }} · 输出策略：{{ show(selection.output_policy) }} · 输出缓冲槽：{{
+              show(selection.output_buffer_slots)
             }}
-            · output_buffer_slots：{{ evidenceValue(selection.output_buffer_slots) }} · output_admission_policy：{{
-              evidenceValue(selection.output_admission_policy)
-            }}
+            · 输出准入：{{ show(selection.output_admission_policy) }}
           </p>
-          <p>显式 Rank：{{ evidenceValue(Object.keys(selection.rank_programs || {})) }}</p>
+          <p>显式 Rank：{{ show(Object.keys(selection.rank_programs || {})) }}</p>
           <pre>{{ JSON.stringify(selection.rank_cost_profiles || {}, null, 2) }}</pre>
         </details>
       </template>
@@ -140,40 +149,40 @@ const target = computed(() =>
           :key="row.selection_id + row.rank"
           aria-label="TileLang CPU 语义结果"
         >
-          <h4>{{ row.selection_id }} / {{ row.rank }} · {{ row.status }}</h4>
+          <h4>{{ row.selection_id }} / {{ row.rank }} · {{ statusText(row.status) }}</h4>
           <p>{{ row.reason }}</p>
           <dl v-if="row.result">
             <template v-for="key in cpuKeys" :key="key"
-              ><dt>{{ key }}</dt>
-              <dd>{{ evidenceValue(row.result[key]) }}</dd></template
+              ><dt :title="key">{{ fieldLabel(key) }}</dt>
+              <dd>{{ show(row.result[key]) }}</dd></template
             >
           </dl>
           <div v-if="row.result" class="source-timeline">
             <table>
               <thead>
                 <tr>
-                  <th>event / action</th>
-                  <th>time / phase (start / begin / done)</th>
-                  <th>worker / task / k</th>
-                  <th>slot / state / owner / copy mask</th>
-                  <th>queue / resource / dependencies</th>
+                  <th>事件</th>
+                  <th>时间 / 阶段</th>
+                  <th>工作项 / 任务</th>
+                  <th>槽位 / 状态</th>
+                  <th>队列 / 资源</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="(event, i) in row.result.timeline.slice(page * 40, (page + 1) * 40)" :key="i">
-                  <td>{{ evidenceValue(event.id) }} / {{ evidenceValue(event.kind) }}</td>
-                  <td>{{ evidenceValue(event.time_ps) }} / {{ evidenceValue(event.phase) }}</td>
+                  <td>{{ show(event.id) }} / {{ show(event.kind) }}</td>
+                  <td>{{ show(event.time_ps) }} / {{ show(event.phase) }}</td>
+                  <td>{{ show(event.worker) }} / {{ show(event.task) }} / {{ show(event.k) }}</td>
                   <td>
-                    {{ evidenceValue(event.worker) }} / {{ evidenceValue(event.task) }} / {{ evidenceValue(event.k) }}
+                    {{ show(event.slot) }} / {{ show(event.slot_state) }} / {{ show(event.owner_task) }}:{{
+                      show(event.owner_k)
+                    }}
+                    /
+                    {{ show(event.copy_done_mask) }}
                   </td>
                   <td>
-                    {{ evidenceValue(event.slot) }} / {{ evidenceValue(event.slot_state) }} /
-                    {{ evidenceValue(event.owner_task) }}:{{ evidenceValue(event.owner_k) }} /
-                    {{ evidenceValue(event.copy_done_mask) }}
-                  </td>
-                  <td>
-                    {{ evidenceValue(event.queue_wait_ps) }} / {{ evidenceValue(event.resource) }} /
-                    {{ evidenceValue(event.dependencies) }}
+                    {{ show(event.queue_wait_ps) }} / {{ show(event.resource) }} /
+                    {{ show(event.dependencies) }}
                   </td>
                 </tr>
               </tbody>
@@ -183,7 +192,7 @@ const target = computed(() =>
               下一页
             </button>
             <details>
-              <summary>完整 CPU result 与 timeline</summary>
+              <summary>完整 CPU 结果</summary>
               <pre>{{ JSON.stringify(row.result, null, 2) }}</pre>
             </details>
           </div>
@@ -239,6 +248,12 @@ const target = computed(() =>
   text-align: left;
   max-width: 240px;
   overflow-wrap: anywhere;
+}
+.source-timeline th {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--table-header, var(--surface-muted));
 }
 .source-evidence :focus-visible {
   outline: 2px solid var(--accent);

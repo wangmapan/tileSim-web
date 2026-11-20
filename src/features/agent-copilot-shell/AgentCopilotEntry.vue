@@ -473,11 +473,4 @@ onMounted(() => {
   cursor: pointer;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .agent-copilot-entry,
-  .agent-copilot-entry * {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
-  }
-}
 </style>

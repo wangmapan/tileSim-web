@@ -34,6 +34,9 @@ export const structuredInputEnglishCatalog: Readonly<Record<string, string>> = {
   "标准推理运行（合成示例）": "Standard inference run (synthetic example)",
   "高密度离散事件模拟（仅导入 Trace 包）": "High-density discrete-event simulation (Trace package import only)",
   "预填充 / 解码分离运行（PD 示例）": "Prefill / Decode split run (PD example)",
+  "Kernel 策略运行": "Kernel strategy run",
+  "TileLang 源码运行": "TileLang source run",
+  执行划分运行: "Execution partition run",
   "先选输入方式，再调整需要的参数。": "Choose an input method, then adjust the parameters you need.",
   输入模块: "Input modules",
   "按模块切换，逐步完成工作负载、请求、拓扑与互联参数。":

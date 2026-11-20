@@ -268,6 +268,27 @@ SCENARIOS = {
         "request_attribution_applicable": True,
         "runtime_evidence_applicable": True,
     },
+    "kernel_strategy_example": {
+        "label": next(option["label"] for option in SCENARIO_OPTIONS if option["scenario_id"] == "kernel_strategy_example"),
+        "from": "S1",
+        "to": "S6",
+        "trace": TILESIM_ROOT / "docs/examples/tilelang_model/workload.json",
+        "topology": TILESIM_ROOT / "docs/examples/dense_timing/topology.json",
+    },
+    "tilelang_source_example": {
+        "label": next(option["label"] for option in SCENARIO_OPTIONS if option["scenario_id"] == "tilelang_source_example"),
+        "from": "S1",
+        "to": "S6",
+        "trace": TILESIM_ROOT / "docs/examples/tilelang_model/workload.json",
+        "topology": TILESIM_ROOT / "docs/examples/dense_timing/topology.json",
+    },
+    "execution_partition_example": {
+        "label": next(option["label"] for option in SCENARIO_OPTIONS if option["scenario_id"] == "execution_partition_example"),
+        "from": "S1",
+        "to": "S6",
+        "trace": TILESIM_ROOT / "docs/examples/tilelang_model/workload.json",
+        "topology": TILESIM_ROOT / "docs/examples/dense_timing/topology.json",
+    },
 }
 
 
@@ -286,7 +307,18 @@ MODEL_CATALOG_IDS = (
 )
 
 
+_MODEL_ID_TTL_SECONDS = 120
+_model_id_lock = threading.Lock()
+_model_id_cache: tuple[str, float, list[str]] | None = None
+
+
 def simulation_model_ids() -> list[str]:
+    global _model_id_cache
+    now = time.monotonic()
+    root_key = str(TILESIM_ROOT.resolve())
+    with _model_id_lock:
+        if _model_id_cache and _model_id_cache[0] == root_key and now - _model_id_cache[1] < _MODEL_ID_TTL_SECONDS:
+            return list(_model_id_cache[2])
     model_ids: set[str] = set(MODEL_CATALOG_IDS)
     for relative_path in MODEL_CATALOG_FILES:
         trace_path = TILESIM_ROOT / relative_path
@@ -311,7 +343,10 @@ def simulation_model_ids() -> list[str]:
         model_id = trace.get("model_id")
         if isinstance(model_id, str) and model_id.strip():
             model_ids.add(model_id.strip())
-    return sorted(model_ids)
+    ordered = sorted(model_ids)
+    with _model_id_lock:
+        _model_id_cache = (root_key, time.monotonic(), ordered)
+    return list(ordered)
 
 
 ALLOWED_FIDELITY_POLICIES = {
@@ -585,8 +620,11 @@ def runtime_capabilities() -> dict:
 def agent_orchestration_capability_release_metadata() -> dict:
     catalog = load_catalog()
     release = deployment_manifest()
-    web_git_revision = identity.git_value(WEB_ROOT, "rev-parse", "HEAD")
-    web_source_revision = release.get("web_source_revision") or web_git_revision
+    # A deployed manifest already records the web revision. Asking Git again
+    # walks the drvfs worktree and holds the first page load for about a second.
+    declared_web_revision = release.get("web_source_revision")
+    web_git_revision = declared_web_revision or identity.git_value(WEB_ROOT, "rev-parse", "HEAD")
+    web_source_revision = declared_web_revision or web_git_revision
     web_build_revision = (
         os.environ.get("TILESIM_WEB_BUILD_REVISION")
         or release.get("web_source_revision")
@@ -604,10 +642,42 @@ def agent_orchestration_capability_release_metadata() -> dict:
     }
 
 
+_ORCHESTRATION_SNAPSHOT_TTL_SECONDS = 120
+_orchestration_snapshot_lock = threading.Lock()
+_orchestration_snapshot_cache: dict[str, tuple[float, dict]] = {}
+_orchestration_snapshot_inflight: dict[str, threading.Event] = {}
+
+
 def agent_orchestration_capability_snapshot() -> dict:
-    return capability_catalog.build_capability_snapshot(
-        agent_orchestration_capability_release_metadata()
-    )
+    metadata = agent_orchestration_capability_release_metadata()
+    key = json.dumps(metadata, sort_keys=True, default=str)
+    now = time.monotonic()
+    with _orchestration_snapshot_lock:
+        cached = _orchestration_snapshot_cache.get(key)
+        if cached and now - cached[0] < _ORCHESTRATION_SNAPSHOT_TTL_SECONDS:
+            return cached[1]
+        waiter = _orchestration_snapshot_inflight.get(key)
+        if waiter is None:
+            waiter = threading.Event()
+            _orchestration_snapshot_inflight[key] = waiter
+            leader = True
+        else:
+            leader = False
+    if not leader:
+        waiter.wait(timeout=30)
+        with _orchestration_snapshot_lock:
+            cached = _orchestration_snapshot_cache.get(key)
+            if cached:
+                return cached[1]
+    try:
+        value = capability_catalog.build_capability_snapshot(metadata)
+        with _orchestration_snapshot_lock:
+            _orchestration_snapshot_cache[key] = (time.monotonic(), value)
+        return value
+    finally:
+        with _orchestration_snapshot_lock:
+            _orchestration_snapshot_inflight.pop(key, None)
+        waiter.set()
 
 
 def harness_capability_snapshot() -> dict:
@@ -4503,14 +4573,10 @@ class BridgeHandler(SimpleHTTPRequestHandler):
         if path == "/api/capabilities":
             return write_json(self, HTTPStatus.OK, runtime_capabilities())
         if path == "/api/operator-execution":
-            if not week7_operation_lock.acquire(blocking=False):
-                return write_error(self, HTTPStatus.TOO_MANY_REQUESTS, "operator_execution_busy", "Bridge CLI slot is busy", retryable=True)
-            try:
-                return write_json(self, HTTPStatus.OK, operator_execution.descriptor(
-                    cli=TILESIM_CLI, root=TILESIM_ROOT, identity=backend_identity(), revision=SCHEMA_SET_REVISION,
-                ))
-            finally:
-                week7_operation_lock.release()
+            return write_json(self, HTTPStatus.OK, operator_execution.descriptor(
+                cli=TILESIM_CLI, root=TILESIM_ROOT, identity=backend_identity(), revision=SCHEMA_SET_REVISION,
+                admission_lock=week7_operation_lock,
+            ))
         if path == "/api/experiment-schema":
             return write_json(
                 self,
@@ -4611,6 +4677,19 @@ class BridgeHandler(SimpleHTTPRequestHandler):
         if path == "/api/runs":
             return self.list_runs()
         if len(parts) == 3 and parts[:2] == ["api", "templates"]:
+            execution_mode = {
+                "kernel_strategy_example": "kernel_strategy",
+                "tilelang_source_example": "tilelang_source",
+                "execution_partition_example": "execution_partition",
+            }.get(parts[2])
+            if execution_mode:
+                custom, examples = operator_execution.example_inputs(TILESIM_ROOT)
+                return write_json(self, HTTPStatus.OK, {
+                    "scenario_id": parts[2],
+                    "runtime_trace": custom["runtime_trace"],
+                    "topology": custom["topology"],
+                    "execution_input": examples[execution_mode],
+                })
             scenario = SCENARIOS.get(parts[2])
             if scenario is None:
                 return write_error(
@@ -6380,6 +6459,14 @@ def main() -> None:
     if not 1 <= port <= 65_535:
         raise SystemExit("TILESIM_WEB_PORT must be an integer from 1 to 65535.")
     server = ThreadingHTTPServer(("127.0.0.1", port), BridgeHandler)
+    def warm_connection_cache() -> None:
+        for read in (backend_identity, simulation_model_ids, agent_orchestration_capability_snapshot):
+            try:
+                read()
+            except Exception:
+                continue
+
+    threading.Thread(target=warm_connection_cache, name="tilesim-connection-warm", daemon=True).start()
     print(f"TileSim Web bridge listening at http://127.0.0.1:{port} (UI: {STATIC_ROOT}, CLI: {TILESIM_CLI})")
     server.serve_forever()
 

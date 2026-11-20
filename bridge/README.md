@@ -2,6 +2,8 @@
 
 ## 算子 / Kernel / 执行划分 Run Intake
 
+`GET /api/operator-execution` 还发布后端 authoring catalog：Dense layer body、replaceable operation roles、instance catalog、准入规则目录、场景资格和 topology rank catalog。前端不得从 Dense 字段或 scenario ID 推导这些目录。
+
 `CreateRunRequest.execution_input` 正式承载互斥的 kernel_strategy、tilelang_source、execution_partition；默认执行不附加此字段。`GET /api/operator-execution` 返回当前 CLI 探测状态，`POST /api/operator-execution/validate` 对完整请求执行隔离真实 CLI 准入，创建运行时再次验证。TileLang 上传内容仅作 AST 数据，不 import/eval；partition 通过 `--execution-partitions` 进入真实 CLI。完成后检查每个 selector / source selection 的消费证据，缺失则 failed，不回退默认执行。
 
 输入快照、程序/源码/配置 SHA 和独立 CPU 结果作为正式 allowlist 工件发布；CPU 时间不与 Dense timeline 混合。完整合同、文件清单、测试、限制和声明范围见 [模块当前基线](../docs/features/execution/OPERATOR_KERNEL_CURRENT_BASELINE.md)。当前 schema-set 以 `python bridge/check_schema_set_revision.py` 输出为准；历史条目中的 revision 不覆盖当前发布集合。

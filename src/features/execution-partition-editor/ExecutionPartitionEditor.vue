@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import StructuredFields from "../../components/ExecutionInputFields.vue";
+import { optionLabel, hiddenAuthoringFields } from "../../components/execution-field-labels";
 import type { ExecutionDocument as Document } from "../../contracts/execution-authoring";
 const cloneDocument = <T,>(value: T): T => JSON.parse(JSON.stringify(value));
 import { partitionPreview } from "./model";
@@ -100,7 +101,7 @@ function patch(path: string, value: unknown) {
           ),
       )
     ) {
-      editError.value = "节点仍被依赖或 buffer edge 引用，请先显式解除引用";
+      editError.value = "节点仍被依赖或被缓冲边引用，请先解除引用";
       return;
     }
     for (const node of removed) delete window.resources[node.local_partition_id];
@@ -108,6 +109,15 @@ function patch(path: string, value: unknown) {
   cursor[keys.at(-1)!] = value;
   editError.value = "";
   emit("change", result);
+}
+function resourceSummary(resources: Document | undefined) {
+  return Object.entries(resources || {})
+    .map(([id, resource]) => {
+      const row = resource as Document;
+      const placement = typeof row.placement === "string" && row.placement ? row.placement : "";
+      return placement ? `${id} → ${placement}` : `${id} · ${optionLabel(String(row.kind || ""))}`;
+    })
+    .join("，");
 }
 function addWindow() {
   const result = cloneDocument(props.program);
@@ -118,15 +128,9 @@ function addWindow() {
 </script>
 <template>
   <section class="partition-editor" aria-label="执行划分编辑器">
-    <StructuredFields
-      :value="{ program_id: program.program_id, model_id: program.model_id, model_revision: program.model_revision }"
-      @change="patch"
-      @invalid="(path, message) => emit('invalid', path, message)"
-    />
     <div class="operator-toolbar">
       <label>新节点 ID<input v-model="nodeId" aria-label="新节点 ID" /></label
-      ><button type="button" @click="addNode">添加节点与资源需求</button
-      ><button type="button" @click="addBufferEdge">添加 producer / consumer 边</button>
+      ><button type="button" @click="addNode">添加节点与资源需求</button>
     </div>
     <p v-if="editError" role="alert">{{ editError }}</p>
     <div class="operator-toolbar">
@@ -146,26 +150,27 @@ function addWindow() {
       <table>
         <thead>
           <tr>
-            <th>request / phase</th>
-            <th>token</th>
+            <th>请求 / 阶段</th>
+            <th>Token 区间</th>
             <th>节点</th>
-            <th>资源</th>
+            <th>节点放置</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(w, i) in program.windows" :key="i">
+          <tr
+            v-for="(w, i) in program.windows"
+            :key="i"
+            :data-selected="selected === Number(i)"
+            @click="selected = Number(i)"
+          >
             <td>
-              <button type="button" @click="selected = Number(i)">{{ w.request_id }} / {{ w.phase }}</button>
+              <button type="button" :aria-current="selected === Number(i) ? 'true' : undefined" @click="selected = Number(i)">
+                {{ w.request_id }} / {{ optionLabel(w.phase) }}
+              </button>
             </td>
             <td>{{ w.token_begin }} → {{ w.token_end }}</td>
             <td>{{ w.partition.slices.length }}</td>
-            <td>
-              {{
-                Object.values(w.resources)
-                  .map((r) => (r as Document).kind)
-                  .join(", ")
-              }}
-            </td>
+            <td>{{ resourceSummary(w.resources) }}</td>
           </tr>
         </tbody>
       </table>
@@ -174,11 +179,25 @@ function addWindow() {
       v-if="program.windows[selected]"
       :value="program.windows[selected]"
       :path="`/windows/${selected}`"
+      :omit-keys="[...hiddenAuthoringFields, 'buffer_edges']"
       @change="patch"
       @invalid="(path, message) => emit('invalid', path, message)"
     />
+    <div v-if="program.windows[selected]" class="partition-buffer-edges">
+      <div class="operator-toolbar">
+        <button type="button" @click="addBufferEdge">添加缓冲边</button>
+      </div>
+      <StructuredFields
+        v-if="program.windows[selected].buffer_edges?.length"
+        :value="{ buffer_edges: program.windows[selected].buffer_edges }"
+        :path="`/windows/${selected}`"
+        :omit-keys="hiddenAuthoringFields"
+        @change="patch"
+        @invalid="(path, message) => emit('invalid', path, message)"
+      />
+    </div>
     <details open>
-      <summary>拓扑排序预览 · 只读</summary>
+      <summary>拓扑排序预览</summary>
       <ol>
         <li v-for="id in preview.order" :key="id">
           <code>{{ id }}</code>
@@ -189,17 +208,18 @@ function addWindow() {
       </p>
     </details>
     <details>
-      <summary>共享 buffer pools</summary>
+      <summary>共享缓冲池</summary>
       <div class="operator-toolbar">
-        <label>新缓冲池 ID<input v-model="poolId" /></label><button type="button" @click="addPool">添加缓冲池</button>
+        <label>新缓冲池 ID<input v-model="poolId" aria-label="新缓冲池 ID" /></label
+        ><button type="button" @click="addPool">添加缓冲池</button>
       </div>
       <StructuredFields
         :value="program.buffers || {}"
         path="/buffers"
+        :omit-keys="hiddenAuthoringFields"
         @change="patch"
         @invalid="(path, message) => emit('invalid', path, message)"
       />
     </details>
-    <p>只提交需求、依赖、边界和来源；完成时间、物理 KV 状态与网络事件由后端产生。</p>
   </section>
 </template>

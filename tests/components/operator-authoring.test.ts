@@ -41,20 +41,24 @@ async function panel(status = "available", extra: Record<string, unknown> = {}) 
   await flushPromises();
   return wrapper;
 }
+async function chooseMode(wrapper: Awaited<ReturnType<typeof panel>>, source: string) {
+  await wrapper.get(`input[value="${source}"]`).setValue();
+  await flushPromises();
+}
 describe("operator authoring modes", () => {
   it("rejects a descriptor for another backend deployment", async () => {
     const w = await panel("available", {
       backend_identity: { source_revision: "native-fixture", deployment_ref: "different" },
     });
-    await w.get('input[value="kernel_strategy"]').setValue();
-    expect(w.text()).toContain("backend identity changed");
+    await chooseMode(w, "kernel_strategy");
+    expect(w.text()).toContain("后端身份已变化");
     expect(w.emitted("change")?.at(-1)?.[1]).toBe(false);
     w.unmount();
   });
 
   it("cannot validate a new identity with an in-flight old receipt", async () => {
     const w = await panel();
-    await w.get('input[value="kernel_strategy"]').setValue();
+    await chooseMode(w, "kernel_strategy");
     await w.setProps({
       request: {
         scenario_id: "s1_des_example",
@@ -83,72 +87,104 @@ describe("operator authoring modes", () => {
   });
   it("rejects unsupported descriptor revision and unavailable examples", async () => {
     const w = await panel("available", { schema_set_revision: "future" });
-    await w.get('input[value="tilelang_source"]').setValue();
-    expect(w.text()).toContain("unsupported_schema");
+    await chooseMode(w, "tilelang_source");
+    expect(w.text()).toContain("Schema 不受支持");
     expect(w.emitted("change")?.at(-1)?.[1]).toBe(false);
     w.unmount();
   });
   it("keeps empty backend examples explicit", async () => {
     const w = await panel("unavailable", { examples: null });
-    await w.get('input[value="kernel_strategy"]').setValue();
-    expect(w.text()).toContain("unavailable");
-    expect(w.emitted("change")?.at(-1)?.[1]).toBe(false);
+    await chooseMode(w, "kernel_strategy");
+    expect(w.text()).toContain("当前不可用");
+    expect(w.emitted("change")?.at(-1)?.[1]).toBe(true);
     w.unmount();
   });
-  it("selects exact instances and disables unsupported collective policy", async () => {
+  it("selects exact instances without duplicating collective admission", async () => {
     const w = await panel();
-    await w.get('input[value="tilelang_source"]').setValue();
-    const exact = w.findAll("label").find((e) => e.text() === "layer_1::attention_output")!;
+    await chooseMode(w, "tilelang_source");
+    const exact = w.findAll("label").find((e) => e.text() === "层 1 · Attention 输出")!;
     await exact.get("input").setValue(true);
     expect(
       (w.emitted("change")?.at(-1)?.[0] as { tilelang_kernels: { instances: string[] }[] }).tilelang_kernels[0]
         .instances,
     ).toContain("layer_1::attention_output");
-    expect(w.get('option[value="tile_ready_allreduce"]').attributes("disabled")).toBeDefined();
+    expect(w.get('option[value="tile_ready_allreduce"]').attributes("disabled")).toBeUndefined();
     w.unmount();
   });
   it("starts with explicit default model mode", async () => {
     const w = await panel();
     expect(w.emitted("change")?.[0]).toEqual([null, true]);
-    expect(w.text()).toContain("默认模型执行");
+    expect(w.find('input[value="default"]').exists()).toBe(false);
+    expect(w.text()).not.toContain("默认模型执行");
     w.unmount();
+  });
+  it("does not treat an in-flight capability probe as an unavailable module", async () => {
+    vi.spyOn(bridgeApi, "operatorExecution").mockReturnValue(new Promise(() => {}));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    clients.push(client);
+    const wrapper = mount(OperatorAuthoringPanel, {
+      props: { backendIdentity: "native-fixture", revision: "test", request: null, runtimeJson: "", topologyJson: "" },
+      global: { plugins: [[VueQueryPlugin, { queryClient: client }]] },
+    });
+    await wrapper.get('input[value="kernel_strategy"]').setValue();
+    await flushPromises();
+    expect(wrapper.text()).toContain("等待中 · 正在读取并探测后端能力");
+    expect(wrapper.text()).not.toContain("当前不可用");
+    expect(wrapper.text()).not.toContain("当前 Bridge 未声明此能力");
+    wrapper.unmount();
+  });
+  it("translates a failed capability probe after a source is chosen", async () => {
+    vi.spyOn(bridgeApi, "operatorExecution").mockRejectedValue(new TypeError("Failed to fetch"));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    clients.push(client);
+    const wrapper = mount(OperatorAuthoringPanel, {
+      props: { backendIdentity: "native-fixture", revision: "test", request: null, runtimeJson: "", topologyJson: "" },
+      global: { plugins: [[VueQueryPlugin, { queryClient: client }]] },
+    });
+    await flushPromises();
+    expect(wrapper.text()).not.toContain("Failed to fetch");
+    await chooseMode(wrapper, "kernel_strategy");
+    expect(wrapper.text()).toContain("无法连接本地执行服务，暂时不能读取所选来源的能力。");
+    expect(wrapper.text()).not.toContain("Failed to fetch");
+    expect(wrapper.text()).not.toContain("当前 Bridge 未声明此能力");
+    wrapper.unmount();
   });
   it.each([
     ["kernel_strategy", "Kernel 策略表"],
-    ["tilelang_source", "源码未执行"],
+    ["tilelang_source", "算子绑定与输出策略"],
     ["execution_partition", "拓扑排序预览"],
   ])("edits %s", async (mode, label) => {
     const w = await panel();
-    await w.get(`input[value="${mode}"]`).setValue();
+    await chooseMode(w, mode);
     expect(w.text()).toContain(label);
-    expect(w.emitted("change")?.at(-1)?.[1]).toBe(false);
+    expect(w.emitted("change")?.at(-1)?.[1]).toBe(true);
     w.unmount();
   });
   it("unavailable backend disables CLI validation", async () => {
     const w = await panel("unavailable");
-    await w.get('input[value="kernel_strategy"]').setValue();
+    await chooseMode(w, "kernel_strategy");
     const b = w.findAll("button").find((b) => b.text().includes("运行前校验"));
     expect(b?.attributes("disabled")).toBeDefined();
     w.unmount();
   });
   it("shows invalid advanced JSON and keeps submission closed", async () => {
     const w = await panel();
-    await w.get('input[value="kernel_strategy"]').setValue();
+    await chooseMode(w, "kernel_strategy");
     await w.get('textarea[aria-label="执行输入 JSON"]').setValue("{");
     expect(w.text()).toContain("/execution_input");
     expect(w.emitted("change")?.at(-1)?.[1]).toBe(false);
     w.unmount();
   });
-  it("switching to default removes source input explicitly", async () => {
+  it("does not offer an empty default execution source", async () => {
     const w = await panel();
-    await w.get('input[value="tilelang_source"]').setValue();
-    await w.get('input[value="default"]').setValue();
-    expect(w.emitted("change")?.at(-1)).toEqual([null, true]);
+    await chooseMode(w, "tilelang_source");
+    expect(w.find('input[value="default"]').exists()).toBe(false);
+    expect(w.emitted("change")?.at(-1)?.[0]).toBeTruthy();
     w.unmount();
   });
   it("invalid arguments JSON closes submission while retaining the last good structured document", async () => {
     const w = await panel();
-    await w.get('input[value="tilelang_source"]').setValue();
+    await chooseMode(w, "tilelang_source");
     await w.setProps({
       request: {
         scenario_id: "s1_des_example",
@@ -164,14 +200,14 @@ describe("operator authoring modes", () => {
       .trigger("click");
     await flushPromises();
     expect(w.emitted("change")?.at(-1)?.[1]).toBe(true);
-    await w.get('textarea[aria-label="TileLang arguments JSON"]').setValue("{");
+    await w.get('textarea[aria-label="参数 JSON"]').setValue("{");
     expect(w.emitted("change")?.at(-1)?.[1]).toBe(false);
-    expect(w.text()).toContain("/tilelang_kernels/0/source/arguments");
+    expect(w.text()).toContain("TileLang 源码 / 0 / 来源 / 参数");
     w.unmount();
   });
   it("displays source hash and invalidates validation when request changes", async () => {
     const w = await panel();
-    await w.get('input[value="tilelang_source"]').setValue();
+    await chooseMode(w, "tilelang_source");
     const request = {
       scenario_id: "s1_des_example",
       fidelity_policy: "des",
@@ -196,7 +232,8 @@ describe("operator authoring modes", () => {
     expect(w.emitted("change")?.at(-1)?.[1]).toBe(true);
     await w.setProps({ request: { ...request, run_name: "changed" } as never });
     await flushPromises();
-    expect(w.emitted("change")?.at(-1)?.[1]).toBe(false);
+    expect(w.emitted("change")?.at(-1)?.[1]).toBe(true);
+    expect(w.text()).not.toContain("当前请求已验证");
     w.unmount();
   });
 });

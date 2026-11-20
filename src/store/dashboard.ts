@@ -1,4 +1,5 @@
 import { parseJsonLossless } from "../contracts/lossless-json";
+import type { ApiManifestResponse, CapabilitiesResponse, CatalogResponse, HealthResponse } from "../contracts/bridge-api";
 import { bundleReports } from "../lib/reports";
 import type { ApplyBundleOptions } from "../entities/dashboard/types";
 import { t } from "../i18n";
@@ -47,42 +48,47 @@ function applyBundle(value: unknown, options: ApplyBundleOptions = {}) {
 
 const runs = createDashboardRunCoordinator({ applyBundle, setView });
 
+function applyConnection(value: {
+  manifest: ApiManifestResponse;
+  health: HealthResponse;
+  catalog: CatalogResponse;
+  capabilities: CapabilitiesResponse;
+}) {
+  state.bridge.identity = value.health;
+  state.bridge.manifest = value.manifest;
+  state.bridge.connected = true;
+  const legacyApi = value.manifest.legacy_unversioned === true;
+  Object.assign(state.bridge, buildBridgeStatusPresentation(value.health, legacyApi));
+  Object.assign(state.catalog, value.catalog);
+  Object.assign(state.capabilities, value.capabilities);
+}
+
 function checkBridge({ refresh = true } = {}): Promise<boolean> {
   if (bridgeCheckPromise) return bridgeCheckPromise;
 
   const operation = (async () => {
     state.bridge.checking = true;
+    let connectionPublished = false;
     try {
-      const {
-        manifest,
-        health,
-        catalog,
-        capabilities,
-        orchestrationCapability,
-        orchestrationCapabilityError,
-        experimentDescriptor,
-        experimentDescriptorStatus,
-        experimentDescriptorError,
-        evidenceAgentDescriptor,
-        evidenceAgentDescriptorStatus,
-        evidenceAgentDescriptorError,
-      } = await fetchBridgeBootstrap({ refresh });
-      state.bridge.identity = health;
-      state.bridge.manifest = manifest;
-      state.bridge.connected = true;
-      const legacyApi = manifest.legacy_unversioned === true;
-      Object.assign(state.bridge, buildBridgeStatusPresentation(health, legacyApi));
-      Object.assign(state.catalog, catalog);
-      Object.assign(state.capabilities, capabilities);
-      state.bridge.orchestrationCapability = orchestrationCapability;
-      state.bridge.orchestrationCapabilityError = orchestrationCapabilityError;
-      state.experiment.descriptor = experimentDescriptor;
-      state.experiment.status = experimentDescriptorStatus;
-      state.experiment.error = experimentDescriptorError;
-      state.evidenceAgent.descriptor = evidenceAgentDescriptor;
-      state.evidenceAgent.status = evidenceAgentDescriptorStatus;
-      state.evidenceAgent.error = evidenceAgentDescriptorError;
+      const bundle = await fetchBridgeBootstrap({
+        refresh,
+        onConnection(connection) {
+          applyConnection(connection);
+          connectionPublished = true;
+          state.bridge.checking = false;
+        },
+      });
+      applyConnection(bundle);
+      state.bridge.orchestrationCapability = bundle.orchestrationCapability;
+      state.bridge.orchestrationCapabilityError = bundle.orchestrationCapabilityError;
+      state.experiment.descriptor = bundle.experimentDescriptor;
+      state.experiment.status = bundle.experimentDescriptorStatus;
+      state.experiment.error = bundle.experimentDescriptorError;
+      state.evidenceAgent.descriptor = bundle.evidenceAgentDescriptor;
+      state.evidenceAgent.status = bundle.evidenceAgentDescriptorStatus;
+      state.evidenceAgent.error = bundle.evidenceAgentDescriptorError;
     } catch {
+      if (connectionPublished) return state.bridge.connected;
       // Keep the public state intentionally terse; callers only need the
       // disconnected boundary. The original error is not exposed because it
       // may contain transport details or credentials.

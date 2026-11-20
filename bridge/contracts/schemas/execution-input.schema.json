@@ -200,7 +200,64 @@
           "maximum": 4096
         },
         "prefill_kernel_layout": {
-          "enum": ["fused", "split"]
+          "enum": ["aggregate_v1", "vllm06_eager_bf16_v1"]
+        },
+        "attention_qk_norm": {
+          "enum": ["none", "rmsnorm_per_head_v1", "rmsnorm_full_width_v1"]
+        },
+        "attention_des": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["schema_version", "query_tile_tokens", "key_tile_tokens", "buffer_slots", "buffer_capacity_bytes"],
+          "properties": {
+            "schema_version": { "const": "tilesim.attention_des.v1" },
+            "query_tile_tokens": { "type": "integer", "minimum": 1, "maximum": 4096 },
+            "key_tile_tokens": { "type": "integer", "minimum": 1, "maximum": 4096 },
+            "buffer_slots": { "type": "integer", "minimum": 1, "maximum": 16 },
+            "buffer_capacity_bytes": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+          }
+        },
+        "gemm_des": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["schema_version", "tile_rows", "tile_columns", "output_buffer_slots", "output_buffer_bytes", "memory_policy"],
+          "properties": {
+            "schema_version": { "const": "tilesim.gemm_des.v1" },
+            "tile_rows": { "type": "integer", "minimum": 1, "maximum": 65536 },
+            "tile_columns": { "type": "integer", "minimum": 1, "maximum": 65536 },
+            "output_buffer_slots": { "type": "integer", "minimum": 1, "maximum": 64 },
+            "output_buffer_bytes": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+            "memory_policy": { "const": "reload_operands" },
+            "tile_k": { "type": "integer", "minimum": 0, "maximum": 65536 },
+            "input_buffer_slots": { "type": "integer", "minimum": 0, "maximum": 16 },
+            "input_buffer_bytes": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "communication_group_tiles": { "type": "integer", "minimum": 1, "maximum": 64 },
+            "operation_selectors": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+            "cta_wave_slots": { "type": "integer", "minimum": 0, "maximum": 64 }
+          }
+        },
+        "moe_des": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["schema_version", "expert_devices", "top_k", "tile_tokens", "buffer_slots", "buffer_capacity_bytes", "seed", "routing_rule"],
+          "properties": {
+            "schema_version": { "const": "tilesim.moe_des.v1" },
+            "expert_devices": { "type": "array", "minItems": 1, "maxItems": 128, "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+            "expert_tp_groups": { "type": "array", "items": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "type": "string", "minLength": 1 } } },
+            "top_k": { "type": "integer", "minimum": 1, "maximum": 8 },
+            "tile_tokens": { "type": "integer", "minimum": 1, "maximum": 4096 },
+            "buffer_slots": { "type": "integer", "minimum": 1, "maximum": 64 },
+            "buffer_capacity_bytes": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+            "seed": { "type": "integer", "minimum": 0, "maximum": 1048576 },
+            "routing_rule": { "enum": ["round_robin_v1", "hotspot_v1", "observed_tokens_v1"] },
+            "norm_topk_prob": { "type": "boolean" },
+            "execution_strategy": { "type": "string", "minLength": 1, "maxLength": 256 },
+            "fused_block_size_m": { "type": "integer", "minimum": 0, "maximum": 65536 },
+            "fused_chunk_tokens": { "type": "integer", "minimum": 0, "maximum": 65536 },
+            "fused_call_variants": { "type": "object", "minProperties": 1, "additionalProperties": true },
+            "expert_capacity_tokens": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "capacity_overflow_policy": { "enum": ["unbounded", "reject", "spill"] }
+          }
         },
         "kernel_efficiency": {
           "$ref": "#/$defs/efficiency"

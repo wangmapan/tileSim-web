@@ -102,7 +102,6 @@ export const visualizationEnglishCatalog: Readonly<Record<string, string>> = {
   报告状态: "Reported status",
   报告值: "Reported value",
   数值: "Value",
-  下一步: "Next step",
   逐步查看执行路线: "Step through the execution path",
   通信时间构成图: "Communication-time composition charts",
   请求延迟比较: "Request latency comparison",

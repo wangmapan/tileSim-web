@@ -8,7 +8,7 @@ export function partitionPreview(program: Document, deviceIds: string[]): { orde
       issues: [
         {
           path: "/execution_input/execution_partition_program",
-          message: "error · 结构或精确整数字段无效；请先修复合同校验错误",
+          message: "错误 · 结构或精确整数字段无效；请先修复合同校验错误",
         },
       ],
     };
@@ -37,8 +37,7 @@ function buildPreview(program: Document, deviceIds: string[]): { order: string[]
     const size = BigInt(w.token_end) - BigInt(w.token_begin);
     let covered = 0n;
     for (const [begin, end] of ranges) {
-      if (begin > covered || end > size || end <= begin)
-        add(p + "/partition/slices", "未覆盖窗口或 token_offsets 越界");
+      if (begin > covered || end > size || end <= begin) add(p + "/partition/slices", "未覆盖窗口，或 token 偏移越界");
       if (end > covered) covered = end;
     }
     if (covered < size) add(p + "/partition/slices", "未覆盖完整窗口");
@@ -69,21 +68,21 @@ function buildPreview(program: Document, deviceIds: string[]): { order: string[]
         if (r.participants.some((x: string) => !deviceIds.includes(x)))
           add(p + "/resources/" + id + "/participants", "通信参与方不在拓扑");
         if (r.kind === "sendrecv" && r.participants.length !== 2)
-          add(p + "/resources/" + id + "/participants", "sendrecv 要求两个端点");
+          add(p + "/resources/" + id + "/participants", "点对点通信需要两个端点");
         if (BigInt(r.bytes) <= 0n || BigInt(r.chunk_bytes) < 0n || BigInt(r.chunk_bytes) > BigInt(r.bytes))
-          add(p + "/resources/" + id + "/bytes", "bytes/chunk_bytes 不合法");
+          add(p + "/resources/" + id + "/bytes", "字节数或分片字节不合法");
       }
     }
     for (const id of nodes.keys()) if (!w.resources[id]) add(p + "/resources/" + id, "缺失资源需求");
     for (const edge of w.buffer_edges || []) {
       const pool = program.buffers?.[edge.pool];
       if (!pool || BigInt(edge.bytes) > BigInt(pool.capacity_bytes)) add(p + "/buffer_edges", "缓冲池缺失或容量不足");
-      if (!nodes.has(edge.producer)) add(p + "/buffer_edges", "缺失 producer");
+      if (!nodes.has(edge.producer)) add(p + "/buffer_edges", "缺失生产者");
       if (pool)
         for (const id of [edge.producer, ...edge.consumers]) {
           const resource = w.resources[id];
           if (resource?.kind === "device" && resource.placement !== pool.placement)
-            add(p + "/buffer_edges", "device 与 buffer placement 不一致");
+            add(p + "/buffer_edges", "设备放置与缓冲池放置不一致");
         }
       for (const consumer of edge.consumers)
         if (!nodes.get(consumer)?.dependency_partition_ids.includes(edge.producer))
@@ -99,7 +98,7 @@ function buildPreview(program: Document, deviceIds: string[]): { order: string[]
           BigInt(edge.bytes) + next.reduce((sum: bigint, e: Document) => sum + BigInt(e.bytes), 0n) >
             BigInt(pool.capacity_bytes)
         )
-          add(p + "/buffer_edges", "缓冲死锁风险：消费者输出与未释放输入超过同池容量，CLI 将精确准入");
+          add(p + "/buffer_edges", "缓冲死锁风险：消费者输出与未释放输入超过同池容量，命令行会做精确准入");
       }
   }
   return { order, issues };

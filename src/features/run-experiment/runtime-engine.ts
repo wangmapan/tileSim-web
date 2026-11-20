@@ -80,3 +80,80 @@ export function dynamicEngineIssue(
   }
   return null;
 }
+
+function topologyDeviceIds(topology?: JsonObject): string[] {
+  const devices = (topology?.topology as JsonObject | undefined)?.devices;
+  if (!Array.isArray(devices)) return [];
+  return devices
+    .map((device) => (device as JsonObject).device_id)
+    .filter((id): id is string => typeof id === "string" && id.length > 0);
+}
+
+/** Makes a prefill/decode trace acceptable to dense operator execution. */
+function denseParallelWidth(dense: JsonObject | undefined, requested: number): number {
+  const dims = ["hidden_size", "attention_heads", "kv_heads", "intermediate_size", "vocab_size"]
+    .map((key) => Number(dense?.[key]))
+    .filter((value) => Number.isInteger(value) && value > 0);
+  let width = Math.max(1, requested || 1);
+  if (!dims.length) return width;
+  while (width > 1 && dims.some((value) => value % width !== 0)) width -= 1;
+  return width;
+}
+
+export function alignRuntimeForDenseExecution(
+  draft: JsonObject,
+  topology?: JsonObject,
+  modelId?: string,
+  dense?: JsonObject,
+): void {
+  const current = typeof draft.engine_type === "string" ? draft.engine_type : "";
+  const engine: RunEngine = current in RUN_ENGINE_PROFILES ? (current as RunEngine) : "vllm";
+  const profile = RUN_ENGINE_PROFILES[engine];
+  draft.engine_type = engine;
+  draft.engine_semantic_version = profile.version;
+  if (!Array.isArray(draft.requested_features)) draft.requested_features = [profile.features[0]];
+  const policy = (draft.policy && typeof draft.policy === "object" && !Array.isArray(draft.policy) ? draft.policy : {}) as JsonObject;
+  draft.policy = policy;
+  if (!(Number(policy.kv_capacity_tokens) > 0)) policy.kv_capacity_tokens = 4096;
+  if (!(Number(policy.max_active_requests) > 0)) policy.max_active_requests = 1;
+  if (!(Number(policy.max_batch_size) > 0)) policy.max_batch_size = 1;
+  // A non-zero opening cache is rejected as an unsupported dense workload.
+  policy.initial_kv_tokens = 0;
+  const devices = topologyDeviceIds(topology);
+  const requests = Array.isArray(draft.requests) ? draft.requests : [];
+  const rows: JsonObject[] = [];
+  for (const value of requests) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) continue;
+    const row = value as JsonObject;
+    row.phase = "request";
+    if (modelId) row.model_id = modelId;
+    if (!(Number(row.prompt_tokens) > 0)) row.prompt_tokens = 1;
+    if (!(Number(row.decode_tokens) > 0)) row.decode_tokens = 1;
+    const prompt = Number(row.prompt_tokens);
+    const decode = Number(row.decode_tokens);
+    if (!(Number(row.kv_tokens) >= prompt + decode)) row.kv_tokens = prompt + decode;
+    row.message_size_bytes = 0;
+    delete row.prefill_message_size_bytes;
+    delete row.decode_message_size_bytes;
+    delete row.kv_handoff_id;
+    delete row.disaggregation_group_id;
+    const existing = Array.isArray(row.participants)
+      ? row.participants.filter((id): id is string => typeof id === "string" && id.length > 0)
+      : [];
+    const unique = [...new Set(existing)];
+    const pool = unique.length ? unique : devices;
+    const requested = pool.length ? Math.min(Math.max(Number(row.tp_degree) || pool.length, 1), pool.length) : 1;
+    const width = Math.min(requested, denseParallelWidth(dense, requested));
+    row.tp_degree = width;
+    row.participants = pool.length ? pool.slice(0, width) : ["gpu0"];
+    rows.push(row);
+  }
+  const canonical = rows[0]?.participants;
+  const width = rows[0]?.tp_degree;
+  if (Array.isArray(canonical) && canonical.length) {
+    for (const row of rows) {
+      row.participants = [...canonical];
+      row.tp_degree = width;
+    }
+  }
+}

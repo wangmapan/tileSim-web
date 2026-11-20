@@ -328,7 +328,6 @@
   font: 600 var(--text-base) var(--font-mono);
   overflow-wrap: anywhere;
 }
-
 .attribution-intro {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -1447,11 +1446,4 @@
 .request-evidence-action:hover {
   border-color: var(--accent);
   background: var(--accent-soft);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .run-bound-page-links a,
-  .request-evidence-action {
-    transition: none;
-  }
 }

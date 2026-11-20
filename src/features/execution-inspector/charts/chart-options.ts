@@ -22,15 +22,9 @@ function visibleRows(visualization: LayerVisualization) {
   return visualization.rows.slice(0, 12);
 }
 
-function prefersReducedMotion() {
-  return typeof window !== "undefined" && typeof window.matchMedia === "function"
-    ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    : false;
-}
-
 export function chartOption(visualization: LayerVisualization): EChartsCoreOption {
   const rows = visibleRows(visualization);
-  const animationDuration = prefersReducedMotion() ? 0 : 260;
+  const animationDuration = 260;
   const ink = cssColor("--ink", "#25302c");
   const muted = cssColor("--muted", "#66736d");
   const line = cssColor("--line-strong", "#cfd7d2");
@@ -45,7 +39,7 @@ export function chartOption(visualization: LayerVisualization): EChartsCoreOptio
   const axisLine = { lineStyle: { color: line } };
   const splitLine = { lineStyle: { color: split, type: "dashed" as const } };
   const common: EChartsCoreOption = {
-    animation: !prefersReducedMotion(),
+    animation: true,
     animationDuration,
     animationDurationUpdate: animationDuration,
     // The chart host supplies a localized accessible name and the adjacent field table exposes

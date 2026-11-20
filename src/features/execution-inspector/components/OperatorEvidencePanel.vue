@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, ref, watch } from "vue";
+import { computed, inject, onBeforeUnmount, ref, watch } from "vue";
 import { useQuery } from "@tanstack/vue-query";
 import { RouterLink, routeLocationKey, type LocationQuery } from "vue-router";
 import type { ApiManifestResponse, ArtifactManifestResponse } from "../../../contracts/bridge-api";
@@ -7,7 +7,11 @@ import { fetchVerifiedArtifact } from "../../run-evidence";
 import { queryClient } from "../../../lib/query-client";
 import { artifactEvidenceRoute } from "../../inspect-artifact";
 import { normalizeOperatorEvidence, evidenceValue, type OperatorEvidence } from "../model/operator-evidence";
+import { fieldLabel, optionLabel, statusText, displayValue } from "../../../components/execution-field-labels";
 import SourceSemanticsPanel from "./SourceSemanticsPanel.vue";
+function show(value: unknown) {
+  return displayValue(value);
+}
 const props = defineProps<{
   runId: string | null;
   backendIdentity: string;
@@ -16,11 +20,12 @@ const props = defineProps<{
   bridgeManifest: ApiManifestResponse | null;
   cursorPs?: string;
   fragmentId?: string;
+  concise?: boolean;
 }>();
 const emit = defineEmits<{ seek: [time: string] }>();
 const route = inject(routeLocationKey, null) || { query: {} as LocationQuery },
   chosen = ref(""),
-  filter = ref("all"),
+  filter = ref(props.concise ? "aggregate" : "all"),
   page = ref(0);
 const entry = computed(() => props.artifactManifest?.artifacts.find((e) => e.artifact_id === "request-attribution"));
 const query = useQuery(
@@ -35,7 +40,7 @@ const query = useQuery(
     enabled: computed(() => Boolean(props.runId && entry.value && props.artifactManifest?.run_id === props.runId)),
     queryFn: async () => {
       if (entry.value!.schema_identity !== "tilesim.request_attribution.v1") throw new Error("unsupported_schema");
-      if (BigInt(entry.value!.bytes) > 16000000n) throw new Error("partial · artifact 超过当前查看预算");
+      if (BigInt(entry.value!.bytes) > 16000000n) throw new Error("partial · 工件超出当前查看预算");
       return fetchVerifiedArtifact(props.runId!, entry.value!, {
         backendRevision: props.backendIdentity,
         manifest: props.bridgeManifest,
@@ -61,16 +66,154 @@ const dependencies = computed(() =>
     }))
     .filter((r) => r.dependency !== undefined),
 );
-const filtered = computed(() =>
-  records.value.filter(
+function comparePs(left: string | null, right: string | null) {
+  if (left == null && right == null) return 0;
+  if (left == null) return 1;
+  if (right == null) return -1;
+  const a = BigInt(left);
+  const b = BigInt(right);
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+const filtered = computed(() => {
+  const matched = records.value.filter(
     (r) =>
       filter.value === "all" ||
       r.attributes.kernel_view === filter.value ||
       r.attributes.kernel_strategy === filter.value ||
       (filter.value === "tilelang_source" && Boolean(r.attributes.source_kernel_sha256)),
-  ),
-);
+  );
+  const rows = [...matched];
+  if (props.concise && filter.value === "aggregate") {
+    const present = new Set(
+      matched.map((row) => String(row.attributes.operation_kind || row.attributes.source_operator_instance || "")),
+    );
+    const groups = new Map<string, OperatorEvidence[]>();
+    for (const row of records.value) {
+      if (row.attributes.kernel_view !== "source_operations") continue;
+      const instance = row.attributes.source_operator_instance;
+      if (typeof instance !== "string" || !instance || present.has(instance)) continue;
+      const group = groups.get(instance) || [];
+      group.push(row);
+      groups.set(instance, group);
+    }
+    for (const [instance, group] of groups) {
+      const starts = group.map((row) => row.startPs).filter((value): value is string => Boolean(value));
+      const ends = group.map((row) => row.endPs).filter((value): value is string => Boolean(value));
+      starts.sort(comparePs);
+      ends.sort(comparePs);
+      const sample = group[0];
+      rows.push({
+        ...sample,
+        id: `kernel-step:${instance}`,
+        fragmentId: instance,
+        startPs: starts[0] || null,
+        endPs: ends.at(-1) || null,
+        attributes: { ...sample.attributes, operation_kind: instance },
+      });
+    }
+  }
+  return rows.sort((left, right) => comparePs(left.startPs, right.startPs));
+});
 const rows = computed(() => filtered.value.slice(page.value * 30, (page.value + 1) * 30));
+const windowStart = computed(() => filtered.value.find((row) => row.startPs)?.startPs || "0");
+const windowEnd = computed(() => {
+  const ends = filtered.value.map((row) => row.endPs).filter((value): value is string => Boolean(value));
+  return ends.sort(comparePs).at(-1) || windowStart.value;
+});
+const windowSpan = computed(() => {
+  const span = BigInt(windowEnd.value) - BigInt(windowStart.value);
+  return span > 0n ? span : 1n;
+});
+function timeRatio(value: string) {
+  const scaled = ((BigInt(value) - BigInt(windowStart.value)) * 10000n) / windowSpan.value;
+  return Math.min(100, Math.max(0, Number(scaled) / 100));
+}
+const segments = computed(() =>
+  filtered.value
+    .filter((row) => row.startPs && row.endPs)
+    .map((row) => {
+      const left = timeRatio(row.startPs!);
+      const right = timeRatio(row.endPs!);
+      return {
+        row,
+        left,
+        width: Math.max(right - left, 0.35),
+        kernel: Boolean(row.attributes.source_selection_id),
+      };
+    }),
+);
+const activeIndex = computed(() => filtered.value.findIndex((row) => row.id === activeStep.value?.id));
+const previousStep = computed(() => (activeIndex.value > 0 ? filtered.value[activeIndex.value - 1] : null));
+const nextStep = computed(() =>
+  activeIndex.value >= 0 && activeIndex.value < filtered.value.length - 1 ? filtered.value[activeIndex.value + 1] : null,
+);
+const playFraction = ref(0);
+const playing = ref(false);
+let playFrame = 0;
+let playStarted = 0;
+const activeStep = computed(() => {
+  const cursor = BigInt(windowStart.value) + (windowSpan.value * BigInt(Math.round(playFraction.value * 1000))) / 1000n;
+  return (
+    filtered.value.find((row) => row.startPs && row.endPs && cursor >= BigInt(row.startPs) && cursor <= BigInt(row.endPs)) ||
+    filtered.value.find((row) => row.startPs && BigInt(row.startPs) >= cursor) ||
+    filtered.value.at(-1) ||
+    null
+  );
+});
+const cursorLabel = computed(() => {
+  if (!activeStep.value) return "";
+  const cursor = BigInt(windowStart.value) + (windowSpan.value * BigInt(Math.round(playFraction.value * 1000))) / 1000n;
+  return `${cursor.toString()} ps · ${durationPs(activeStep.value)}`;
+});
+function stopPlay() {
+  playing.value = false;
+  if (playFrame) cancelAnimationFrame(playFrame);
+  playFrame = 0;
+}
+function playLoop(now: number) {
+  const fraction = Math.min(1, (now - playStarted) / 8000);
+  playFraction.value = fraction;
+  if (fraction >= 1) {
+    stopPlay();
+    return;
+  }
+  playFrame = requestAnimationFrame(playLoop);
+}
+function togglePlay() {
+  if (playing.value) {
+    stopPlay();
+    return;
+  }
+  if (playFraction.value >= 1) playFraction.value = 0;
+  playing.value = true;
+  playStarted = performance.now() - playFraction.value * 8000;
+  playFrame = requestAnimationFrame(playLoop);
+}
+function seekSegment(row: OperatorEvidence) {
+  stopPlay();
+  chosen.value = row.id;
+  if (!row.startPs) return;
+  playFraction.value = timeRatio(row.startPs) / 100;
+  emit("seek", row.startPs);
+}
+onBeforeUnmount(stopPlay);
+function stepLabel(row: OperatorEvidence) {
+  const selection = row.attributes.source_selection_id;
+  if (typeof selection === "string" && selection) return selection;
+  const raw = String(row.attributes.source_operator_instance || row.attributes.operation_kind || row.kind);
+  if (!props.concise || raw === row.kind) return raw === row.kind ? displayValue(row.kind) : raw;
+  const parts = raw.split("::");
+  const operation = parts.at(-1) || raw;
+  const known = optionLabel(operation);
+  const pretty = known === operation ? operation.replaceAll("_", " ") : known;
+  const layer = parts.length > 1 && parts[0].startsWith("layer_") ? `L${parts[0].slice(6)} ` : "";
+  return `${layer}${pretty}`;
+}
+function durationPs(row: OperatorEvidence) {
+  if (!row.startPs || !row.endPs) return statusText("missing");
+  const duration = BigInt(row.endPs) - BigInt(row.startPs);
+  return duration < 0n ? statusText("missing") : `${duration.toString()} ps`;
+}
 const selected = computed(() => records.value.find((r) => r.id === chosen.value || r.fragmentId === chosen.value));
 const bufferEvidence = computed(() =>
   Object.entries(selected.value?.attributes || {}).filter(
@@ -84,7 +227,17 @@ watch(
   },
   { immediate: true },
 );
-watch(filter, () => (page.value = 0));
+watch(filter, () => {
+  page.value = 0;
+  stopPlay();
+  playFraction.value = 0;
+});
+watch(
+  () => props.concise,
+  (value) => {
+    if (value) filter.value = "aggregate";
+  },
+);
 watch(
   () => props.runId,
   () => {
@@ -176,12 +329,7 @@ const detailKeys = [
   <section class="operator-evidence" aria-label="算子 Kernel 执行片段证据">
     <header>
       <h3>算子 / Kernel / 执行片段</h3>
-      <span>{{ records.length }} 条已报告资源操作</span>
     </header>
-    <p>
-      已报告证据回放。声明成本、CPU 源码语义与合成一致性不能用作 GPU 数值正确性、真实 Trace 校准或 held-out
-      validation。重叠片段窗口及重复 launch bytes 不可累加成 Kernel 时延；证据范围以原始记录为准。
-    </p>
     <SourceSemanticsPanel
       v-for="artifactId in ['input-execution', 'source-semantics'] as const"
       :key="artifactId"
@@ -192,44 +340,91 @@ const detailKeys = [
       :artifact-manifest="artifactManifest"
       :bridge-manifest="bridgeManifest"
     />
-    <p v-if="artifactManifest && artifactManifest.run_id !== runId" role="alert">
-      unsupported_schema · 工件清单 run 身份不匹配
-    </p>
-    <p v-else-if="!entry">missing · 当前运行未提供 request-attribution 工件</p>
-    <p v-else-if="query.isPending.value">pending · 正在校验工件 SHA256</p>
-    <p v-else-if="query.error.value" role="alert">error · {{ query.error.value.message }}</p>
-    <p v-else-if="!records.length">expected_absence · 工件中没有可展示的资源操作</p>
     <template v-if="records.length">
-      <details>
-        <summary>已报告依赖图 / partition reference</summary>
+      <details v-if="!concise">
+        <summary>已报告依赖</summary>
         <ul>
           <li v-for="row in dependencies.slice(0, 100)" :key="row.id">
-            <code>{{ evidenceValue(row.dependency) }} → {{ row.id }}</code>
+            <code>{{ show(row.dependency) }} → {{ row.id }}</code>
           </li>
         </ul>
-        <p v-if="!dependencies.length">not_covered · 资源工件没有独立报告依赖边；完整片段保留原始 pointer。</p>
-        <p v-if="dependencies.length > 100">partial · 此预览显示前 100 条，完整记录可在原始证据检查。</p>
+        <p v-if="!dependencies.length" title="not_covered">
+          当前证据未覆盖 · 资源工件没有独立报告依赖边；完整片段保留原始指针。
+        </p>
+        <p v-if="dependencies.length > 100" title="partial">
+          部分满足 · 此预览显示前 100 条，完整记录可在原始证据检查。
+        </p>
       </details>
-      <label
+      <label v-if="!concise" class="operator-evidence-filter"
         >观察粒度<select v-model="filter">
           <option value="all">全部</option>
-          <option value="aggregate">aggregate</option>
-          <option value="expanded">expanded</option>
-          <option value="tilelang_source">TileLang source</option>
+          <option value="aggregate">整段</option>
+          <option value="expanded">展开</option>
+          <option value="tilelang_source">TileLang 源码</option>
         </select></label
       >
-      <p v-if="cursorPs">
+      <p v-if="cursorPs && !concise">
         共享回放游标：<code>{{ cursorPs }} ps</code>
       </p>
-      <div class="operator-evidence-scroll">
+      <figure v-if="concise" class="kernel-replay" aria-label="Kernel 仿真回放">
+        <div class="kernel-replay__now">
+          <button type="button" @click="togglePlay">{{ playing ? "暂停" : "播放" }}</button>
+          <div>
+            <p>正在执行</p>
+            <strong>{{ activeStep ? stepLabel(activeStep) : "—" }}</strong>
+            <span v-if="activeStep">{{ activeStep.startPs }} → {{ activeStep.endPs }} ps · {{ durationPs(activeStep) }}</span>
+          </div>
+          <span class="kernel-replay__cursor">{{ cursorLabel }}</span>
+        </div>
+        <div class="kernel-replay__track">
+          <button
+            v-for="(segment, index) in segments"
+            :key="segment.row.id"
+            type="button"
+            class="kernel-replay__segment"
+            :class="{
+              'is-kernel': segment.kernel,
+              'is-active': activeStep?.id === segment.row.id,
+              'is-past': index < activeIndex,
+            }"
+            :style="{ left: `${segment.left}%`, width: `${segment.width}%` }"
+            :aria-label="`${stepLabel(segment.row)} · ${durationPs(segment.row)}`"
+            :title="`${stepLabel(segment.row)} · ${durationPs(segment.row)}`"
+            @click="seekSegment(segment.row)"
+          ></button>
+          <span class="kernel-replay__playhead" :style="{ left: `${playFraction * 100}%` }"></span>
+        </div>
+        <div class="kernel-replay__axis">
+          <span>{{ windowStart }} ps</span>
+          <span>{{ windowEnd }} ps</span>
+        </div>
+        <ol class="kernel-replay__story">
+          <li
+            v-for="(segment, index) in segments"
+            :key="segment.row.id"
+            :class="{
+              'is-current': activeStep?.id === segment.row.id,
+              'is-kernel': segment.kernel,
+              'is-past': index < activeIndex,
+            }"
+          >
+            <button type="button" @click="seekSegment(segment.row)">{{ stepLabel(segment.row) }}</button>
+          </li>
+        </ol>
+        <p class="kernel-replay__neighbors">
+          <span>上一步 {{ previousStep ? stepLabel(previousStep) : "无" }}</span>
+          <span>下一步 {{ nextStep ? stepLabel(nextStep) : "无" }}</span>
+        </p>
+      </figure>
+      <div v-else class="operator-evidence-scroll">
         <table>
           <thead>
             <tr>
-              <th>fragment / operation</th>
-              <th>request / instance</th>
-              <th>Rank / lane</th>
-              <th>start → done (ps)</th>
-              <th>state / evidence</th>
+              <th>{{ concise ? "步骤" : "片段 / 操作" }}</th>
+              <th v-if="!concise">请求 / 实例</th>
+              <th v-if="!concise">Rank / 通道</th>
+              <th>开始 → 结束</th>
+              <th>{{ concise ? "时长" : "状态 / 证据" }}</th>
             </tr>
           </thead>
           <tbody>
@@ -250,46 +445,47 @@ const detailKeys = [
                     if (row.startPs) emit('seek', row.startPs);
                   "
                 >
-                  {{ row.kind }}</button
-                ><code :title="row.fragmentId">{{ row.fragmentId }}</code>
+                  {{ concise ? stepLabel(row) : displayValue(row.kind) }}</button
+                ><code v-if="!concise" :title="row.fragmentId">{{ row.fragmentId }}</code>
               </td>
-              <td>
-                {{ row.requestId || "missing" }}<br />{{
-                  row.attributes.source_operator_instance || row.attributes.operation_kind || "missing"
+              <td v-if="!concise">
+                {{ row.requestId || statusText("missing") }}<br />{{
+                  row.attributes.source_operator_instance || displayValue(row.attributes.operation_kind || "missing")
                 }}
               </td>
-              <td>
-                {{ evidenceValue(row.attributes.tp_rank ?? row.attributes.execution_rank) }} /
-                {{ evidenceValue(row.attributes.resource_lane ?? row.attributes.placement_id) }}
+              <td v-if="!concise">
+                {{ show(row.attributes.tp_rank ?? row.attributes.execution_rank) }} /
+                {{ show(row.attributes.resource_lane ?? row.attributes.placement_id) }}
               </td>
-              <td>{{ row.startPs || "missing" }} → {{ row.endPs || "missing" }}</td>
-              <td>
-                {{ row.state }}<br /><RouterLink :to="rawTarget(row)">原始证据</RouterLink> ·
+              <td>{{ row.startPs || statusText("missing") }} → {{ row.endPs || statusText("missing") }}</td>
+              <td v-if="concise">{{ durationPs(row) }}</td>
+              <td v-else>
+                {{ statusText(row.state) }}<br /><RouterLink :to="rawTarget(row)">原始证据</RouterLink> ·
                 <RouterLink :to="replayTarget(row)">回放片段</RouterLink>
               </td>
             </tr>
           </tbody>
         </table>
       </div>
-      <div class="operator-evidence-pager">
+      <div v-if="!concise" class="operator-evidence-pager">
         <button type="button" :disabled="page === 0" @click="page--">上一页</button
         ><span>{{ page + 1 }} / {{ Math.max(1, Math.ceil(filtered.length / 30)) }}</span
         ><button type="button" :disabled="(page + 1) * 30 >= filtered.length" @click="page++">下一页</button>
       </div>
-      <section v-if="selected" tabindex="0" aria-label="执行片段详情">
+      <section v-if="selected && !concise" tabindex="0" aria-label="执行片段详情">
         <h4 :title="selected.fragmentId">{{ selected.fragmentId }}</h4>
         <p>
-          operation ID：<code>{{ selected.id }}</code> · completion state：{{ selected.state }} · reported interval：{{
-            selected.startPs ?? "missing"
+          操作：<code>{{ selected.id }}</code> · 完成状态：{{ statusText(selected.state) }} · 报告区间：{{
+            selected.startPs ?? statusText("missing")
           }}
-          → {{ selected.endPs ?? "missing" }} ps · duration：{{
+          → {{ selected.endPs ?? statusText("missing") }} ps · 时长：{{
             selected.startPs !== null && selected.endPs !== null
-              ? String(BigInt(selected.endPs) - BigInt(selected.startPs)) + " ps（报告区间差）"
-              : "missing"
+              ? String(BigInt(selected.endPs) - BigInt(selected.startPs)) + " ps"
+              : statusText("missing")
           }}
         </p>
         <p>
-          <RouterLink :to="rawTarget(selected)">原始证据 Pointer {{ selected.pointer }}</RouterLink> ·
+          <RouterLink :to="rawTarget(selected)">原始证据指针 {{ selected.pointer }}</RouterLink> ·
           <RouterLink
             :to="{
               ...replayTarget(selected),
@@ -301,23 +497,23 @@ const detailKeys = [
         </p>
         <dl>
           <template v-for="key in detailKeys" :key="key"
-            ><dt>{{ key }}</dt>
+            ><dt :title="key">{{ fieldLabel(key) }}</dt>
             <dd :title="evidenceValue(selected.attributes[key])">
-              {{ evidenceValue(selected.attributes[key]) }}
+              {{ show(selected.attributes[key]) }}
             </dd></template
           >
         </dl>
         <details v-if="bufferEvidence.length" open>
-          <summary>已报告 buffer pool / capacity / occupancy / release</summary>
+          <summary>缓冲池与占用</summary>
           <dl>
             <template v-for="[key, value] in bufferEvidence" :key="key"
-              ><dt>{{ key }}</dt>
-              <dd>{{ evidenceValue(value) }}</dd></template
+              ><dt :title="key">{{ fieldLabel(key) }}</dt>
+              <dd>{{ show(value) }}</dd></template
             >
           </dl>
         </details>
         <details>
-          <summary>完整记录 / dependencies / buffers</summary>
+          <summary>完整记录</summary>
           <pre>{{ JSON.stringify(selected.raw, null, 2) }}</pre>
         </details>
       </section>
@@ -328,15 +524,15 @@ const detailKeys = [
 .operator-evidence {
   margin-top: 20px;
   border-top: 1px solid var(--line);
-  padding-top: 15px;
+  padding: 16px 23px 4px;
   min-width: 0;
 }
 .operator-evidence header {
   display: flex;
-  gap: 15px;
   align-items: center;
 }
 .operator-evidence h3 {
+  margin: 0;
   font-size: 15px;
 }
 .operator-evidence p,
@@ -345,8 +541,159 @@ const detailKeys = [
   font-size: 12px;
   line-height: 1.6;
 }
+.operator-evidence-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+.kernel-replay {
+  margin: 8px 0 18px;
+}
+.kernel-replay__now {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+}
+.kernel-replay__now button {
+  padding: 6px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control, 6px);
+  background: var(--control-bg);
+  color: inherit;
+}
+.kernel-replay__now p {
+  margin: 0;
+  color: var(--muted);
+}
+.kernel-replay__now strong {
+  display: block;
+  font-size: 22px;
+  font-weight: 560;
+  letter-spacing: 0;
+}
+.kernel-replay__now span,
+.kernel-replay__cursor {
+  color: var(--muted);
+}
+.kernel-replay__story {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.kernel-replay__story button {
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+}
+.kernel-replay__story .is-past button {
+  color: var(--ink);
+}
+.kernel-replay__story .is-current button {
+  border-color: var(--ink);
+  color: var(--ink);
+  font-weight: 600;
+}
+.kernel-replay__story .is-kernel button {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.kernel-replay__neighbors {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 0 0;
+  color: var(--muted);
+}
+.kernel-replay__track {
+  position: relative;
+  height: 52px;
+  margin-top: 28px;
+  border-radius: 6px;
+  background: var(--surface-subtle, var(--line));
+}
+.kernel-replay__segment span {
+  display: block;
+  overflow: hidden;
+  color: var(--surface);
+  font-size: 11px;
+  line-height: 28px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kernel-replay__flag {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  color: var(--accent);
+  font-size: 12px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.kernel-replay__axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  color: var(--muted);
+}
+.kernel-replay__playhead {
+  z-index: 1;
+}
+.kernel-replay__segment {
+  position: absolute;
+  top: 12px;
+  height: 28px;
+  padding: 0 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: var(--ink);
+  opacity: 0.28;
+  box-shadow: inset -1px 0 0 var(--surface);
+}
+.kernel-replay__segment.is-past {
+  opacity: 0.62;
+}
+.kernel-replay__segment.is-kernel {
+  background: var(--accent);
+  opacity: 0.9;
+}
+.kernel-replay__segment.is-active {
+  opacity: 1;
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.kernel-replay__playhead {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 100%;
+  background: var(--accent);
+  transform: translateX(-1px);
+  pointer-events: none;
+}
+.operator-evidence-filter select {
+  min-width: 140px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control, 6px);
+  background: var(--control-bg);
+  color: inherit;
+  padding: 6px 8px;
+}
 .operator-evidence-scroll {
   overflow-x: auto;
+}
+.operator-evidence th {
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--table-header, var(--surface-muted));
+  font-size: 11px;
 }
 .operator-evidence table {
   width: 100%;

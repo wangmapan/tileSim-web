@@ -10,7 +10,16 @@ const schema31 = {
   additionalProperties: false,
   required: ["scenario_id"],
   properties: {
-    scenario_id: { enum: ["s1_des_example", "dense_des_package", "pd_disaggregation_example"] },
+    scenario_id: {
+      enum: [
+        "s1_des_example",
+        "dense_des_package",
+        "pd_disaggregation_example",
+        "kernel_strategy_example",
+        "tilelang_source_example",
+        "execution_partition_example",
+      ],
+    },
     fidelity_policy: { enum: ["default", "des"], default: "des" },
     gpu_participation_mode: { const: "gpu_free", default: "gpu_free" },
     run_name: { type: ["string", "null"], maxLength: 80 },
@@ -46,7 +55,17 @@ const schema31 = {
       if: { required: ["execution_input"] },
       then: {
         required: ["custom_inputs"],
-        properties: { scenario_id: { const: "s1_des_example" }, fidelity_policy: { const: "des" } },
+        properties: {
+          scenario_id: {
+            enum: [
+              "s1_des_example",
+              "kernel_strategy_example",
+              "tilelang_source_example",
+              "execution_partition_example",
+            ],
+          },
+          fidelity_policy: { const: "des" },
+        },
         not: { required: ["design_space_candidates"] },
       },
     },
@@ -6761,7 +6780,87 @@ const schema41 = {
         },
         explicit_rank_execution: { type: "boolean" },
         head_dim: { type: "integer", minimum: 1, maximum: 4096 },
-        prefill_kernel_layout: { enum: ["fused", "split"] },
+        prefill_kernel_layout: { enum: ["aggregate_v1", "vllm06_eager_bf16_v1"] },
+        attention_qk_norm: { enum: ["none", "rmsnorm_per_head_v1", "rmsnorm_full_width_v1"] },
+        attention_des: {
+          type: "object",
+          additionalProperties: false,
+          required: ["schema_version", "query_tile_tokens", "key_tile_tokens", "buffer_slots", "buffer_capacity_bytes"],
+          properties: {
+            schema_version: { const: "tilesim.attention_des.v1" },
+            query_tile_tokens: { type: "integer", minimum: 1, maximum: 4096 },
+            key_tile_tokens: { type: "integer", minimum: 1, maximum: 4096 },
+            buffer_slots: { type: "integer", minimum: 1, maximum: 16 },
+            buffer_capacity_bytes: { type: "integer", minimum: 1, maximum: 9007199254740991 },
+          },
+        },
+        gemm_des: {
+          type: "object",
+          additionalProperties: false,
+          required: [
+            "schema_version",
+            "tile_rows",
+            "tile_columns",
+            "output_buffer_slots",
+            "output_buffer_bytes",
+            "memory_policy",
+          ],
+          properties: {
+            schema_version: { const: "tilesim.gemm_des.v1" },
+            tile_rows: { type: "integer", minimum: 1, maximum: 65536 },
+            tile_columns: { type: "integer", minimum: 1, maximum: 65536 },
+            output_buffer_slots: { type: "integer", minimum: 1, maximum: 64 },
+            output_buffer_bytes: { type: "integer", minimum: 1, maximum: 9007199254740991 },
+            memory_policy: { const: "reload_operands" },
+            tile_k: { type: "integer", minimum: 0, maximum: 65536 },
+            input_buffer_slots: { type: "integer", minimum: 0, maximum: 16 },
+            input_buffer_bytes: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+            communication_group_tiles: { type: "integer", minimum: 1, maximum: 64 },
+            operation_selectors: { type: "array", items: { type: "string", minLength: 1 }, uniqueItems: true },
+            cta_wave_slots: { type: "integer", minimum: 0, maximum: 64 },
+          },
+        },
+        moe_des: {
+          type: "object",
+          additionalProperties: false,
+          required: [
+            "schema_version",
+            "expert_devices",
+            "top_k",
+            "tile_tokens",
+            "buffer_slots",
+            "buffer_capacity_bytes",
+            "seed",
+            "routing_rule",
+          ],
+          properties: {
+            schema_version: { const: "tilesim.moe_des.v1" },
+            expert_devices: {
+              type: "array",
+              minItems: 1,
+              maxItems: 128,
+              items: { type: "string", minLength: 1 },
+              uniqueItems: true,
+            },
+            expert_tp_groups: {
+              type: "array",
+              items: { type: "array", minItems: 1, maxItems: 8, items: { type: "string", minLength: 1 } },
+            },
+            top_k: { type: "integer", minimum: 1, maximum: 8 },
+            tile_tokens: { type: "integer", minimum: 1, maximum: 4096 },
+            buffer_slots: { type: "integer", minimum: 1, maximum: 64 },
+            buffer_capacity_bytes: { type: "integer", minimum: 1, maximum: 9007199254740991 },
+            seed: { type: "integer", minimum: 0, maximum: 1048576 },
+            routing_rule: { enum: ["round_robin_v1", "hotspot_v1", "observed_tokens_v1"] },
+            norm_topk_prob: { type: "boolean" },
+            execution_strategy: { type: "string", minLength: 1, maxLength: 256 },
+            fused_block_size_m: { type: "integer", minimum: 0, maximum: 65536 },
+            fused_chunk_tokens: { type: "integer", minimum: 0, maximum: 65536 },
+            fused_call_variants: { type: "object", minProperties: 1, additionalProperties: true },
+            expert_capacity_tokens: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+            capacity_overflow_policy: { enum: ["unbounded", "reject", "spill"] },
+          },
+        },
         kernel_efficiency: { $ref: "#/$defs/efficiency" },
         device_placements: {
           type: "object",
@@ -7857,7 +7956,87 @@ const schema42 = {
     },
     explicit_rank_execution: { type: "boolean" },
     head_dim: { type: "integer", minimum: 1, maximum: 4096 },
-    prefill_kernel_layout: { enum: ["fused", "split"] },
+    prefill_kernel_layout: { enum: ["aggregate_v1", "vllm06_eager_bf16_v1"] },
+    attention_qk_norm: { enum: ["none", "rmsnorm_per_head_v1", "rmsnorm_full_width_v1"] },
+    attention_des: {
+      type: "object",
+      additionalProperties: false,
+      required: ["schema_version", "query_tile_tokens", "key_tile_tokens", "buffer_slots", "buffer_capacity_bytes"],
+      properties: {
+        schema_version: { const: "tilesim.attention_des.v1" },
+        query_tile_tokens: { type: "integer", minimum: 1, maximum: 4096 },
+        key_tile_tokens: { type: "integer", minimum: 1, maximum: 4096 },
+        buffer_slots: { type: "integer", minimum: 1, maximum: 16 },
+        buffer_capacity_bytes: { type: "integer", minimum: 1, maximum: 9007199254740991 },
+      },
+    },
+    gemm_des: {
+      type: "object",
+      additionalProperties: false,
+      required: [
+        "schema_version",
+        "tile_rows",
+        "tile_columns",
+        "output_buffer_slots",
+        "output_buffer_bytes",
+        "memory_policy",
+      ],
+      properties: {
+        schema_version: { const: "tilesim.gemm_des.v1" },
+        tile_rows: { type: "integer", minimum: 1, maximum: 65536 },
+        tile_columns: { type: "integer", minimum: 1, maximum: 65536 },
+        output_buffer_slots: { type: "integer", minimum: 1, maximum: 64 },
+        output_buffer_bytes: { type: "integer", minimum: 1, maximum: 9007199254740991 },
+        memory_policy: { const: "reload_operands" },
+        tile_k: { type: "integer", minimum: 0, maximum: 65536 },
+        input_buffer_slots: { type: "integer", minimum: 0, maximum: 16 },
+        input_buffer_bytes: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+        communication_group_tiles: { type: "integer", minimum: 1, maximum: 64 },
+        operation_selectors: { type: "array", items: { type: "string", minLength: 1 }, uniqueItems: true },
+        cta_wave_slots: { type: "integer", minimum: 0, maximum: 64 },
+      },
+    },
+    moe_des: {
+      type: "object",
+      additionalProperties: false,
+      required: [
+        "schema_version",
+        "expert_devices",
+        "top_k",
+        "tile_tokens",
+        "buffer_slots",
+        "buffer_capacity_bytes",
+        "seed",
+        "routing_rule",
+      ],
+      properties: {
+        schema_version: { const: "tilesim.moe_des.v1" },
+        expert_devices: {
+          type: "array",
+          minItems: 1,
+          maxItems: 128,
+          items: { type: "string", minLength: 1 },
+          uniqueItems: true,
+        },
+        expert_tp_groups: {
+          type: "array",
+          items: { type: "array", minItems: 1, maxItems: 8, items: { type: "string", minLength: 1 } },
+        },
+        top_k: { type: "integer", minimum: 1, maximum: 8 },
+        tile_tokens: { type: "integer", minimum: 1, maximum: 4096 },
+        buffer_slots: { type: "integer", minimum: 1, maximum: 64 },
+        buffer_capacity_bytes: { type: "integer", minimum: 1, maximum: 9007199254740991 },
+        seed: { type: "integer", minimum: 0, maximum: 1048576 },
+        routing_rule: { enum: ["round_robin_v1", "hotspot_v1", "observed_tokens_v1"] },
+        norm_topk_prob: { type: "boolean" },
+        execution_strategy: { type: "string", minLength: 1, maxLength: 256 },
+        fused_block_size_m: { type: "integer", minimum: 0, maximum: 65536 },
+        fused_chunk_tokens: { type: "integer", minimum: 0, maximum: 65536 },
+        fused_call_variants: { type: "object", minProperties: 1, additionalProperties: true },
+        expert_capacity_tokens: { type: "integer", minimum: 0, maximum: 9007199254740991 },
+        capacity_overflow_policy: { enum: ["unbounded", "reject", "spill"] },
+      },
+    },
     kernel_efficiency: { $ref: "#/$defs/efficiency" },
     device_placements: {
       type: "object",
@@ -9138,7 +9317,7 @@ function validate26(
     }
     if (data.prefill_kernel_layout !== undefined) {
       let data18 = data.prefill_kernel_layout;
-      if (!(data18 === "fused" || data18 === "split")) {
+      if (!(data18 === "aggregate_v1" || data18 === "vllm06_eager_bf16_v1")) {
         const err71 = {
           instancePath: instancePath + "/prefill_kernel_layout",
           schemaPath: "#/properties/prefill_kernel_layout/enum",
@@ -9154,31 +9333,34 @@ function validate26(
         errors++;
       }
     }
-    if (data.kernel_efficiency !== undefined) {
-      let data19 = data.kernel_efficiency;
-      if (data19 && typeof data19 == "object" && !Array.isArray(data19)) {
-        if (data19.schema_version === undefined) {
-          const err72 = {
-            instancePath: instancePath + "/kernel_efficiency",
-            schemaPath: "#/$defs/efficiency/required",
+    if (data.attention_qk_norm !== undefined) {
+      let data19 = data.attention_qk_norm;
+      if (!(data19 === "none" || data19 === "rmsnorm_per_head_v1" || data19 === "rmsnorm_full_width_v1")) {
+        const err72 = {
+          instancePath: instancePath + "/attention_qk_norm",
+          schemaPath: "#/properties/attention_qk_norm/enum",
+          keyword: "enum",
+          params: { allowedValues: schema42.properties.attention_qk_norm.enum },
+          message: "must be equal to one of the allowed values",
+        };
+        if (vErrors === null) {
+          vErrors = [err72];
+        } else {
+          vErrors.push(err72);
+        }
+        errors++;
+      }
+    }
+    if (data.attention_des !== undefined) {
+      let data20 = data.attention_des;
+      if (data20 && typeof data20 == "object" && !Array.isArray(data20)) {
+        if (data20.schema_version === undefined) {
+          const err73 = {
+            instancePath: instancePath + "/attention_des",
+            schemaPath: "#/properties/attention_des/required",
             keyword: "required",
             params: { missingProperty: "schema_version" },
             message: "must have required property '" + "schema_version" + "'",
-          };
-          if (vErrors === null) {
-            vErrors = [err72];
-          } else {
-            vErrors.push(err72);
-          }
-          errors++;
-        }
-        if (data19.compute_units === undefined) {
-          const err73 = {
-            instancePath: instancePath + "/kernel_efficiency",
-            schemaPath: "#/$defs/efficiency/required",
-            keyword: "required",
-            params: { missingProperty: "compute_units" },
-            message: "must have required property '" + "compute_units" + "'",
           };
           if (vErrors === null) {
             vErrors = [err73];
@@ -9187,13 +9369,13 @@ function validate26(
           }
           errors++;
         }
-        if (data19.scalar_tflops === undefined) {
+        if (data20.query_tile_tokens === undefined) {
           const err74 = {
-            instancePath: instancePath + "/kernel_efficiency",
-            schemaPath: "#/$defs/efficiency/required",
+            instancePath: instancePath + "/attention_des",
+            schemaPath: "#/properties/attention_des/required",
             keyword: "required",
-            params: { missingProperty: "scalar_tflops" },
-            message: "must have required property '" + "scalar_tflops" + "'",
+            params: { missingProperty: "query_tile_tokens" },
+            message: "must have required property '" + "query_tile_tokens" + "'",
           };
           if (vErrors === null) {
             vErrors = [err74];
@@ -9202,13 +9384,13 @@ function validate26(
           }
           errors++;
         }
-        if (data19.compute_efficiency === undefined) {
+        if (data20.key_tile_tokens === undefined) {
           const err75 = {
-            instancePath: instancePath + "/kernel_efficiency",
-            schemaPath: "#/$defs/efficiency/required",
+            instancePath: instancePath + "/attention_des",
+            schemaPath: "#/properties/attention_des/required",
             keyword: "required",
-            params: { missingProperty: "compute_efficiency" },
-            message: "must have required property '" + "compute_efficiency" + "'",
+            params: { missingProperty: "key_tile_tokens" },
+            message: "must have required property '" + "key_tile_tokens" + "'",
           };
           if (vErrors === null) {
             vErrors = [err75];
@@ -9217,13 +9399,13 @@ function validate26(
           }
           errors++;
         }
-        if (data19.memory_efficiency === undefined) {
+        if (data20.buffer_slots === undefined) {
           const err76 = {
-            instancePath: instancePath + "/kernel_efficiency",
-            schemaPath: "#/$defs/efficiency/required",
+            instancePath: instancePath + "/attention_des",
+            schemaPath: "#/properties/attention_des/required",
             keyword: "required",
-            params: { missingProperty: "memory_efficiency" },
-            message: "must have required property '" + "memory_efficiency" + "'",
+            params: { missingProperty: "buffer_slots" },
+            message: "must have required property '" + "buffer_slots" + "'",
           };
           if (vErrors === null) {
             vErrors = [err76];
@@ -9232,13 +9414,13 @@ function validate26(
           }
           errors++;
         }
-        if (data19.tile_m === undefined) {
+        if (data20.buffer_capacity_bytes === undefined) {
           const err77 = {
-            instancePath: instancePath + "/kernel_efficiency",
-            schemaPath: "#/$defs/efficiency/required",
+            instancePath: instancePath + "/attention_des",
+            schemaPath: "#/properties/attention_des/required",
             keyword: "required",
-            params: { missingProperty: "tile_m" },
-            message: "must have required property '" + "tile_m" + "'",
+            params: { missingProperty: "buffer_capacity_bytes" },
+            message: "must have required property '" + "buffer_capacity_bytes" + "'",
           };
           if (vErrors === null) {
             vErrors = [err77];
@@ -9247,91 +9429,102 @@ function validate26(
           }
           errors++;
         }
-        if (data19.tile_n === undefined) {
-          const err78 = {
-            instancePath: instancePath + "/kernel_efficiency",
-            schemaPath: "#/$defs/efficiency/required",
-            keyword: "required",
-            params: { missingProperty: "tile_n" },
-            message: "must have required property '" + "tile_n" + "'",
-          };
-          if (vErrors === null) {
-            vErrors = [err78];
-          } else {
-            vErrors.push(err78);
-          }
-          errors++;
-        }
-        if (data19.tile_k === undefined) {
-          const err79 = {
-            instancePath: instancePath + "/kernel_efficiency",
-            schemaPath: "#/$defs/efficiency/required",
-            keyword: "required",
-            params: { missingProperty: "tile_k" },
-            message: "must have required property '" + "tile_k" + "'",
-          };
-          if (vErrors === null) {
-            vErrors = [err79];
-          } else {
-            vErrors.push(err79);
-          }
-          errors++;
-        }
-        if (data19.attention_tile_q === undefined) {
-          const err80 = {
-            instancePath: instancePath + "/kernel_efficiency",
-            schemaPath: "#/$defs/efficiency/required",
-            keyword: "required",
-            params: { missingProperty: "attention_tile_q" },
-            message: "must have required property '" + "attention_tile_q" + "'",
-          };
-          if (vErrors === null) {
-            vErrors = [err80];
-          } else {
-            vErrors.push(err80);
-          }
-          errors++;
-        }
-        for (const key1 in data19) {
-          if (!func1.call(schema43.properties, key1)) {
-            const err81 = {
-              instancePath: instancePath + "/kernel_efficiency",
-              schemaPath: "#/$defs/efficiency/additionalProperties",
+        for (const key1 in data20) {
+          if (!(
+            key1 === "schema_version" ||
+            key1 === "query_tile_tokens" ||
+            key1 === "key_tile_tokens" ||
+            key1 === "buffer_slots" ||
+            key1 === "buffer_capacity_bytes"
+          )) {
+            const err78 = {
+              instancePath: instancePath + "/attention_des",
+              schemaPath: "#/properties/attention_des/additionalProperties",
               keyword: "additionalProperties",
               params: { additionalProperty: key1 },
               message: "must NOT have additional properties",
             };
             if (vErrors === null) {
-              vErrors = [err81];
+              vErrors = [err78];
             } else {
-              vErrors.push(err81);
+              vErrors.push(err78);
             }
             errors++;
           }
         }
-        if (data19.schema_version !== undefined) {
-          if ("tilesim.kernel_efficiency.v1" !== data19.schema_version) {
-            const err82 = {
-              instancePath: instancePath + "/kernel_efficiency/schema_version",
-              schemaPath: "#/$defs/efficiency/properties/schema_version/const",
+        if (data20.schema_version !== undefined) {
+          if ("tilesim.attention_des.v1" !== data20.schema_version) {
+            const err79 = {
+              instancePath: instancePath + "/attention_des/schema_version",
+              schemaPath: "#/properties/attention_des/properties/schema_version/const",
               keyword: "const",
-              params: { allowedValue: "tilesim.kernel_efficiency.v1" },
+              params: { allowedValue: "tilesim.attention_des.v1" },
               message: "must be equal to constant",
             };
             if (vErrors === null) {
-              vErrors = [err82];
+              vErrors = [err79];
             } else {
-              vErrors.push(err82);
+              vErrors.push(err79);
             }
             errors++;
           }
         }
-        if (data19.compute_units !== undefined) {
-          let data21 = data19.compute_units;
-          if (!(typeof data21 == "number" && !(data21 % 1) && !isNaN(data21))) {
+        if (data20.query_tile_tokens !== undefined) {
+          let data22 = data20.query_tile_tokens;
+          if (!(typeof data22 == "number" && !(data22 % 1) && !isNaN(data22))) {
+            const err80 = {
+              instancePath: instancePath + "/attention_des/query_tile_tokens",
+              schemaPath: "#/properties/attention_des/properties/query_tile_tokens/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err80];
+            } else {
+              vErrors.push(err80);
+            }
+            errors++;
+          }
+          if (typeof data22 == "number") {
+            if (data22 > 4096 || isNaN(data22)) {
+              const err81 = {
+                instancePath: instancePath + "/attention_des/query_tile_tokens",
+                schemaPath: "#/properties/attention_des/properties/query_tile_tokens/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 4096 },
+                message: "must be <= 4096",
+              };
+              if (vErrors === null) {
+                vErrors = [err81];
+              } else {
+                vErrors.push(err81);
+              }
+              errors++;
+            }
+            if (data22 < 1 || isNaN(data22)) {
+              const err82 = {
+                instancePath: instancePath + "/attention_des/query_tile_tokens",
+                schemaPath: "#/properties/attention_des/properties/query_tile_tokens/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
+              };
+              if (vErrors === null) {
+                vErrors = [err82];
+              } else {
+                vErrors.push(err82);
+              }
+              errors++;
+            }
+          }
+        }
+        if (data20.key_tile_tokens !== undefined) {
+          let data23 = data20.key_tile_tokens;
+          if (!(typeof data23 == "number" && !(data23 % 1) && !isNaN(data23))) {
             const err83 = {
-              instancePath: instancePath + "/kernel_efficiency/compute_units",
-              schemaPath: "#/$defs/efficiency/properties/compute_units/type",
+              instancePath: instancePath + "/attention_des/key_tile_tokens",
+              schemaPath: "#/properties/attention_des/properties/key_tile_tokens/type",
               keyword: "type",
               params: { type: "integer" },
               message: "must be integer",
@@ -9343,14 +9536,14 @@ function validate26(
             }
             errors++;
           }
-          if (typeof data21 == "number") {
-            if (data21 > 1048576 || isNaN(data21)) {
+          if (typeof data23 == "number") {
+            if (data23 > 4096 || isNaN(data23)) {
               const err84 = {
-                instancePath: instancePath + "/kernel_efficiency/compute_units",
-                schemaPath: "#/$defs/efficiency/properties/compute_units/maximum",
+                instancePath: instancePath + "/attention_des/key_tile_tokens",
+                schemaPath: "#/properties/attention_des/properties/key_tile_tokens/maximum",
                 keyword: "maximum",
-                params: { comparison: "<=", limit: 1048576 },
-                message: "must be <= 1048576",
+                params: { comparison: "<=", limit: 4096 },
+                message: "must be <= 4096",
               };
               if (vErrors === null) {
                 vErrors = [err84];
@@ -9359,10 +9552,10 @@ function validate26(
               }
               errors++;
             }
-            if (data21 < 1 || isNaN(data21)) {
+            if (data23 < 1 || isNaN(data23)) {
               const err85 = {
-                instancePath: instancePath + "/kernel_efficiency/compute_units",
-                schemaPath: "#/$defs/efficiency/properties/compute_units/minimum",
+                instancePath: instancePath + "/attention_des/key_tile_tokens",
+                schemaPath: "#/properties/attention_des/properties/key_tile_tokens/minimum",
                 keyword: "minimum",
                 params: { comparison: ">=", limit: 1 },
                 message: "must be >= 1",
@@ -9376,50 +9569,46 @@ function validate26(
             }
           }
         }
-        if (data19.scalar_tflops !== undefined) {
-          let data22 = data19.scalar_tflops;
-          if (typeof data22 == "number") {
-            if (data22 <= 0 || isNaN(data22)) {
-              const err86 = {
-                instancePath: instancePath + "/kernel_efficiency/scalar_tflops",
-                schemaPath: "#/$defs/efficiency/properties/scalar_tflops/exclusiveMinimum",
-                keyword: "exclusiveMinimum",
-                params: { comparison: ">", limit: 0 },
-                message: "must be > 0",
-              };
-              if (vErrors === null) {
-                vErrors = [err86];
-              } else {
-                vErrors.push(err86);
-              }
-              errors++;
-            }
-          } else {
-            const err87 = {
-              instancePath: instancePath + "/kernel_efficiency/scalar_tflops",
-              schemaPath: "#/$defs/efficiency/properties/scalar_tflops/type",
+        if (data20.buffer_slots !== undefined) {
+          let data24 = data20.buffer_slots;
+          if (!(typeof data24 == "number" && !(data24 % 1) && !isNaN(data24))) {
+            const err86 = {
+              instancePath: instancePath + "/attention_des/buffer_slots",
+              schemaPath: "#/properties/attention_des/properties/buffer_slots/type",
               keyword: "type",
-              params: { type: "number" },
-              message: "must be number",
+              params: { type: "integer" },
+              message: "must be integer",
             };
             if (vErrors === null) {
-              vErrors = [err87];
+              vErrors = [err86];
             } else {
-              vErrors.push(err87);
+              vErrors.push(err86);
             }
             errors++;
           }
-        }
-        if (data19.compute_efficiency !== undefined) {
-          let data23 = data19.compute_efficiency;
-          if (typeof data23 == "number") {
-            if (data23 > 1 || isNaN(data23)) {
-              const err88 = {
-                instancePath: instancePath + "/kernel_efficiency/compute_efficiency",
-                schemaPath: "#/$defs/efficiency/properties/compute_efficiency/maximum",
+          if (typeof data24 == "number") {
+            if (data24 > 16 || isNaN(data24)) {
+              const err87 = {
+                instancePath: instancePath + "/attention_des/buffer_slots",
+                schemaPath: "#/properties/attention_des/properties/buffer_slots/maximum",
                 keyword: "maximum",
-                params: { comparison: "<=", limit: 1 },
-                message: "must be <= 1",
+                params: { comparison: "<=", limit: 16 },
+                message: "must be <= 16",
+              };
+              if (vErrors === null) {
+                vErrors = [err87];
+              } else {
+                vErrors.push(err87);
+              }
+              errors++;
+            }
+            if (data24 < 1 || isNaN(data24)) {
+              const err88 = {
+                instancePath: instancePath + "/attention_des/buffer_slots",
+                schemaPath: "#/properties/attention_des/properties/buffer_slots/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
               };
               if (vErrors === null) {
                 vErrors = [err88];
@@ -9428,47 +9617,48 @@ function validate26(
               }
               errors++;
             }
-            if (data23 <= 0 || isNaN(data23)) {
-              const err89 = {
-                instancePath: instancePath + "/kernel_efficiency/compute_efficiency",
-                schemaPath: "#/$defs/efficiency/properties/compute_efficiency/exclusiveMinimum",
-                keyword: "exclusiveMinimum",
-                params: { comparison: ">", limit: 0 },
-                message: "must be > 0",
-              };
-              if (vErrors === null) {
-                vErrors = [err89];
-              } else {
-                vErrors.push(err89);
-              }
-              errors++;
-            }
-          } else {
-            const err90 = {
-              instancePath: instancePath + "/kernel_efficiency/compute_efficiency",
-              schemaPath: "#/$defs/efficiency/properties/compute_efficiency/type",
+          }
+        }
+        if (data20.buffer_capacity_bytes !== undefined) {
+          let data25 = data20.buffer_capacity_bytes;
+          if (!(typeof data25 == "number" && !(data25 % 1) && !isNaN(data25))) {
+            const err89 = {
+              instancePath: instancePath + "/attention_des/buffer_capacity_bytes",
+              schemaPath: "#/properties/attention_des/properties/buffer_capacity_bytes/type",
               keyword: "type",
-              params: { type: "number" },
-              message: "must be number",
+              params: { type: "integer" },
+              message: "must be integer",
             };
             if (vErrors === null) {
-              vErrors = [err90];
+              vErrors = [err89];
             } else {
-              vErrors.push(err90);
+              vErrors.push(err89);
             }
             errors++;
           }
-        }
-        if (data19.memory_efficiency !== undefined) {
-          let data24 = data19.memory_efficiency;
-          if (typeof data24 == "number") {
-            if (data24 > 1 || isNaN(data24)) {
-              const err91 = {
-                instancePath: instancePath + "/kernel_efficiency/memory_efficiency",
-                schemaPath: "#/$defs/efficiency/properties/memory_efficiency/maximum",
+          if (typeof data25 == "number") {
+            if (data25 > 9007199254740991 || isNaN(data25)) {
+              const err90 = {
+                instancePath: instancePath + "/attention_des/buffer_capacity_bytes",
+                schemaPath: "#/properties/attention_des/properties/buffer_capacity_bytes/maximum",
                 keyword: "maximum",
-                params: { comparison: "<=", limit: 1 },
-                message: "must be <= 1",
+                params: { comparison: "<=", limit: 9007199254740991 },
+                message: "must be <= 9007199254740991",
+              };
+              if (vErrors === null) {
+                vErrors = [err90];
+              } else {
+                vErrors.push(err90);
+              }
+              errors++;
+            }
+            if (data25 < 1 || isNaN(data25)) {
+              const err91 = {
+                instancePath: instancePath + "/attention_des/buffer_capacity_bytes",
+                schemaPath: "#/properties/attention_des/properties/buffer_capacity_bytes/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
               };
               if (vErrors === null) {
                 vErrors = [err91];
@@ -9477,146 +9667,142 @@ function validate26(
               }
               errors++;
             }
-            if (data24 <= 0 || isNaN(data24)) {
-              const err92 = {
-                instancePath: instancePath + "/kernel_efficiency/memory_efficiency",
-                schemaPath: "#/$defs/efficiency/properties/memory_efficiency/exclusiveMinimum",
-                keyword: "exclusiveMinimum",
-                params: { comparison: ">", limit: 0 },
-                message: "must be > 0",
-              };
-              if (vErrors === null) {
-                vErrors = [err92];
-              } else {
-                vErrors.push(err92);
-              }
-              errors++;
-            }
+          }
+        }
+      } else {
+        const err92 = {
+          instancePath: instancePath + "/attention_des",
+          schemaPath: "#/properties/attention_des/type",
+          keyword: "type",
+          params: { type: "object" },
+          message: "must be object",
+        };
+        if (vErrors === null) {
+          vErrors = [err92];
+        } else {
+          vErrors.push(err92);
+        }
+        errors++;
+      }
+    }
+    if (data.gemm_des !== undefined) {
+      let data26 = data.gemm_des;
+      if (data26 && typeof data26 == "object" && !Array.isArray(data26)) {
+        if (data26.schema_version === undefined) {
+          const err93 = {
+            instancePath: instancePath + "/gemm_des",
+            schemaPath: "#/properties/gemm_des/required",
+            keyword: "required",
+            params: { missingProperty: "schema_version" },
+            message: "must have required property '" + "schema_version" + "'",
+          };
+          if (vErrors === null) {
+            vErrors = [err93];
           } else {
-            const err93 = {
-              instancePath: instancePath + "/kernel_efficiency/memory_efficiency",
-              schemaPath: "#/$defs/efficiency/properties/memory_efficiency/type",
-              keyword: "type",
-              params: { type: "number" },
-              message: "must be number",
+            vErrors.push(err93);
+          }
+          errors++;
+        }
+        if (data26.tile_rows === undefined) {
+          const err94 = {
+            instancePath: instancePath + "/gemm_des",
+            schemaPath: "#/properties/gemm_des/required",
+            keyword: "required",
+            params: { missingProperty: "tile_rows" },
+            message: "must have required property '" + "tile_rows" + "'",
+          };
+          if (vErrors === null) {
+            vErrors = [err94];
+          } else {
+            vErrors.push(err94);
+          }
+          errors++;
+        }
+        if (data26.tile_columns === undefined) {
+          const err95 = {
+            instancePath: instancePath + "/gemm_des",
+            schemaPath: "#/properties/gemm_des/required",
+            keyword: "required",
+            params: { missingProperty: "tile_columns" },
+            message: "must have required property '" + "tile_columns" + "'",
+          };
+          if (vErrors === null) {
+            vErrors = [err95];
+          } else {
+            vErrors.push(err95);
+          }
+          errors++;
+        }
+        if (data26.output_buffer_slots === undefined) {
+          const err96 = {
+            instancePath: instancePath + "/gemm_des",
+            schemaPath: "#/properties/gemm_des/required",
+            keyword: "required",
+            params: { missingProperty: "output_buffer_slots" },
+            message: "must have required property '" + "output_buffer_slots" + "'",
+          };
+          if (vErrors === null) {
+            vErrors = [err96];
+          } else {
+            vErrors.push(err96);
+          }
+          errors++;
+        }
+        if (data26.output_buffer_bytes === undefined) {
+          const err97 = {
+            instancePath: instancePath + "/gemm_des",
+            schemaPath: "#/properties/gemm_des/required",
+            keyword: "required",
+            params: { missingProperty: "output_buffer_bytes" },
+            message: "must have required property '" + "output_buffer_bytes" + "'",
+          };
+          if (vErrors === null) {
+            vErrors = [err97];
+          } else {
+            vErrors.push(err97);
+          }
+          errors++;
+        }
+        if (data26.memory_policy === undefined) {
+          const err98 = {
+            instancePath: instancePath + "/gemm_des",
+            schemaPath: "#/properties/gemm_des/required",
+            keyword: "required",
+            params: { missingProperty: "memory_policy" },
+            message: "must have required property '" + "memory_policy" + "'",
+          };
+          if (vErrors === null) {
+            vErrors = [err98];
+          } else {
+            vErrors.push(err98);
+          }
+          errors++;
+        }
+        for (const key2 in data26) {
+          if (!func1.call(schema42.properties.gemm_des.properties, key2)) {
+            const err99 = {
+              instancePath: instancePath + "/gemm_des",
+              schemaPath: "#/properties/gemm_des/additionalProperties",
+              keyword: "additionalProperties",
+              params: { additionalProperty: key2 },
+              message: "must NOT have additional properties",
             };
             if (vErrors === null) {
-              vErrors = [err93];
+              vErrors = [err99];
             } else {
-              vErrors.push(err93);
+              vErrors.push(err99);
             }
             errors++;
           }
         }
-        if (data19.tile_m !== undefined) {
-          let data25 = data19.tile_m;
-          if (!(typeof data25 == "number" && !(data25 % 1) && !isNaN(data25))) {
-            const err94 = {
-              instancePath: instancePath + "/kernel_efficiency/tile_m",
-              schemaPath: "#/$defs/efficiency/properties/tile_m/type",
-              keyword: "type",
-              params: { type: "integer" },
-              message: "must be integer",
-            };
-            if (vErrors === null) {
-              vErrors = [err94];
-            } else {
-              vErrors.push(err94);
-            }
-            errors++;
-          }
-          if (typeof data25 == "number") {
-            if (data25 > 4096 || isNaN(data25)) {
-              const err95 = {
-                instancePath: instancePath + "/kernel_efficiency/tile_m",
-                schemaPath: "#/$defs/efficiency/properties/tile_m/maximum",
-                keyword: "maximum",
-                params: { comparison: "<=", limit: 4096 },
-                message: "must be <= 4096",
-              };
-              if (vErrors === null) {
-                vErrors = [err95];
-              } else {
-                vErrors.push(err95);
-              }
-              errors++;
-            }
-            if (data25 < 1 || isNaN(data25)) {
-              const err96 = {
-                instancePath: instancePath + "/kernel_efficiency/tile_m",
-                schemaPath: "#/$defs/efficiency/properties/tile_m/minimum",
-                keyword: "minimum",
-                params: { comparison: ">=", limit: 1 },
-                message: "must be >= 1",
-              };
-              if (vErrors === null) {
-                vErrors = [err96];
-              } else {
-                vErrors.push(err96);
-              }
-              errors++;
-            }
-          }
-        }
-        if (data19.tile_n !== undefined) {
-          let data26 = data19.tile_n;
-          if (!(typeof data26 == "number" && !(data26 % 1) && !isNaN(data26))) {
-            const err97 = {
-              instancePath: instancePath + "/kernel_efficiency/tile_n",
-              schemaPath: "#/$defs/efficiency/properties/tile_n/type",
-              keyword: "type",
-              params: { type: "integer" },
-              message: "must be integer",
-            };
-            if (vErrors === null) {
-              vErrors = [err97];
-            } else {
-              vErrors.push(err97);
-            }
-            errors++;
-          }
-          if (typeof data26 == "number") {
-            if (data26 > 65536 || isNaN(data26)) {
-              const err98 = {
-                instancePath: instancePath + "/kernel_efficiency/tile_n",
-                schemaPath: "#/$defs/efficiency/properties/tile_n/maximum",
-                keyword: "maximum",
-                params: { comparison: "<=", limit: 65536 },
-                message: "must be <= 65536",
-              };
-              if (vErrors === null) {
-                vErrors = [err98];
-              } else {
-                vErrors.push(err98);
-              }
-              errors++;
-            }
-            if (data26 < 1 || isNaN(data26)) {
-              const err99 = {
-                instancePath: instancePath + "/kernel_efficiency/tile_n",
-                schemaPath: "#/$defs/efficiency/properties/tile_n/minimum",
-                keyword: "minimum",
-                params: { comparison: ">=", limit: 1 },
-                message: "must be >= 1",
-              };
-              if (vErrors === null) {
-                vErrors = [err99];
-              } else {
-                vErrors.push(err99);
-              }
-              errors++;
-            }
-          }
-        }
-        if (data19.tile_k !== undefined) {
-          let data27 = data19.tile_k;
-          if (!(typeof data27 == "number" && !(data27 % 1) && !isNaN(data27))) {
+        if (data26.schema_version !== undefined) {
+          if ("tilesim.gemm_des.v1" !== data26.schema_version) {
             const err100 = {
-              instancePath: instancePath + "/kernel_efficiency/tile_k",
-              schemaPath: "#/$defs/efficiency/properties/tile_k/type",
-              keyword: "type",
-              params: { type: "integer" },
-              message: "must be integer",
+              instancePath: instancePath + "/gemm_des/schema_version",
+              schemaPath: "#/properties/gemm_des/properties/schema_version/const",
+              keyword: "const",
+              params: { allowedValue: "tilesim.gemm_des.v1" },
+              message: "must be equal to constant",
             };
             if (vErrors === null) {
               vErrors = [err100];
@@ -9625,29 +9811,32 @@ function validate26(
             }
             errors++;
           }
-          if (typeof data27 == "number") {
-            if (data27 > 65536 || isNaN(data27)) {
-              const err101 = {
-                instancePath: instancePath + "/kernel_efficiency/tile_k",
-                schemaPath: "#/$defs/efficiency/properties/tile_k/maximum",
+        }
+        if (data26.tile_rows !== undefined) {
+          let data28 = data26.tile_rows;
+          if (!(typeof data28 == "number" && !(data28 % 1) && !isNaN(data28))) {
+            const err101 = {
+              instancePath: instancePath + "/gemm_des/tile_rows",
+              schemaPath: "#/properties/gemm_des/properties/tile_rows/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err101];
+            } else {
+              vErrors.push(err101);
+            }
+            errors++;
+          }
+          if (typeof data28 == "number") {
+            if (data28 > 65536 || isNaN(data28)) {
+              const err102 = {
+                instancePath: instancePath + "/gemm_des/tile_rows",
+                schemaPath: "#/properties/gemm_des/properties/tile_rows/maximum",
                 keyword: "maximum",
                 params: { comparison: "<=", limit: 65536 },
                 message: "must be <= 65536",
-              };
-              if (vErrors === null) {
-                vErrors = [err101];
-              } else {
-                vErrors.push(err101);
-              }
-              errors++;
-            }
-            if (data27 < 1 || isNaN(data27)) {
-              const err102 = {
-                instancePath: instancePath + "/kernel_efficiency/tile_k",
-                schemaPath: "#/$defs/efficiency/properties/tile_k/minimum",
-                keyword: "minimum",
-                params: { comparison: ">=", limit: 1 },
-                message: "must be >= 1",
               };
               if (vErrors === null) {
                 vErrors = [err102];
@@ -9656,48 +9845,48 @@ function validate26(
               }
               errors++;
             }
+            if (data28 < 1 || isNaN(data28)) {
+              const err103 = {
+                instancePath: instancePath + "/gemm_des/tile_rows",
+                schemaPath: "#/properties/gemm_des/properties/tile_rows/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
+              };
+              if (vErrors === null) {
+                vErrors = [err103];
+              } else {
+                vErrors.push(err103);
+              }
+              errors++;
+            }
           }
         }
-        if (data19.attention_tile_q !== undefined) {
-          let data28 = data19.attention_tile_q;
-          if (!(typeof data28 == "number" && !(data28 % 1) && !isNaN(data28))) {
-            const err103 = {
-              instancePath: instancePath + "/kernel_efficiency/attention_tile_q",
-              schemaPath: "#/$defs/efficiency/properties/attention_tile_q/type",
+        if (data26.tile_columns !== undefined) {
+          let data29 = data26.tile_columns;
+          if (!(typeof data29 == "number" && !(data29 % 1) && !isNaN(data29))) {
+            const err104 = {
+              instancePath: instancePath + "/gemm_des/tile_columns",
+              schemaPath: "#/properties/gemm_des/properties/tile_columns/type",
               keyword: "type",
               params: { type: "integer" },
               message: "must be integer",
             };
             if (vErrors === null) {
-              vErrors = [err103];
+              vErrors = [err104];
             } else {
-              vErrors.push(err103);
+              vErrors.push(err104);
             }
             errors++;
           }
-          if (typeof data28 == "number") {
-            if (data28 > 4096 || isNaN(data28)) {
-              const err104 = {
-                instancePath: instancePath + "/kernel_efficiency/attention_tile_q",
-                schemaPath: "#/$defs/efficiency/properties/attention_tile_q/maximum",
-                keyword: "maximum",
-                params: { comparison: "<=", limit: 4096 },
-                message: "must be <= 4096",
-              };
-              if (vErrors === null) {
-                vErrors = [err104];
-              } else {
-                vErrors.push(err104);
-              }
-              errors++;
-            }
-            if (data28 < 1 || isNaN(data28)) {
+          if (typeof data29 == "number") {
+            if (data29 > 65536 || isNaN(data29)) {
               const err105 = {
-                instancePath: instancePath + "/kernel_efficiency/attention_tile_q",
-                schemaPath: "#/$defs/efficiency/properties/attention_tile_q/minimum",
-                keyword: "minimum",
-                params: { comparison: ">=", limit: 1 },
-                message: "must be >= 1",
+                instancePath: instancePath + "/gemm_des/tile_columns",
+                schemaPath: "#/properties/gemm_des/properties/tile_columns/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 65536 },
+                message: "must be <= 65536",
               };
               if (vErrors === null) {
                 vErrors = [err105];
@@ -9706,67 +9895,63 @@ function validate26(
               }
               errors++;
             }
+            if (data29 < 1 || isNaN(data29)) {
+              const err106 = {
+                instancePath: instancePath + "/gemm_des/tile_columns",
+                schemaPath: "#/properties/gemm_des/properties/tile_columns/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
+              };
+              if (vErrors === null) {
+                vErrors = [err106];
+              } else {
+                vErrors.push(err106);
+              }
+              errors++;
+            }
           }
         }
-      } else {
-        const err106 = {
-          instancePath: instancePath + "/kernel_efficiency",
-          schemaPath: "#/$defs/efficiency/type",
-          keyword: "type",
-          params: { type: "object" },
-          message: "must be object",
-        };
-        if (vErrors === null) {
-          vErrors = [err106];
-        } else {
-          vErrors.push(err106);
-        }
-        errors++;
-      }
-    }
-    if (data.device_placements !== undefined) {
-      let data29 = data.device_placements;
-      if (data29 && typeof data29 == "object" && !Array.isArray(data29)) {
-        if (Object.keys(data29).length > 2) {
-          const err107 = {
-            instancePath: instancePath + "/device_placements",
-            schemaPath: "#/properties/device_placements/maxProperties",
-            keyword: "maxProperties",
-            params: { limit: 2 },
-            message: "must NOT have more than 2 properties",
-          };
-          if (vErrors === null) {
-            vErrors = [err107];
-          } else {
-            vErrors.push(err107);
+        if (data26.output_buffer_slots !== undefined) {
+          let data30 = data26.output_buffer_slots;
+          if (!(typeof data30 == "number" && !(data30 % 1) && !isNaN(data30))) {
+            const err107 = {
+              instancePath: instancePath + "/gemm_des/output_buffer_slots",
+              schemaPath: "#/properties/gemm_des/properties/output_buffer_slots/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err107];
+            } else {
+              vErrors.push(err107);
+            }
+            errors++;
           }
-          errors++;
-        }
-        if (Object.keys(data29).length < 2) {
-          const err108 = {
-            instancePath: instancePath + "/device_placements",
-            schemaPath: "#/properties/device_placements/minProperties",
-            keyword: "minProperties",
-            params: { limit: 2 },
-            message: "must NOT have fewer than 2 properties",
-          };
-          if (vErrors === null) {
-            vErrors = [err108];
-          } else {
-            vErrors.push(err108);
-          }
-          errors++;
-        }
-        for (const key2 in data29) {
-          let data30 = data29[key2];
-          if (data30 && typeof data30 == "object" && !Array.isArray(data30)) {
-            if (data30.device_profile_id === undefined) {
+          if (typeof data30 == "number") {
+            if (data30 > 64 || isNaN(data30)) {
+              const err108 = {
+                instancePath: instancePath + "/gemm_des/output_buffer_slots",
+                schemaPath: "#/properties/gemm_des/properties/output_buffer_slots/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 64 },
+                message: "must be <= 64",
+              };
+              if (vErrors === null) {
+                vErrors = [err108];
+              } else {
+                vErrors.push(err108);
+              }
+              errors++;
+            }
+            if (data30 < 1 || isNaN(data30)) {
               const err109 = {
-                instancePath: instancePath + "/device_placements/" + key2.replace(/~/g, "~0").replace(/\//g, "~1"),
-                schemaPath: "#/properties/device_placements/additionalProperties/required",
-                keyword: "required",
-                params: { missingProperty: "device_profile_id" },
-                message: "must have required property '" + "device_profile_id" + "'",
+                instancePath: instancePath + "/gemm_des/output_buffer_slots",
+                schemaPath: "#/properties/gemm_des/properties/output_buffer_slots/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
               };
               if (vErrors === null) {
                 vErrors = [err109];
@@ -9775,28 +9960,33 @@ function validate26(
               }
               errors++;
             }
-            if (data30.peak_tflops === undefined) {
-              const err110 = {
-                instancePath: instancePath + "/device_placements/" + key2.replace(/~/g, "~0").replace(/\//g, "~1"),
-                schemaPath: "#/properties/device_placements/additionalProperties/required",
-                keyword: "required",
-                params: { missingProperty: "peak_tflops" },
-                message: "must have required property '" + "peak_tflops" + "'",
-              };
-              if (vErrors === null) {
-                vErrors = [err110];
-              } else {
-                vErrors.push(err110);
-              }
-              errors++;
+          }
+        }
+        if (data26.output_buffer_bytes !== undefined) {
+          let data31 = data26.output_buffer_bytes;
+          if (!(typeof data31 == "number" && !(data31 % 1) && !isNaN(data31))) {
+            const err110 = {
+              instancePath: instancePath + "/gemm_des/output_buffer_bytes",
+              schemaPath: "#/properties/gemm_des/properties/output_buffer_bytes/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err110];
+            } else {
+              vErrors.push(err110);
             }
-            if (data30.memory_bandwidth_GBps === undefined) {
+            errors++;
+          }
+          if (typeof data31 == "number") {
+            if (data31 > 9007199254740991 || isNaN(data31)) {
               const err111 = {
-                instancePath: instancePath + "/device_placements/" + key2.replace(/~/g, "~0").replace(/\//g, "~1"),
-                schemaPath: "#/properties/device_placements/additionalProperties/required",
-                keyword: "required",
-                params: { missingProperty: "memory_bandwidth_GBps" },
-                message: "must have required property '" + "memory_bandwidth_GBps" + "'",
+                instancePath: instancePath + "/gemm_des/output_buffer_bytes",
+                schemaPath: "#/properties/gemm_des/properties/output_buffer_bytes/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 9007199254740991 },
+                message: "must be <= 9007199254740991",
               };
               if (vErrors === null) {
                 vErrors = [err111];
@@ -9805,13 +9995,13 @@ function validate26(
               }
               errors++;
             }
-            if (data30.launch_overhead_ps === undefined) {
+            if (data31 < 1 || isNaN(data31)) {
               const err112 = {
-                instancePath: instancePath + "/device_placements/" + key2.replace(/~/g, "~0").replace(/\//g, "~1"),
-                schemaPath: "#/properties/device_placements/additionalProperties/required",
-                keyword: "required",
-                params: { missingProperty: "launch_overhead_ps" },
-                message: "must have required property '" + "launch_overhead_ps" + "'",
+                instancePath: instancePath + "/gemm_des/output_buffer_bytes",
+                schemaPath: "#/properties/gemm_des/properties/output_buffer_bytes/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
               };
               if (vErrors === null) {
                 vErrors = [err112];
@@ -9820,283 +10010,239 @@ function validate26(
               }
               errors++;
             }
-            if (data30.device_memory_bytes === undefined) {
-              const err113 = {
-                instancePath: instancePath + "/device_placements/" + key2.replace(/~/g, "~0").replace(/\//g, "~1"),
-                schemaPath: "#/properties/device_placements/additionalProperties/required",
-                keyword: "required",
-                params: { missingProperty: "device_memory_bytes" },
-                message: "must have required property '" + "device_memory_bytes" + "'",
+          }
+        }
+        if (data26.memory_policy !== undefined) {
+          if ("reload_operands" !== data26.memory_policy) {
+            const err113 = {
+              instancePath: instancePath + "/gemm_des/memory_policy",
+              schemaPath: "#/properties/gemm_des/properties/memory_policy/const",
+              keyword: "const",
+              params: { allowedValue: "reload_operands" },
+              message: "must be equal to constant",
+            };
+            if (vErrors === null) {
+              vErrors = [err113];
+            } else {
+              vErrors.push(err113);
+            }
+            errors++;
+          }
+        }
+        if (data26.tile_k !== undefined) {
+          let data33 = data26.tile_k;
+          if (!(typeof data33 == "number" && !(data33 % 1) && !isNaN(data33))) {
+            const err114 = {
+              instancePath: instancePath + "/gemm_des/tile_k",
+              schemaPath: "#/properties/gemm_des/properties/tile_k/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err114];
+            } else {
+              vErrors.push(err114);
+            }
+            errors++;
+          }
+          if (typeof data33 == "number") {
+            if (data33 > 65536 || isNaN(data33)) {
+              const err115 = {
+                instancePath: instancePath + "/gemm_des/tile_k",
+                schemaPath: "#/properties/gemm_des/properties/tile_k/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 65536 },
+                message: "must be <= 65536",
               };
               if (vErrors === null) {
-                vErrors = [err113];
+                vErrors = [err115];
               } else {
-                vErrors.push(err113);
+                vErrors.push(err115);
               }
               errors++;
             }
-            if (data30.kv_capacity_bytes_per_rank === undefined) {
-              const err114 = {
-                instancePath: instancePath + "/device_placements/" + key2.replace(/~/g, "~0").replace(/\//g, "~1"),
-                schemaPath: "#/properties/device_placements/additionalProperties/required",
-                keyword: "required",
-                params: { missingProperty: "kv_capacity_bytes_per_rank" },
-                message: "must have required property '" + "kv_capacity_bytes_per_rank" + "'",
+            if (data33 < 0 || isNaN(data33)) {
+              const err116 = {
+                instancePath: instancePath + "/gemm_des/tile_k",
+                schemaPath: "#/properties/gemm_des/properties/tile_k/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 0 },
+                message: "must be >= 0",
               };
               if (vErrors === null) {
-                vErrors = [err114];
+                vErrors = [err116];
               } else {
-                vErrors.push(err114);
+                vErrors.push(err116);
               }
               errors++;
             }
-            for (const key3 in data30) {
-              if (!(
-                key3 === "device_profile_id" ||
-                key3 === "peak_tflops" ||
-                key3 === "memory_bandwidth_GBps" ||
-                key3 === "launch_overhead_ps" ||
-                key3 === "device_memory_bytes" ||
-                key3 === "kv_capacity_bytes_per_rank"
-              )) {
-                const err115 = {
-                  instancePath: instancePath + "/device_placements/" + key2.replace(/~/g, "~0").replace(/\//g, "~1"),
-                  schemaPath: "#/properties/device_placements/additionalProperties/additionalProperties",
-                  keyword: "additionalProperties",
-                  params: { additionalProperty: key3 },
-                  message: "must NOT have additional properties",
-                };
-                if (vErrors === null) {
-                  vErrors = [err115];
-                } else {
-                  vErrors.push(err115);
-                }
-                errors++;
-              }
+          }
+        }
+        if (data26.input_buffer_slots !== undefined) {
+          let data34 = data26.input_buffer_slots;
+          if (!(typeof data34 == "number" && !(data34 % 1) && !isNaN(data34))) {
+            const err117 = {
+              instancePath: instancePath + "/gemm_des/input_buffer_slots",
+              schemaPath: "#/properties/gemm_des/properties/input_buffer_slots/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err117];
+            } else {
+              vErrors.push(err117);
             }
-            if (data30.device_profile_id !== undefined) {
-              let data31 = data30.device_profile_id;
-              if (typeof data31 === "string") {
-                if (func2(data31) > 512) {
-                  const err116 = {
-                    instancePath:
-                      instancePath +
-                      "/device_placements/" +
-                      key2.replace(/~/g, "~0").replace(/\//g, "~1") +
-                      "/device_profile_id",
-                    schemaPath:
-                      "#/properties/device_placements/additionalProperties/properties/device_profile_id/maxLength",
-                    keyword: "maxLength",
-                    params: { limit: 512 },
-                    message: "must NOT have more than 512 characters",
-                  };
-                  if (vErrors === null) {
-                    vErrors = [err116];
-                  } else {
-                    vErrors.push(err116);
-                  }
-                  errors++;
-                }
-                if (func2(data31) < 1) {
-                  const err117 = {
-                    instancePath:
-                      instancePath +
-                      "/device_placements/" +
-                      key2.replace(/~/g, "~0").replace(/\//g, "~1") +
-                      "/device_profile_id",
-                    schemaPath:
-                      "#/properties/device_placements/additionalProperties/properties/device_profile_id/minLength",
+            errors++;
+          }
+          if (typeof data34 == "number") {
+            if (data34 > 16 || isNaN(data34)) {
+              const err118 = {
+                instancePath: instancePath + "/gemm_des/input_buffer_slots",
+                schemaPath: "#/properties/gemm_des/properties/input_buffer_slots/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 16 },
+                message: "must be <= 16",
+              };
+              if (vErrors === null) {
+                vErrors = [err118];
+              } else {
+                vErrors.push(err118);
+              }
+              errors++;
+            }
+            if (data34 < 0 || isNaN(data34)) {
+              const err119 = {
+                instancePath: instancePath + "/gemm_des/input_buffer_slots",
+                schemaPath: "#/properties/gemm_des/properties/input_buffer_slots/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 0 },
+                message: "must be >= 0",
+              };
+              if (vErrors === null) {
+                vErrors = [err119];
+              } else {
+                vErrors.push(err119);
+              }
+              errors++;
+            }
+          }
+        }
+        if (data26.input_buffer_bytes !== undefined) {
+          let data35 = data26.input_buffer_bytes;
+          if (!(typeof data35 == "number" && !(data35 % 1) && !isNaN(data35))) {
+            const err120 = {
+              instancePath: instancePath + "/gemm_des/input_buffer_bytes",
+              schemaPath: "#/properties/gemm_des/properties/input_buffer_bytes/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err120];
+            } else {
+              vErrors.push(err120);
+            }
+            errors++;
+          }
+          if (typeof data35 == "number") {
+            if (data35 > 9007199254740991 || isNaN(data35)) {
+              const err121 = {
+                instancePath: instancePath + "/gemm_des/input_buffer_bytes",
+                schemaPath: "#/properties/gemm_des/properties/input_buffer_bytes/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 9007199254740991 },
+                message: "must be <= 9007199254740991",
+              };
+              if (vErrors === null) {
+                vErrors = [err121];
+              } else {
+                vErrors.push(err121);
+              }
+              errors++;
+            }
+            if (data35 < 0 || isNaN(data35)) {
+              const err122 = {
+                instancePath: instancePath + "/gemm_des/input_buffer_bytes",
+                schemaPath: "#/properties/gemm_des/properties/input_buffer_bytes/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 0 },
+                message: "must be >= 0",
+              };
+              if (vErrors === null) {
+                vErrors = [err122];
+              } else {
+                vErrors.push(err122);
+              }
+              errors++;
+            }
+          }
+        }
+        if (data26.communication_group_tiles !== undefined) {
+          let data36 = data26.communication_group_tiles;
+          if (!(typeof data36 == "number" && !(data36 % 1) && !isNaN(data36))) {
+            const err123 = {
+              instancePath: instancePath + "/gemm_des/communication_group_tiles",
+              schemaPath: "#/properties/gemm_des/properties/communication_group_tiles/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err123];
+            } else {
+              vErrors.push(err123);
+            }
+            errors++;
+          }
+          if (typeof data36 == "number") {
+            if (data36 > 64 || isNaN(data36)) {
+              const err124 = {
+                instancePath: instancePath + "/gemm_des/communication_group_tiles",
+                schemaPath: "#/properties/gemm_des/properties/communication_group_tiles/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 64 },
+                message: "must be <= 64",
+              };
+              if (vErrors === null) {
+                vErrors = [err124];
+              } else {
+                vErrors.push(err124);
+              }
+              errors++;
+            }
+            if (data36 < 1 || isNaN(data36)) {
+              const err125 = {
+                instancePath: instancePath + "/gemm_des/communication_group_tiles",
+                schemaPath: "#/properties/gemm_des/properties/communication_group_tiles/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
+              };
+              if (vErrors === null) {
+                vErrors = [err125];
+              } else {
+                vErrors.push(err125);
+              }
+              errors++;
+            }
+          }
+        }
+        if (data26.operation_selectors !== undefined) {
+          let data37 = data26.operation_selectors;
+          if (Array.isArray(data37)) {
+            const len0 = data37.length;
+            for (let i0 = 0; i0 < len0; i0++) {
+              let data38 = data37[i0];
+              if (typeof data38 === "string") {
+                if (func2(data38) < 1) {
+                  const err126 = {
+                    instancePath: instancePath + "/gemm_des/operation_selectors/" + i0,
+                    schemaPath: "#/properties/gemm_des/properties/operation_selectors/items/minLength",
                     keyword: "minLength",
                     params: { limit: 1 },
                     message: "must NOT have fewer than 1 characters",
-                  };
-                  if (vErrors === null) {
-                    vErrors = [err117];
-                  } else {
-                    vErrors.push(err117);
-                  }
-                  errors++;
-                }
-              } else {
-                const err118 = {
-                  instancePath:
-                    instancePath +
-                    "/device_placements/" +
-                    key2.replace(/~/g, "~0").replace(/\//g, "~1") +
-                    "/device_profile_id",
-                  schemaPath: "#/properties/device_placements/additionalProperties/properties/device_profile_id/type",
-                  keyword: "type",
-                  params: { type: "string" },
-                  message: "must be string",
-                };
-                if (vErrors === null) {
-                  vErrors = [err118];
-                } else {
-                  vErrors.push(err118);
-                }
-                errors++;
-              }
-            }
-            if (data30.peak_tflops !== undefined) {
-              let data32 = data30.peak_tflops;
-              if (typeof data32 == "number") {
-                if (data32 > 1000000 || isNaN(data32)) {
-                  const err119 = {
-                    instancePath:
-                      instancePath +
-                      "/device_placements/" +
-                      key2.replace(/~/g, "~0").replace(/\//g, "~1") +
-                      "/peak_tflops",
-                    schemaPath: "#/properties/device_placements/additionalProperties/properties/peak_tflops/maximum",
-                    keyword: "maximum",
-                    params: { comparison: "<=", limit: 1000000 },
-                    message: "must be <= 1000000",
-                  };
-                  if (vErrors === null) {
-                    vErrors = [err119];
-                  } else {
-                    vErrors.push(err119);
-                  }
-                  errors++;
-                }
-                if (data32 <= 0 || isNaN(data32)) {
-                  const err120 = {
-                    instancePath:
-                      instancePath +
-                      "/device_placements/" +
-                      key2.replace(/~/g, "~0").replace(/\//g, "~1") +
-                      "/peak_tflops",
-                    schemaPath:
-                      "#/properties/device_placements/additionalProperties/properties/peak_tflops/exclusiveMinimum",
-                    keyword: "exclusiveMinimum",
-                    params: { comparison: ">", limit: 0 },
-                    message: "must be > 0",
-                  };
-                  if (vErrors === null) {
-                    vErrors = [err120];
-                  } else {
-                    vErrors.push(err120);
-                  }
-                  errors++;
-                }
-              } else {
-                const err121 = {
-                  instancePath:
-                    instancePath +
-                    "/device_placements/" +
-                    key2.replace(/~/g, "~0").replace(/\//g, "~1") +
-                    "/peak_tflops",
-                  schemaPath: "#/properties/device_placements/additionalProperties/properties/peak_tflops/type",
-                  keyword: "type",
-                  params: { type: "number" },
-                  message: "must be number",
-                };
-                if (vErrors === null) {
-                  vErrors = [err121];
-                } else {
-                  vErrors.push(err121);
-                }
-                errors++;
-              }
-            }
-            if (data30.memory_bandwidth_GBps !== undefined) {
-              let data33 = data30.memory_bandwidth_GBps;
-              if (typeof data33 == "number") {
-                if (data33 > 10000000 || isNaN(data33)) {
-                  const err122 = {
-                    instancePath:
-                      instancePath +
-                      "/device_placements/" +
-                      key2.replace(/~/g, "~0").replace(/\//g, "~1") +
-                      "/memory_bandwidth_GBps",
-                    schemaPath:
-                      "#/properties/device_placements/additionalProperties/properties/memory_bandwidth_GBps/maximum",
-                    keyword: "maximum",
-                    params: { comparison: "<=", limit: 10000000 },
-                    message: "must be <= 10000000",
-                  };
-                  if (vErrors === null) {
-                    vErrors = [err122];
-                  } else {
-                    vErrors.push(err122);
-                  }
-                  errors++;
-                }
-                if (data33 <= 0 || isNaN(data33)) {
-                  const err123 = {
-                    instancePath:
-                      instancePath +
-                      "/device_placements/" +
-                      key2.replace(/~/g, "~0").replace(/\//g, "~1") +
-                      "/memory_bandwidth_GBps",
-                    schemaPath:
-                      "#/properties/device_placements/additionalProperties/properties/memory_bandwidth_GBps/exclusiveMinimum",
-                    keyword: "exclusiveMinimum",
-                    params: { comparison: ">", limit: 0 },
-                    message: "must be > 0",
-                  };
-                  if (vErrors === null) {
-                    vErrors = [err123];
-                  } else {
-                    vErrors.push(err123);
-                  }
-                  errors++;
-                }
-              } else {
-                const err124 = {
-                  instancePath:
-                    instancePath +
-                    "/device_placements/" +
-                    key2.replace(/~/g, "~0").replace(/\//g, "~1") +
-                    "/memory_bandwidth_GBps",
-                  schemaPath:
-                    "#/properties/device_placements/additionalProperties/properties/memory_bandwidth_GBps/type",
-                  keyword: "type",
-                  params: { type: "number" },
-                  message: "must be number",
-                };
-                if (vErrors === null) {
-                  vErrors = [err124];
-                } else {
-                  vErrors.push(err124);
-                }
-                errors++;
-              }
-            }
-            if (data30.launch_overhead_ps !== undefined) {
-              let data34 = data30.launch_overhead_ps;
-              if (!(typeof data34 == "number" && !(data34 % 1) && !isNaN(data34))) {
-                const err125 = {
-                  instancePath:
-                    instancePath +
-                    "/device_placements/" +
-                    key2.replace(/~/g, "~0").replace(/\//g, "~1") +
-                    "/launch_overhead_ps",
-                  schemaPath: "#/properties/device_placements/additionalProperties/properties/launch_overhead_ps/type",
-                  keyword: "type",
-                  params: { type: "integer" },
-                  message: "must be integer",
-                };
-                if (vErrors === null) {
-                  vErrors = [err125];
-                } else {
-                  vErrors.push(err125);
-                }
-                errors++;
-              }
-              if (typeof data34 == "number") {
-                if (data34 > 1000000000000 || isNaN(data34)) {
-                  const err126 = {
-                    instancePath:
-                      instancePath +
-                      "/device_placements/" +
-                      key2.replace(/~/g, "~0").replace(/\//g, "~1") +
-                      "/launch_overhead_ps",
-                    schemaPath:
-                      "#/properties/device_placements/additionalProperties/properties/launch_overhead_ps/maximum",
-                    keyword: "maximum",
-                    params: { comparison: "<=", limit: 1000000000000 },
-                    message: "must be <= 1000000000000",
                   };
                   if (vErrors === null) {
                     vErrors = [err126];
@@ -10105,12 +10251,2016 @@ function validate26(
                   }
                   errors++;
                 }
-                if (data34 < 1 || isNaN(data34)) {
-                  const err127 = {
+              } else {
+                const err127 = {
+                  instancePath: instancePath + "/gemm_des/operation_selectors/" + i0,
+                  schemaPath: "#/properties/gemm_des/properties/operation_selectors/items/type",
+                  keyword: "type",
+                  params: { type: "string" },
+                  message: "must be string",
+                };
+                if (vErrors === null) {
+                  vErrors = [err127];
+                } else {
+                  vErrors.push(err127);
+                }
+                errors++;
+              }
+            }
+            let i1 = data37.length;
+            let j0;
+            if (i1 > 1) {
+              const indices0 = {};
+              for (; i1--;) {
+                let item0 = data37[i1];
+                if (typeof item0 !== "string") {
+                  continue;
+                }
+                if (typeof indices0[item0] == "number") {
+                  j0 = indices0[item0];
+                  const err128 = {
+                    instancePath: instancePath + "/gemm_des/operation_selectors",
+                    schemaPath: "#/properties/gemm_des/properties/operation_selectors/uniqueItems",
+                    keyword: "uniqueItems",
+                    params: { i: i1, j: j0 },
+                    message: "must NOT have duplicate items (items ## " + j0 + " and " + i1 + " are identical)",
+                  };
+                  if (vErrors === null) {
+                    vErrors = [err128];
+                  } else {
+                    vErrors.push(err128);
+                  }
+                  errors++;
+                  break;
+                }
+                indices0[item0] = i1;
+              }
+            }
+          } else {
+            const err129 = {
+              instancePath: instancePath + "/gemm_des/operation_selectors",
+              schemaPath: "#/properties/gemm_des/properties/operation_selectors/type",
+              keyword: "type",
+              params: { type: "array" },
+              message: "must be array",
+            };
+            if (vErrors === null) {
+              vErrors = [err129];
+            } else {
+              vErrors.push(err129);
+            }
+            errors++;
+          }
+        }
+        if (data26.cta_wave_slots !== undefined) {
+          let data39 = data26.cta_wave_slots;
+          if (!(typeof data39 == "number" && !(data39 % 1) && !isNaN(data39))) {
+            const err130 = {
+              instancePath: instancePath + "/gemm_des/cta_wave_slots",
+              schemaPath: "#/properties/gemm_des/properties/cta_wave_slots/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err130];
+            } else {
+              vErrors.push(err130);
+            }
+            errors++;
+          }
+          if (typeof data39 == "number") {
+            if (data39 > 64 || isNaN(data39)) {
+              const err131 = {
+                instancePath: instancePath + "/gemm_des/cta_wave_slots",
+                schemaPath: "#/properties/gemm_des/properties/cta_wave_slots/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 64 },
+                message: "must be <= 64",
+              };
+              if (vErrors === null) {
+                vErrors = [err131];
+              } else {
+                vErrors.push(err131);
+              }
+              errors++;
+            }
+            if (data39 < 0 || isNaN(data39)) {
+              const err132 = {
+                instancePath: instancePath + "/gemm_des/cta_wave_slots",
+                schemaPath: "#/properties/gemm_des/properties/cta_wave_slots/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 0 },
+                message: "must be >= 0",
+              };
+              if (vErrors === null) {
+                vErrors = [err132];
+              } else {
+                vErrors.push(err132);
+              }
+              errors++;
+            }
+          }
+        }
+      } else {
+        const err133 = {
+          instancePath: instancePath + "/gemm_des",
+          schemaPath: "#/properties/gemm_des/type",
+          keyword: "type",
+          params: { type: "object" },
+          message: "must be object",
+        };
+        if (vErrors === null) {
+          vErrors = [err133];
+        } else {
+          vErrors.push(err133);
+        }
+        errors++;
+      }
+    }
+    if (data.moe_des !== undefined) {
+      let data40 = data.moe_des;
+      if (data40 && typeof data40 == "object" && !Array.isArray(data40)) {
+        if (data40.schema_version === undefined) {
+          const err134 = {
+            instancePath: instancePath + "/moe_des",
+            schemaPath: "#/properties/moe_des/required",
+            keyword: "required",
+            params: { missingProperty: "schema_version" },
+            message: "must have required property '" + "schema_version" + "'",
+          };
+          if (vErrors === null) {
+            vErrors = [err134];
+          } else {
+            vErrors.push(err134);
+          }
+          errors++;
+        }
+        if (data40.expert_devices === undefined) {
+          const err135 = {
+            instancePath: instancePath + "/moe_des",
+            schemaPath: "#/properties/moe_des/required",
+            keyword: "required",
+            params: { missingProperty: "expert_devices" },
+            message: "must have required property '" + "expert_devices" + "'",
+          };
+          if (vErrors === null) {
+            vErrors = [err135];
+          } else {
+            vErrors.push(err135);
+          }
+          errors++;
+        }
+        if (data40.top_k === undefined) {
+          const err136 = {
+            instancePath: instancePath + "/moe_des",
+            schemaPath: "#/properties/moe_des/required",
+            keyword: "required",
+            params: { missingProperty: "top_k" },
+            message: "must have required property '" + "top_k" + "'",
+          };
+          if (vErrors === null) {
+            vErrors = [err136];
+          } else {
+            vErrors.push(err136);
+          }
+          errors++;
+        }
+        if (data40.tile_tokens === undefined) {
+          const err137 = {
+            instancePath: instancePath + "/moe_des",
+            schemaPath: "#/properties/moe_des/required",
+            keyword: "required",
+            params: { missingProperty: "tile_tokens" },
+            message: "must have required property '" + "tile_tokens" + "'",
+          };
+          if (vErrors === null) {
+            vErrors = [err137];
+          } else {
+            vErrors.push(err137);
+          }
+          errors++;
+        }
+        if (data40.buffer_slots === undefined) {
+          const err138 = {
+            instancePath: instancePath + "/moe_des",
+            schemaPath: "#/properties/moe_des/required",
+            keyword: "required",
+            params: { missingProperty: "buffer_slots" },
+            message: "must have required property '" + "buffer_slots" + "'",
+          };
+          if (vErrors === null) {
+            vErrors = [err138];
+          } else {
+            vErrors.push(err138);
+          }
+          errors++;
+        }
+        if (data40.buffer_capacity_bytes === undefined) {
+          const err139 = {
+            instancePath: instancePath + "/moe_des",
+            schemaPath: "#/properties/moe_des/required",
+            keyword: "required",
+            params: { missingProperty: "buffer_capacity_bytes" },
+            message: "must have required property '" + "buffer_capacity_bytes" + "'",
+          };
+          if (vErrors === null) {
+            vErrors = [err139];
+          } else {
+            vErrors.push(err139);
+          }
+          errors++;
+        }
+        if (data40.seed === undefined) {
+          const err140 = {
+            instancePath: instancePath + "/moe_des",
+            schemaPath: "#/properties/moe_des/required",
+            keyword: "required",
+            params: { missingProperty: "seed" },
+            message: "must have required property '" + "seed" + "'",
+          };
+          if (vErrors === null) {
+            vErrors = [err140];
+          } else {
+            vErrors.push(err140);
+          }
+          errors++;
+        }
+        if (data40.routing_rule === undefined) {
+          const err141 = {
+            instancePath: instancePath + "/moe_des",
+            schemaPath: "#/properties/moe_des/required",
+            keyword: "required",
+            params: { missingProperty: "routing_rule" },
+            message: "must have required property '" + "routing_rule" + "'",
+          };
+          if (vErrors === null) {
+            vErrors = [err141];
+          } else {
+            vErrors.push(err141);
+          }
+          errors++;
+        }
+        for (const key3 in data40) {
+          if (!func1.call(schema42.properties.moe_des.properties, key3)) {
+            const err142 = {
+              instancePath: instancePath + "/moe_des",
+              schemaPath: "#/properties/moe_des/additionalProperties",
+              keyword: "additionalProperties",
+              params: { additionalProperty: key3 },
+              message: "must NOT have additional properties",
+            };
+            if (vErrors === null) {
+              vErrors = [err142];
+            } else {
+              vErrors.push(err142);
+            }
+            errors++;
+          }
+        }
+        if (data40.schema_version !== undefined) {
+          if ("tilesim.moe_des.v1" !== data40.schema_version) {
+            const err143 = {
+              instancePath: instancePath + "/moe_des/schema_version",
+              schemaPath: "#/properties/moe_des/properties/schema_version/const",
+              keyword: "const",
+              params: { allowedValue: "tilesim.moe_des.v1" },
+              message: "must be equal to constant",
+            };
+            if (vErrors === null) {
+              vErrors = [err143];
+            } else {
+              vErrors.push(err143);
+            }
+            errors++;
+          }
+        }
+        if (data40.expert_devices !== undefined) {
+          let data42 = data40.expert_devices;
+          if (Array.isArray(data42)) {
+            if (data42.length > 128) {
+              const err144 = {
+                instancePath: instancePath + "/moe_des/expert_devices",
+                schemaPath: "#/properties/moe_des/properties/expert_devices/maxItems",
+                keyword: "maxItems",
+                params: { limit: 128 },
+                message: "must NOT have more than 128 items",
+              };
+              if (vErrors === null) {
+                vErrors = [err144];
+              } else {
+                vErrors.push(err144);
+              }
+              errors++;
+            }
+            if (data42.length < 1) {
+              const err145 = {
+                instancePath: instancePath + "/moe_des/expert_devices",
+                schemaPath: "#/properties/moe_des/properties/expert_devices/minItems",
+                keyword: "minItems",
+                params: { limit: 1 },
+                message: "must NOT have fewer than 1 items",
+              };
+              if (vErrors === null) {
+                vErrors = [err145];
+              } else {
+                vErrors.push(err145);
+              }
+              errors++;
+            }
+            const len1 = data42.length;
+            for (let i2 = 0; i2 < len1; i2++) {
+              let data43 = data42[i2];
+              if (typeof data43 === "string") {
+                if (func2(data43) < 1) {
+                  const err146 = {
+                    instancePath: instancePath + "/moe_des/expert_devices/" + i2,
+                    schemaPath: "#/properties/moe_des/properties/expert_devices/items/minLength",
+                    keyword: "minLength",
+                    params: { limit: 1 },
+                    message: "must NOT have fewer than 1 characters",
+                  };
+                  if (vErrors === null) {
+                    vErrors = [err146];
+                  } else {
+                    vErrors.push(err146);
+                  }
+                  errors++;
+                }
+              } else {
+                const err147 = {
+                  instancePath: instancePath + "/moe_des/expert_devices/" + i2,
+                  schemaPath: "#/properties/moe_des/properties/expert_devices/items/type",
+                  keyword: "type",
+                  params: { type: "string" },
+                  message: "must be string",
+                };
+                if (vErrors === null) {
+                  vErrors = [err147];
+                } else {
+                  vErrors.push(err147);
+                }
+                errors++;
+              }
+            }
+            let i3 = data42.length;
+            let j1;
+            if (i3 > 1) {
+              const indices1 = {};
+              for (; i3--;) {
+                let item1 = data42[i3];
+                if (typeof item1 !== "string") {
+                  continue;
+                }
+                if (typeof indices1[item1] == "number") {
+                  j1 = indices1[item1];
+                  const err148 = {
+                    instancePath: instancePath + "/moe_des/expert_devices",
+                    schemaPath: "#/properties/moe_des/properties/expert_devices/uniqueItems",
+                    keyword: "uniqueItems",
+                    params: { i: i3, j: j1 },
+                    message: "must NOT have duplicate items (items ## " + j1 + " and " + i3 + " are identical)",
+                  };
+                  if (vErrors === null) {
+                    vErrors = [err148];
+                  } else {
+                    vErrors.push(err148);
+                  }
+                  errors++;
+                  break;
+                }
+                indices1[item1] = i3;
+              }
+            }
+          } else {
+            const err149 = {
+              instancePath: instancePath + "/moe_des/expert_devices",
+              schemaPath: "#/properties/moe_des/properties/expert_devices/type",
+              keyword: "type",
+              params: { type: "array" },
+              message: "must be array",
+            };
+            if (vErrors === null) {
+              vErrors = [err149];
+            } else {
+              vErrors.push(err149);
+            }
+            errors++;
+          }
+        }
+        if (data40.expert_tp_groups !== undefined) {
+          let data44 = data40.expert_tp_groups;
+          if (Array.isArray(data44)) {
+            const len2 = data44.length;
+            for (let i4 = 0; i4 < len2; i4++) {
+              let data45 = data44[i4];
+              if (Array.isArray(data45)) {
+                if (data45.length > 8) {
+                  const err150 = {
+                    instancePath: instancePath + "/moe_des/expert_tp_groups/" + i4,
+                    schemaPath: "#/properties/moe_des/properties/expert_tp_groups/items/maxItems",
+                    keyword: "maxItems",
+                    params: { limit: 8 },
+                    message: "must NOT have more than 8 items",
+                  };
+                  if (vErrors === null) {
+                    vErrors = [err150];
+                  } else {
+                    vErrors.push(err150);
+                  }
+                  errors++;
+                }
+                if (data45.length < 1) {
+                  const err151 = {
+                    instancePath: instancePath + "/moe_des/expert_tp_groups/" + i4,
+                    schemaPath: "#/properties/moe_des/properties/expert_tp_groups/items/minItems",
+                    keyword: "minItems",
+                    params: { limit: 1 },
+                    message: "must NOT have fewer than 1 items",
+                  };
+                  if (vErrors === null) {
+                    vErrors = [err151];
+                  } else {
+                    vErrors.push(err151);
+                  }
+                  errors++;
+                }
+                const len3 = data45.length;
+                for (let i5 = 0; i5 < len3; i5++) {
+                  let data46 = data45[i5];
+                  if (typeof data46 === "string") {
+                    if (func2(data46) < 1) {
+                      const err152 = {
+                        instancePath: instancePath + "/moe_des/expert_tp_groups/" + i4 + "/" + i5,
+                        schemaPath: "#/properties/moe_des/properties/expert_tp_groups/items/items/minLength",
+                        keyword: "minLength",
+                        params: { limit: 1 },
+                        message: "must NOT have fewer than 1 characters",
+                      };
+                      if (vErrors === null) {
+                        vErrors = [err152];
+                      } else {
+                        vErrors.push(err152);
+                      }
+                      errors++;
+                    }
+                  } else {
+                    const err153 = {
+                      instancePath: instancePath + "/moe_des/expert_tp_groups/" + i4 + "/" + i5,
+                      schemaPath: "#/properties/moe_des/properties/expert_tp_groups/items/items/type",
+                      keyword: "type",
+                      params: { type: "string" },
+                      message: "must be string",
+                    };
+                    if (vErrors === null) {
+                      vErrors = [err153];
+                    } else {
+                      vErrors.push(err153);
+                    }
+                    errors++;
+                  }
+                }
+              } else {
+                const err154 = {
+                  instancePath: instancePath + "/moe_des/expert_tp_groups/" + i4,
+                  schemaPath: "#/properties/moe_des/properties/expert_tp_groups/items/type",
+                  keyword: "type",
+                  params: { type: "array" },
+                  message: "must be array",
+                };
+                if (vErrors === null) {
+                  vErrors = [err154];
+                } else {
+                  vErrors.push(err154);
+                }
+                errors++;
+              }
+            }
+          } else {
+            const err155 = {
+              instancePath: instancePath + "/moe_des/expert_tp_groups",
+              schemaPath: "#/properties/moe_des/properties/expert_tp_groups/type",
+              keyword: "type",
+              params: { type: "array" },
+              message: "must be array",
+            };
+            if (vErrors === null) {
+              vErrors = [err155];
+            } else {
+              vErrors.push(err155);
+            }
+            errors++;
+          }
+        }
+        if (data40.top_k !== undefined) {
+          let data47 = data40.top_k;
+          if (!(typeof data47 == "number" && !(data47 % 1) && !isNaN(data47))) {
+            const err156 = {
+              instancePath: instancePath + "/moe_des/top_k",
+              schemaPath: "#/properties/moe_des/properties/top_k/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err156];
+            } else {
+              vErrors.push(err156);
+            }
+            errors++;
+          }
+          if (typeof data47 == "number") {
+            if (data47 > 8 || isNaN(data47)) {
+              const err157 = {
+                instancePath: instancePath + "/moe_des/top_k",
+                schemaPath: "#/properties/moe_des/properties/top_k/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 8 },
+                message: "must be <= 8",
+              };
+              if (vErrors === null) {
+                vErrors = [err157];
+              } else {
+                vErrors.push(err157);
+              }
+              errors++;
+            }
+            if (data47 < 1 || isNaN(data47)) {
+              const err158 = {
+                instancePath: instancePath + "/moe_des/top_k",
+                schemaPath: "#/properties/moe_des/properties/top_k/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
+              };
+              if (vErrors === null) {
+                vErrors = [err158];
+              } else {
+                vErrors.push(err158);
+              }
+              errors++;
+            }
+          }
+        }
+        if (data40.tile_tokens !== undefined) {
+          let data48 = data40.tile_tokens;
+          if (!(typeof data48 == "number" && !(data48 % 1) && !isNaN(data48))) {
+            const err159 = {
+              instancePath: instancePath + "/moe_des/tile_tokens",
+              schemaPath: "#/properties/moe_des/properties/tile_tokens/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err159];
+            } else {
+              vErrors.push(err159);
+            }
+            errors++;
+          }
+          if (typeof data48 == "number") {
+            if (data48 > 4096 || isNaN(data48)) {
+              const err160 = {
+                instancePath: instancePath + "/moe_des/tile_tokens",
+                schemaPath: "#/properties/moe_des/properties/tile_tokens/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 4096 },
+                message: "must be <= 4096",
+              };
+              if (vErrors === null) {
+                vErrors = [err160];
+              } else {
+                vErrors.push(err160);
+              }
+              errors++;
+            }
+            if (data48 < 1 || isNaN(data48)) {
+              const err161 = {
+                instancePath: instancePath + "/moe_des/tile_tokens",
+                schemaPath: "#/properties/moe_des/properties/tile_tokens/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
+              };
+              if (vErrors === null) {
+                vErrors = [err161];
+              } else {
+                vErrors.push(err161);
+              }
+              errors++;
+            }
+          }
+        }
+        if (data40.buffer_slots !== undefined) {
+          let data49 = data40.buffer_slots;
+          if (!(typeof data49 == "number" && !(data49 % 1) && !isNaN(data49))) {
+            const err162 = {
+              instancePath: instancePath + "/moe_des/buffer_slots",
+              schemaPath: "#/properties/moe_des/properties/buffer_slots/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err162];
+            } else {
+              vErrors.push(err162);
+            }
+            errors++;
+          }
+          if (typeof data49 == "number") {
+            if (data49 > 64 || isNaN(data49)) {
+              const err163 = {
+                instancePath: instancePath + "/moe_des/buffer_slots",
+                schemaPath: "#/properties/moe_des/properties/buffer_slots/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 64 },
+                message: "must be <= 64",
+              };
+              if (vErrors === null) {
+                vErrors = [err163];
+              } else {
+                vErrors.push(err163);
+              }
+              errors++;
+            }
+            if (data49 < 1 || isNaN(data49)) {
+              const err164 = {
+                instancePath: instancePath + "/moe_des/buffer_slots",
+                schemaPath: "#/properties/moe_des/properties/buffer_slots/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
+              };
+              if (vErrors === null) {
+                vErrors = [err164];
+              } else {
+                vErrors.push(err164);
+              }
+              errors++;
+            }
+          }
+        }
+        if (data40.buffer_capacity_bytes !== undefined) {
+          let data50 = data40.buffer_capacity_bytes;
+          if (!(typeof data50 == "number" && !(data50 % 1) && !isNaN(data50))) {
+            const err165 = {
+              instancePath: instancePath + "/moe_des/buffer_capacity_bytes",
+              schemaPath: "#/properties/moe_des/properties/buffer_capacity_bytes/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err165];
+            } else {
+              vErrors.push(err165);
+            }
+            errors++;
+          }
+          if (typeof data50 == "number") {
+            if (data50 > 9007199254740991 || isNaN(data50)) {
+              const err166 = {
+                instancePath: instancePath + "/moe_des/buffer_capacity_bytes",
+                schemaPath: "#/properties/moe_des/properties/buffer_capacity_bytes/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 9007199254740991 },
+                message: "must be <= 9007199254740991",
+              };
+              if (vErrors === null) {
+                vErrors = [err166];
+              } else {
+                vErrors.push(err166);
+              }
+              errors++;
+            }
+            if (data50 < 1 || isNaN(data50)) {
+              const err167 = {
+                instancePath: instancePath + "/moe_des/buffer_capacity_bytes",
+                schemaPath: "#/properties/moe_des/properties/buffer_capacity_bytes/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
+              };
+              if (vErrors === null) {
+                vErrors = [err167];
+              } else {
+                vErrors.push(err167);
+              }
+              errors++;
+            }
+          }
+        }
+        if (data40.seed !== undefined) {
+          let data51 = data40.seed;
+          if (!(typeof data51 == "number" && !(data51 % 1) && !isNaN(data51))) {
+            const err168 = {
+              instancePath: instancePath + "/moe_des/seed",
+              schemaPath: "#/properties/moe_des/properties/seed/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err168];
+            } else {
+              vErrors.push(err168);
+            }
+            errors++;
+          }
+          if (typeof data51 == "number") {
+            if (data51 > 1048576 || isNaN(data51)) {
+              const err169 = {
+                instancePath: instancePath + "/moe_des/seed",
+                schemaPath: "#/properties/moe_des/properties/seed/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 1048576 },
+                message: "must be <= 1048576",
+              };
+              if (vErrors === null) {
+                vErrors = [err169];
+              } else {
+                vErrors.push(err169);
+              }
+              errors++;
+            }
+            if (data51 < 0 || isNaN(data51)) {
+              const err170 = {
+                instancePath: instancePath + "/moe_des/seed",
+                schemaPath: "#/properties/moe_des/properties/seed/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 0 },
+                message: "must be >= 0",
+              };
+              if (vErrors === null) {
+                vErrors = [err170];
+              } else {
+                vErrors.push(err170);
+              }
+              errors++;
+            }
+          }
+        }
+        if (data40.routing_rule !== undefined) {
+          let data52 = data40.routing_rule;
+          if (!(data52 === "round_robin_v1" || data52 === "hotspot_v1" || data52 === "observed_tokens_v1")) {
+            const err171 = {
+              instancePath: instancePath + "/moe_des/routing_rule",
+              schemaPath: "#/properties/moe_des/properties/routing_rule/enum",
+              keyword: "enum",
+              params: { allowedValues: schema42.properties.moe_des.properties.routing_rule.enum },
+              message: "must be equal to one of the allowed values",
+            };
+            if (vErrors === null) {
+              vErrors = [err171];
+            } else {
+              vErrors.push(err171);
+            }
+            errors++;
+          }
+        }
+        if (data40.norm_topk_prob !== undefined) {
+          if (typeof data40.norm_topk_prob !== "boolean") {
+            const err172 = {
+              instancePath: instancePath + "/moe_des/norm_topk_prob",
+              schemaPath: "#/properties/moe_des/properties/norm_topk_prob/type",
+              keyword: "type",
+              params: { type: "boolean" },
+              message: "must be boolean",
+            };
+            if (vErrors === null) {
+              vErrors = [err172];
+            } else {
+              vErrors.push(err172);
+            }
+            errors++;
+          }
+        }
+        if (data40.execution_strategy !== undefined) {
+          let data54 = data40.execution_strategy;
+          if (typeof data54 === "string") {
+            if (func2(data54) > 256) {
+              const err173 = {
+                instancePath: instancePath + "/moe_des/execution_strategy",
+                schemaPath: "#/properties/moe_des/properties/execution_strategy/maxLength",
+                keyword: "maxLength",
+                params: { limit: 256 },
+                message: "must NOT have more than 256 characters",
+              };
+              if (vErrors === null) {
+                vErrors = [err173];
+              } else {
+                vErrors.push(err173);
+              }
+              errors++;
+            }
+            if (func2(data54) < 1) {
+              const err174 = {
+                instancePath: instancePath + "/moe_des/execution_strategy",
+                schemaPath: "#/properties/moe_des/properties/execution_strategy/minLength",
+                keyword: "minLength",
+                params: { limit: 1 },
+                message: "must NOT have fewer than 1 characters",
+              };
+              if (vErrors === null) {
+                vErrors = [err174];
+              } else {
+                vErrors.push(err174);
+              }
+              errors++;
+            }
+          } else {
+            const err175 = {
+              instancePath: instancePath + "/moe_des/execution_strategy",
+              schemaPath: "#/properties/moe_des/properties/execution_strategy/type",
+              keyword: "type",
+              params: { type: "string" },
+              message: "must be string",
+            };
+            if (vErrors === null) {
+              vErrors = [err175];
+            } else {
+              vErrors.push(err175);
+            }
+            errors++;
+          }
+        }
+        if (data40.fused_block_size_m !== undefined) {
+          let data55 = data40.fused_block_size_m;
+          if (!(typeof data55 == "number" && !(data55 % 1) && !isNaN(data55))) {
+            const err176 = {
+              instancePath: instancePath + "/moe_des/fused_block_size_m",
+              schemaPath: "#/properties/moe_des/properties/fused_block_size_m/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err176];
+            } else {
+              vErrors.push(err176);
+            }
+            errors++;
+          }
+          if (typeof data55 == "number") {
+            if (data55 > 65536 || isNaN(data55)) {
+              const err177 = {
+                instancePath: instancePath + "/moe_des/fused_block_size_m",
+                schemaPath: "#/properties/moe_des/properties/fused_block_size_m/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 65536 },
+                message: "must be <= 65536",
+              };
+              if (vErrors === null) {
+                vErrors = [err177];
+              } else {
+                vErrors.push(err177);
+              }
+              errors++;
+            }
+            if (data55 < 0 || isNaN(data55)) {
+              const err178 = {
+                instancePath: instancePath + "/moe_des/fused_block_size_m",
+                schemaPath: "#/properties/moe_des/properties/fused_block_size_m/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 0 },
+                message: "must be >= 0",
+              };
+              if (vErrors === null) {
+                vErrors = [err178];
+              } else {
+                vErrors.push(err178);
+              }
+              errors++;
+            }
+          }
+        }
+        if (data40.fused_chunk_tokens !== undefined) {
+          let data56 = data40.fused_chunk_tokens;
+          if (!(typeof data56 == "number" && !(data56 % 1) && !isNaN(data56))) {
+            const err179 = {
+              instancePath: instancePath + "/moe_des/fused_chunk_tokens",
+              schemaPath: "#/properties/moe_des/properties/fused_chunk_tokens/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err179];
+            } else {
+              vErrors.push(err179);
+            }
+            errors++;
+          }
+          if (typeof data56 == "number") {
+            if (data56 > 65536 || isNaN(data56)) {
+              const err180 = {
+                instancePath: instancePath + "/moe_des/fused_chunk_tokens",
+                schemaPath: "#/properties/moe_des/properties/fused_chunk_tokens/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 65536 },
+                message: "must be <= 65536",
+              };
+              if (vErrors === null) {
+                vErrors = [err180];
+              } else {
+                vErrors.push(err180);
+              }
+              errors++;
+            }
+            if (data56 < 0 || isNaN(data56)) {
+              const err181 = {
+                instancePath: instancePath + "/moe_des/fused_chunk_tokens",
+                schemaPath: "#/properties/moe_des/properties/fused_chunk_tokens/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 0 },
+                message: "must be >= 0",
+              };
+              if (vErrors === null) {
+                vErrors = [err181];
+              } else {
+                vErrors.push(err181);
+              }
+              errors++;
+            }
+          }
+        }
+        if (data40.fused_call_variants !== undefined) {
+          let data57 = data40.fused_call_variants;
+          if (data57 && typeof data57 == "object" && !Array.isArray(data57)) {
+            if (Object.keys(data57).length < 1) {
+              const err182 = {
+                instancePath: instancePath + "/moe_des/fused_call_variants",
+                schemaPath: "#/properties/moe_des/properties/fused_call_variants/minProperties",
+                keyword: "minProperties",
+                params: { limit: 1 },
+                message: "must NOT have fewer than 1 properties",
+              };
+              if (vErrors === null) {
+                vErrors = [err182];
+              } else {
+                vErrors.push(err182);
+              }
+              errors++;
+            }
+          } else {
+            const err183 = {
+              instancePath: instancePath + "/moe_des/fused_call_variants",
+              schemaPath: "#/properties/moe_des/properties/fused_call_variants/type",
+              keyword: "type",
+              params: { type: "object" },
+              message: "must be object",
+            };
+            if (vErrors === null) {
+              vErrors = [err183];
+            } else {
+              vErrors.push(err183);
+            }
+            errors++;
+          }
+        }
+        if (data40.expert_capacity_tokens !== undefined) {
+          let data58 = data40.expert_capacity_tokens;
+          if (!(typeof data58 == "number" && !(data58 % 1) && !isNaN(data58))) {
+            const err184 = {
+              instancePath: instancePath + "/moe_des/expert_capacity_tokens",
+              schemaPath: "#/properties/moe_des/properties/expert_capacity_tokens/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err184];
+            } else {
+              vErrors.push(err184);
+            }
+            errors++;
+          }
+          if (typeof data58 == "number") {
+            if (data58 > 9007199254740991 || isNaN(data58)) {
+              const err185 = {
+                instancePath: instancePath + "/moe_des/expert_capacity_tokens",
+                schemaPath: "#/properties/moe_des/properties/expert_capacity_tokens/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 9007199254740991 },
+                message: "must be <= 9007199254740991",
+              };
+              if (vErrors === null) {
+                vErrors = [err185];
+              } else {
+                vErrors.push(err185);
+              }
+              errors++;
+            }
+            if (data58 < 0 || isNaN(data58)) {
+              const err186 = {
+                instancePath: instancePath + "/moe_des/expert_capacity_tokens",
+                schemaPath: "#/properties/moe_des/properties/expert_capacity_tokens/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 0 },
+                message: "must be >= 0",
+              };
+              if (vErrors === null) {
+                vErrors = [err186];
+              } else {
+                vErrors.push(err186);
+              }
+              errors++;
+            }
+          }
+        }
+        if (data40.capacity_overflow_policy !== undefined) {
+          let data59 = data40.capacity_overflow_policy;
+          if (!(data59 === "unbounded" || data59 === "reject" || data59 === "spill")) {
+            const err187 = {
+              instancePath: instancePath + "/moe_des/capacity_overflow_policy",
+              schemaPath: "#/properties/moe_des/properties/capacity_overflow_policy/enum",
+              keyword: "enum",
+              params: { allowedValues: schema42.properties.moe_des.properties.capacity_overflow_policy.enum },
+              message: "must be equal to one of the allowed values",
+            };
+            if (vErrors === null) {
+              vErrors = [err187];
+            } else {
+              vErrors.push(err187);
+            }
+            errors++;
+          }
+        }
+      } else {
+        const err188 = {
+          instancePath: instancePath + "/moe_des",
+          schemaPath: "#/properties/moe_des/type",
+          keyword: "type",
+          params: { type: "object" },
+          message: "must be object",
+        };
+        if (vErrors === null) {
+          vErrors = [err188];
+        } else {
+          vErrors.push(err188);
+        }
+        errors++;
+      }
+    }
+    if (data.kernel_efficiency !== undefined) {
+      let data60 = data.kernel_efficiency;
+      if (data60 && typeof data60 == "object" && !Array.isArray(data60)) {
+        if (data60.schema_version === undefined) {
+          const err189 = {
+            instancePath: instancePath + "/kernel_efficiency",
+            schemaPath: "#/$defs/efficiency/required",
+            keyword: "required",
+            params: { missingProperty: "schema_version" },
+            message: "must have required property '" + "schema_version" + "'",
+          };
+          if (vErrors === null) {
+            vErrors = [err189];
+          } else {
+            vErrors.push(err189);
+          }
+          errors++;
+        }
+        if (data60.compute_units === undefined) {
+          const err190 = {
+            instancePath: instancePath + "/kernel_efficiency",
+            schemaPath: "#/$defs/efficiency/required",
+            keyword: "required",
+            params: { missingProperty: "compute_units" },
+            message: "must have required property '" + "compute_units" + "'",
+          };
+          if (vErrors === null) {
+            vErrors = [err190];
+          } else {
+            vErrors.push(err190);
+          }
+          errors++;
+        }
+        if (data60.scalar_tflops === undefined) {
+          const err191 = {
+            instancePath: instancePath + "/kernel_efficiency",
+            schemaPath: "#/$defs/efficiency/required",
+            keyword: "required",
+            params: { missingProperty: "scalar_tflops" },
+            message: "must have required property '" + "scalar_tflops" + "'",
+          };
+          if (vErrors === null) {
+            vErrors = [err191];
+          } else {
+            vErrors.push(err191);
+          }
+          errors++;
+        }
+        if (data60.compute_efficiency === undefined) {
+          const err192 = {
+            instancePath: instancePath + "/kernel_efficiency",
+            schemaPath: "#/$defs/efficiency/required",
+            keyword: "required",
+            params: { missingProperty: "compute_efficiency" },
+            message: "must have required property '" + "compute_efficiency" + "'",
+          };
+          if (vErrors === null) {
+            vErrors = [err192];
+          } else {
+            vErrors.push(err192);
+          }
+          errors++;
+        }
+        if (data60.memory_efficiency === undefined) {
+          const err193 = {
+            instancePath: instancePath + "/kernel_efficiency",
+            schemaPath: "#/$defs/efficiency/required",
+            keyword: "required",
+            params: { missingProperty: "memory_efficiency" },
+            message: "must have required property '" + "memory_efficiency" + "'",
+          };
+          if (vErrors === null) {
+            vErrors = [err193];
+          } else {
+            vErrors.push(err193);
+          }
+          errors++;
+        }
+        if (data60.tile_m === undefined) {
+          const err194 = {
+            instancePath: instancePath + "/kernel_efficiency",
+            schemaPath: "#/$defs/efficiency/required",
+            keyword: "required",
+            params: { missingProperty: "tile_m" },
+            message: "must have required property '" + "tile_m" + "'",
+          };
+          if (vErrors === null) {
+            vErrors = [err194];
+          } else {
+            vErrors.push(err194);
+          }
+          errors++;
+        }
+        if (data60.tile_n === undefined) {
+          const err195 = {
+            instancePath: instancePath + "/kernel_efficiency",
+            schemaPath: "#/$defs/efficiency/required",
+            keyword: "required",
+            params: { missingProperty: "tile_n" },
+            message: "must have required property '" + "tile_n" + "'",
+          };
+          if (vErrors === null) {
+            vErrors = [err195];
+          } else {
+            vErrors.push(err195);
+          }
+          errors++;
+        }
+        if (data60.tile_k === undefined) {
+          const err196 = {
+            instancePath: instancePath + "/kernel_efficiency",
+            schemaPath: "#/$defs/efficiency/required",
+            keyword: "required",
+            params: { missingProperty: "tile_k" },
+            message: "must have required property '" + "tile_k" + "'",
+          };
+          if (vErrors === null) {
+            vErrors = [err196];
+          } else {
+            vErrors.push(err196);
+          }
+          errors++;
+        }
+        if (data60.attention_tile_q === undefined) {
+          const err197 = {
+            instancePath: instancePath + "/kernel_efficiency",
+            schemaPath: "#/$defs/efficiency/required",
+            keyword: "required",
+            params: { missingProperty: "attention_tile_q" },
+            message: "must have required property '" + "attention_tile_q" + "'",
+          };
+          if (vErrors === null) {
+            vErrors = [err197];
+          } else {
+            vErrors.push(err197);
+          }
+          errors++;
+        }
+        for (const key4 in data60) {
+          if (!func1.call(schema43.properties, key4)) {
+            const err198 = {
+              instancePath: instancePath + "/kernel_efficiency",
+              schemaPath: "#/$defs/efficiency/additionalProperties",
+              keyword: "additionalProperties",
+              params: { additionalProperty: key4 },
+              message: "must NOT have additional properties",
+            };
+            if (vErrors === null) {
+              vErrors = [err198];
+            } else {
+              vErrors.push(err198);
+            }
+            errors++;
+          }
+        }
+        if (data60.schema_version !== undefined) {
+          if ("tilesim.kernel_efficiency.v1" !== data60.schema_version) {
+            const err199 = {
+              instancePath: instancePath + "/kernel_efficiency/schema_version",
+              schemaPath: "#/$defs/efficiency/properties/schema_version/const",
+              keyword: "const",
+              params: { allowedValue: "tilesim.kernel_efficiency.v1" },
+              message: "must be equal to constant",
+            };
+            if (vErrors === null) {
+              vErrors = [err199];
+            } else {
+              vErrors.push(err199);
+            }
+            errors++;
+          }
+        }
+        if (data60.compute_units !== undefined) {
+          let data62 = data60.compute_units;
+          if (!(typeof data62 == "number" && !(data62 % 1) && !isNaN(data62))) {
+            const err200 = {
+              instancePath: instancePath + "/kernel_efficiency/compute_units",
+              schemaPath: "#/$defs/efficiency/properties/compute_units/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err200];
+            } else {
+              vErrors.push(err200);
+            }
+            errors++;
+          }
+          if (typeof data62 == "number") {
+            if (data62 > 1048576 || isNaN(data62)) {
+              const err201 = {
+                instancePath: instancePath + "/kernel_efficiency/compute_units",
+                schemaPath: "#/$defs/efficiency/properties/compute_units/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 1048576 },
+                message: "must be <= 1048576",
+              };
+              if (vErrors === null) {
+                vErrors = [err201];
+              } else {
+                vErrors.push(err201);
+              }
+              errors++;
+            }
+            if (data62 < 1 || isNaN(data62)) {
+              const err202 = {
+                instancePath: instancePath + "/kernel_efficiency/compute_units",
+                schemaPath: "#/$defs/efficiency/properties/compute_units/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
+              };
+              if (vErrors === null) {
+                vErrors = [err202];
+              } else {
+                vErrors.push(err202);
+              }
+              errors++;
+            }
+          }
+        }
+        if (data60.scalar_tflops !== undefined) {
+          let data63 = data60.scalar_tflops;
+          if (typeof data63 == "number") {
+            if (data63 <= 0 || isNaN(data63)) {
+              const err203 = {
+                instancePath: instancePath + "/kernel_efficiency/scalar_tflops",
+                schemaPath: "#/$defs/efficiency/properties/scalar_tflops/exclusiveMinimum",
+                keyword: "exclusiveMinimum",
+                params: { comparison: ">", limit: 0 },
+                message: "must be > 0",
+              };
+              if (vErrors === null) {
+                vErrors = [err203];
+              } else {
+                vErrors.push(err203);
+              }
+              errors++;
+            }
+          } else {
+            const err204 = {
+              instancePath: instancePath + "/kernel_efficiency/scalar_tflops",
+              schemaPath: "#/$defs/efficiency/properties/scalar_tflops/type",
+              keyword: "type",
+              params: { type: "number" },
+              message: "must be number",
+            };
+            if (vErrors === null) {
+              vErrors = [err204];
+            } else {
+              vErrors.push(err204);
+            }
+            errors++;
+          }
+        }
+        if (data60.compute_efficiency !== undefined) {
+          let data64 = data60.compute_efficiency;
+          if (typeof data64 == "number") {
+            if (data64 > 1 || isNaN(data64)) {
+              const err205 = {
+                instancePath: instancePath + "/kernel_efficiency/compute_efficiency",
+                schemaPath: "#/$defs/efficiency/properties/compute_efficiency/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 1 },
+                message: "must be <= 1",
+              };
+              if (vErrors === null) {
+                vErrors = [err205];
+              } else {
+                vErrors.push(err205);
+              }
+              errors++;
+            }
+            if (data64 <= 0 || isNaN(data64)) {
+              const err206 = {
+                instancePath: instancePath + "/kernel_efficiency/compute_efficiency",
+                schemaPath: "#/$defs/efficiency/properties/compute_efficiency/exclusiveMinimum",
+                keyword: "exclusiveMinimum",
+                params: { comparison: ">", limit: 0 },
+                message: "must be > 0",
+              };
+              if (vErrors === null) {
+                vErrors = [err206];
+              } else {
+                vErrors.push(err206);
+              }
+              errors++;
+            }
+          } else {
+            const err207 = {
+              instancePath: instancePath + "/kernel_efficiency/compute_efficiency",
+              schemaPath: "#/$defs/efficiency/properties/compute_efficiency/type",
+              keyword: "type",
+              params: { type: "number" },
+              message: "must be number",
+            };
+            if (vErrors === null) {
+              vErrors = [err207];
+            } else {
+              vErrors.push(err207);
+            }
+            errors++;
+          }
+        }
+        if (data60.memory_efficiency !== undefined) {
+          let data65 = data60.memory_efficiency;
+          if (typeof data65 == "number") {
+            if (data65 > 1 || isNaN(data65)) {
+              const err208 = {
+                instancePath: instancePath + "/kernel_efficiency/memory_efficiency",
+                schemaPath: "#/$defs/efficiency/properties/memory_efficiency/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 1 },
+                message: "must be <= 1",
+              };
+              if (vErrors === null) {
+                vErrors = [err208];
+              } else {
+                vErrors.push(err208);
+              }
+              errors++;
+            }
+            if (data65 <= 0 || isNaN(data65)) {
+              const err209 = {
+                instancePath: instancePath + "/kernel_efficiency/memory_efficiency",
+                schemaPath: "#/$defs/efficiency/properties/memory_efficiency/exclusiveMinimum",
+                keyword: "exclusiveMinimum",
+                params: { comparison: ">", limit: 0 },
+                message: "must be > 0",
+              };
+              if (vErrors === null) {
+                vErrors = [err209];
+              } else {
+                vErrors.push(err209);
+              }
+              errors++;
+            }
+          } else {
+            const err210 = {
+              instancePath: instancePath + "/kernel_efficiency/memory_efficiency",
+              schemaPath: "#/$defs/efficiency/properties/memory_efficiency/type",
+              keyword: "type",
+              params: { type: "number" },
+              message: "must be number",
+            };
+            if (vErrors === null) {
+              vErrors = [err210];
+            } else {
+              vErrors.push(err210);
+            }
+            errors++;
+          }
+        }
+        if (data60.tile_m !== undefined) {
+          let data66 = data60.tile_m;
+          if (!(typeof data66 == "number" && !(data66 % 1) && !isNaN(data66))) {
+            const err211 = {
+              instancePath: instancePath + "/kernel_efficiency/tile_m",
+              schemaPath: "#/$defs/efficiency/properties/tile_m/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err211];
+            } else {
+              vErrors.push(err211);
+            }
+            errors++;
+          }
+          if (typeof data66 == "number") {
+            if (data66 > 4096 || isNaN(data66)) {
+              const err212 = {
+                instancePath: instancePath + "/kernel_efficiency/tile_m",
+                schemaPath: "#/$defs/efficiency/properties/tile_m/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 4096 },
+                message: "must be <= 4096",
+              };
+              if (vErrors === null) {
+                vErrors = [err212];
+              } else {
+                vErrors.push(err212);
+              }
+              errors++;
+            }
+            if (data66 < 1 || isNaN(data66)) {
+              const err213 = {
+                instancePath: instancePath + "/kernel_efficiency/tile_m",
+                schemaPath: "#/$defs/efficiency/properties/tile_m/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
+              };
+              if (vErrors === null) {
+                vErrors = [err213];
+              } else {
+                vErrors.push(err213);
+              }
+              errors++;
+            }
+          }
+        }
+        if (data60.tile_n !== undefined) {
+          let data67 = data60.tile_n;
+          if (!(typeof data67 == "number" && !(data67 % 1) && !isNaN(data67))) {
+            const err214 = {
+              instancePath: instancePath + "/kernel_efficiency/tile_n",
+              schemaPath: "#/$defs/efficiency/properties/tile_n/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err214];
+            } else {
+              vErrors.push(err214);
+            }
+            errors++;
+          }
+          if (typeof data67 == "number") {
+            if (data67 > 65536 || isNaN(data67)) {
+              const err215 = {
+                instancePath: instancePath + "/kernel_efficiency/tile_n",
+                schemaPath: "#/$defs/efficiency/properties/tile_n/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 65536 },
+                message: "must be <= 65536",
+              };
+              if (vErrors === null) {
+                vErrors = [err215];
+              } else {
+                vErrors.push(err215);
+              }
+              errors++;
+            }
+            if (data67 < 1 || isNaN(data67)) {
+              const err216 = {
+                instancePath: instancePath + "/kernel_efficiency/tile_n",
+                schemaPath: "#/$defs/efficiency/properties/tile_n/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
+              };
+              if (vErrors === null) {
+                vErrors = [err216];
+              } else {
+                vErrors.push(err216);
+              }
+              errors++;
+            }
+          }
+        }
+        if (data60.tile_k !== undefined) {
+          let data68 = data60.tile_k;
+          if (!(typeof data68 == "number" && !(data68 % 1) && !isNaN(data68))) {
+            const err217 = {
+              instancePath: instancePath + "/kernel_efficiency/tile_k",
+              schemaPath: "#/$defs/efficiency/properties/tile_k/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err217];
+            } else {
+              vErrors.push(err217);
+            }
+            errors++;
+          }
+          if (typeof data68 == "number") {
+            if (data68 > 65536 || isNaN(data68)) {
+              const err218 = {
+                instancePath: instancePath + "/kernel_efficiency/tile_k",
+                schemaPath: "#/$defs/efficiency/properties/tile_k/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 65536 },
+                message: "must be <= 65536",
+              };
+              if (vErrors === null) {
+                vErrors = [err218];
+              } else {
+                vErrors.push(err218);
+              }
+              errors++;
+            }
+            if (data68 < 1 || isNaN(data68)) {
+              const err219 = {
+                instancePath: instancePath + "/kernel_efficiency/tile_k",
+                schemaPath: "#/$defs/efficiency/properties/tile_k/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
+              };
+              if (vErrors === null) {
+                vErrors = [err219];
+              } else {
+                vErrors.push(err219);
+              }
+              errors++;
+            }
+          }
+        }
+        if (data60.attention_tile_q !== undefined) {
+          let data69 = data60.attention_tile_q;
+          if (!(typeof data69 == "number" && !(data69 % 1) && !isNaN(data69))) {
+            const err220 = {
+              instancePath: instancePath + "/kernel_efficiency/attention_tile_q",
+              schemaPath: "#/$defs/efficiency/properties/attention_tile_q/type",
+              keyword: "type",
+              params: { type: "integer" },
+              message: "must be integer",
+            };
+            if (vErrors === null) {
+              vErrors = [err220];
+            } else {
+              vErrors.push(err220);
+            }
+            errors++;
+          }
+          if (typeof data69 == "number") {
+            if (data69 > 4096 || isNaN(data69)) {
+              const err221 = {
+                instancePath: instancePath + "/kernel_efficiency/attention_tile_q",
+                schemaPath: "#/$defs/efficiency/properties/attention_tile_q/maximum",
+                keyword: "maximum",
+                params: { comparison: "<=", limit: 4096 },
+                message: "must be <= 4096",
+              };
+              if (vErrors === null) {
+                vErrors = [err221];
+              } else {
+                vErrors.push(err221);
+              }
+              errors++;
+            }
+            if (data69 < 1 || isNaN(data69)) {
+              const err222 = {
+                instancePath: instancePath + "/kernel_efficiency/attention_tile_q",
+                schemaPath: "#/$defs/efficiency/properties/attention_tile_q/minimum",
+                keyword: "minimum",
+                params: { comparison: ">=", limit: 1 },
+                message: "must be >= 1",
+              };
+              if (vErrors === null) {
+                vErrors = [err222];
+              } else {
+                vErrors.push(err222);
+              }
+              errors++;
+            }
+          }
+        }
+      } else {
+        const err223 = {
+          instancePath: instancePath + "/kernel_efficiency",
+          schemaPath: "#/$defs/efficiency/type",
+          keyword: "type",
+          params: { type: "object" },
+          message: "must be object",
+        };
+        if (vErrors === null) {
+          vErrors = [err223];
+        } else {
+          vErrors.push(err223);
+        }
+        errors++;
+      }
+    }
+    if (data.device_placements !== undefined) {
+      let data70 = data.device_placements;
+      if (data70 && typeof data70 == "object" && !Array.isArray(data70)) {
+        if (Object.keys(data70).length > 2) {
+          const err224 = {
+            instancePath: instancePath + "/device_placements",
+            schemaPath: "#/properties/device_placements/maxProperties",
+            keyword: "maxProperties",
+            params: { limit: 2 },
+            message: "must NOT have more than 2 properties",
+          };
+          if (vErrors === null) {
+            vErrors = [err224];
+          } else {
+            vErrors.push(err224);
+          }
+          errors++;
+        }
+        if (Object.keys(data70).length < 2) {
+          const err225 = {
+            instancePath: instancePath + "/device_placements",
+            schemaPath: "#/properties/device_placements/minProperties",
+            keyword: "minProperties",
+            params: { limit: 2 },
+            message: "must NOT have fewer than 2 properties",
+          };
+          if (vErrors === null) {
+            vErrors = [err225];
+          } else {
+            vErrors.push(err225);
+          }
+          errors++;
+        }
+        for (const key5 in data70) {
+          let data71 = data70[key5];
+          if (data71 && typeof data71 == "object" && !Array.isArray(data71)) {
+            if (data71.device_profile_id === undefined) {
+              const err226 = {
+                instancePath: instancePath + "/device_placements/" + key5.replace(/~/g, "~0").replace(/\//g, "~1"),
+                schemaPath: "#/properties/device_placements/additionalProperties/required",
+                keyword: "required",
+                params: { missingProperty: "device_profile_id" },
+                message: "must have required property '" + "device_profile_id" + "'",
+              };
+              if (vErrors === null) {
+                vErrors = [err226];
+              } else {
+                vErrors.push(err226);
+              }
+              errors++;
+            }
+            if (data71.peak_tflops === undefined) {
+              const err227 = {
+                instancePath: instancePath + "/device_placements/" + key5.replace(/~/g, "~0").replace(/\//g, "~1"),
+                schemaPath: "#/properties/device_placements/additionalProperties/required",
+                keyword: "required",
+                params: { missingProperty: "peak_tflops" },
+                message: "must have required property '" + "peak_tflops" + "'",
+              };
+              if (vErrors === null) {
+                vErrors = [err227];
+              } else {
+                vErrors.push(err227);
+              }
+              errors++;
+            }
+            if (data71.memory_bandwidth_GBps === undefined) {
+              const err228 = {
+                instancePath: instancePath + "/device_placements/" + key5.replace(/~/g, "~0").replace(/\//g, "~1"),
+                schemaPath: "#/properties/device_placements/additionalProperties/required",
+                keyword: "required",
+                params: { missingProperty: "memory_bandwidth_GBps" },
+                message: "must have required property '" + "memory_bandwidth_GBps" + "'",
+              };
+              if (vErrors === null) {
+                vErrors = [err228];
+              } else {
+                vErrors.push(err228);
+              }
+              errors++;
+            }
+            if (data71.launch_overhead_ps === undefined) {
+              const err229 = {
+                instancePath: instancePath + "/device_placements/" + key5.replace(/~/g, "~0").replace(/\//g, "~1"),
+                schemaPath: "#/properties/device_placements/additionalProperties/required",
+                keyword: "required",
+                params: { missingProperty: "launch_overhead_ps" },
+                message: "must have required property '" + "launch_overhead_ps" + "'",
+              };
+              if (vErrors === null) {
+                vErrors = [err229];
+              } else {
+                vErrors.push(err229);
+              }
+              errors++;
+            }
+            if (data71.device_memory_bytes === undefined) {
+              const err230 = {
+                instancePath: instancePath + "/device_placements/" + key5.replace(/~/g, "~0").replace(/\//g, "~1"),
+                schemaPath: "#/properties/device_placements/additionalProperties/required",
+                keyword: "required",
+                params: { missingProperty: "device_memory_bytes" },
+                message: "must have required property '" + "device_memory_bytes" + "'",
+              };
+              if (vErrors === null) {
+                vErrors = [err230];
+              } else {
+                vErrors.push(err230);
+              }
+              errors++;
+            }
+            if (data71.kv_capacity_bytes_per_rank === undefined) {
+              const err231 = {
+                instancePath: instancePath + "/device_placements/" + key5.replace(/~/g, "~0").replace(/\//g, "~1"),
+                schemaPath: "#/properties/device_placements/additionalProperties/required",
+                keyword: "required",
+                params: { missingProperty: "kv_capacity_bytes_per_rank" },
+                message: "must have required property '" + "kv_capacity_bytes_per_rank" + "'",
+              };
+              if (vErrors === null) {
+                vErrors = [err231];
+              } else {
+                vErrors.push(err231);
+              }
+              errors++;
+            }
+            for (const key6 in data71) {
+              if (!(
+                key6 === "device_profile_id" ||
+                key6 === "peak_tflops" ||
+                key6 === "memory_bandwidth_GBps" ||
+                key6 === "launch_overhead_ps" ||
+                key6 === "device_memory_bytes" ||
+                key6 === "kv_capacity_bytes_per_rank"
+              )) {
+                const err232 = {
+                  instancePath: instancePath + "/device_placements/" + key5.replace(/~/g, "~0").replace(/\//g, "~1"),
+                  schemaPath: "#/properties/device_placements/additionalProperties/additionalProperties",
+                  keyword: "additionalProperties",
+                  params: { additionalProperty: key6 },
+                  message: "must NOT have additional properties",
+                };
+                if (vErrors === null) {
+                  vErrors = [err232];
+                } else {
+                  vErrors.push(err232);
+                }
+                errors++;
+              }
+            }
+            if (data71.device_profile_id !== undefined) {
+              let data72 = data71.device_profile_id;
+              if (typeof data72 === "string") {
+                if (func2(data72) > 512) {
+                  const err233 = {
                     instancePath:
                       instancePath +
                       "/device_placements/" +
-                      key2.replace(/~/g, "~0").replace(/\//g, "~1") +
+                      key5.replace(/~/g, "~0").replace(/\//g, "~1") +
+                      "/device_profile_id",
+                    schemaPath:
+                      "#/properties/device_placements/additionalProperties/properties/device_profile_id/maxLength",
+                    keyword: "maxLength",
+                    params: { limit: 512 },
+                    message: "must NOT have more than 512 characters",
+                  };
+                  if (vErrors === null) {
+                    vErrors = [err233];
+                  } else {
+                    vErrors.push(err233);
+                  }
+                  errors++;
+                }
+                if (func2(data72) < 1) {
+                  const err234 = {
+                    instancePath:
+                      instancePath +
+                      "/device_placements/" +
+                      key5.replace(/~/g, "~0").replace(/\//g, "~1") +
+                      "/device_profile_id",
+                    schemaPath:
+                      "#/properties/device_placements/additionalProperties/properties/device_profile_id/minLength",
+                    keyword: "minLength",
+                    params: { limit: 1 },
+                    message: "must NOT have fewer than 1 characters",
+                  };
+                  if (vErrors === null) {
+                    vErrors = [err234];
+                  } else {
+                    vErrors.push(err234);
+                  }
+                  errors++;
+                }
+              } else {
+                const err235 = {
+                  instancePath:
+                    instancePath +
+                    "/device_placements/" +
+                    key5.replace(/~/g, "~0").replace(/\//g, "~1") +
+                    "/device_profile_id",
+                  schemaPath: "#/properties/device_placements/additionalProperties/properties/device_profile_id/type",
+                  keyword: "type",
+                  params: { type: "string" },
+                  message: "must be string",
+                };
+                if (vErrors === null) {
+                  vErrors = [err235];
+                } else {
+                  vErrors.push(err235);
+                }
+                errors++;
+              }
+            }
+            if (data71.peak_tflops !== undefined) {
+              let data73 = data71.peak_tflops;
+              if (typeof data73 == "number") {
+                if (data73 > 1000000 || isNaN(data73)) {
+                  const err236 = {
+                    instancePath:
+                      instancePath +
+                      "/device_placements/" +
+                      key5.replace(/~/g, "~0").replace(/\//g, "~1") +
+                      "/peak_tflops",
+                    schemaPath: "#/properties/device_placements/additionalProperties/properties/peak_tflops/maximum",
+                    keyword: "maximum",
+                    params: { comparison: "<=", limit: 1000000 },
+                    message: "must be <= 1000000",
+                  };
+                  if (vErrors === null) {
+                    vErrors = [err236];
+                  } else {
+                    vErrors.push(err236);
+                  }
+                  errors++;
+                }
+                if (data73 <= 0 || isNaN(data73)) {
+                  const err237 = {
+                    instancePath:
+                      instancePath +
+                      "/device_placements/" +
+                      key5.replace(/~/g, "~0").replace(/\//g, "~1") +
+                      "/peak_tflops",
+                    schemaPath:
+                      "#/properties/device_placements/additionalProperties/properties/peak_tflops/exclusiveMinimum",
+                    keyword: "exclusiveMinimum",
+                    params: { comparison: ">", limit: 0 },
+                    message: "must be > 0",
+                  };
+                  if (vErrors === null) {
+                    vErrors = [err237];
+                  } else {
+                    vErrors.push(err237);
+                  }
+                  errors++;
+                }
+              } else {
+                const err238 = {
+                  instancePath:
+                    instancePath +
+                    "/device_placements/" +
+                    key5.replace(/~/g, "~0").replace(/\//g, "~1") +
+                    "/peak_tflops",
+                  schemaPath: "#/properties/device_placements/additionalProperties/properties/peak_tflops/type",
+                  keyword: "type",
+                  params: { type: "number" },
+                  message: "must be number",
+                };
+                if (vErrors === null) {
+                  vErrors = [err238];
+                } else {
+                  vErrors.push(err238);
+                }
+                errors++;
+              }
+            }
+            if (data71.memory_bandwidth_GBps !== undefined) {
+              let data74 = data71.memory_bandwidth_GBps;
+              if (typeof data74 == "number") {
+                if (data74 > 10000000 || isNaN(data74)) {
+                  const err239 = {
+                    instancePath:
+                      instancePath +
+                      "/device_placements/" +
+                      key5.replace(/~/g, "~0").replace(/\//g, "~1") +
+                      "/memory_bandwidth_GBps",
+                    schemaPath:
+                      "#/properties/device_placements/additionalProperties/properties/memory_bandwidth_GBps/maximum",
+                    keyword: "maximum",
+                    params: { comparison: "<=", limit: 10000000 },
+                    message: "must be <= 10000000",
+                  };
+                  if (vErrors === null) {
+                    vErrors = [err239];
+                  } else {
+                    vErrors.push(err239);
+                  }
+                  errors++;
+                }
+                if (data74 <= 0 || isNaN(data74)) {
+                  const err240 = {
+                    instancePath:
+                      instancePath +
+                      "/device_placements/" +
+                      key5.replace(/~/g, "~0").replace(/\//g, "~1") +
+                      "/memory_bandwidth_GBps",
+                    schemaPath:
+                      "#/properties/device_placements/additionalProperties/properties/memory_bandwidth_GBps/exclusiveMinimum",
+                    keyword: "exclusiveMinimum",
+                    params: { comparison: ">", limit: 0 },
+                    message: "must be > 0",
+                  };
+                  if (vErrors === null) {
+                    vErrors = [err240];
+                  } else {
+                    vErrors.push(err240);
+                  }
+                  errors++;
+                }
+              } else {
+                const err241 = {
+                  instancePath:
+                    instancePath +
+                    "/device_placements/" +
+                    key5.replace(/~/g, "~0").replace(/\//g, "~1") +
+                    "/memory_bandwidth_GBps",
+                  schemaPath:
+                    "#/properties/device_placements/additionalProperties/properties/memory_bandwidth_GBps/type",
+                  keyword: "type",
+                  params: { type: "number" },
+                  message: "must be number",
+                };
+                if (vErrors === null) {
+                  vErrors = [err241];
+                } else {
+                  vErrors.push(err241);
+                }
+                errors++;
+              }
+            }
+            if (data71.launch_overhead_ps !== undefined) {
+              let data75 = data71.launch_overhead_ps;
+              if (!(typeof data75 == "number" && !(data75 % 1) && !isNaN(data75))) {
+                const err242 = {
+                  instancePath:
+                    instancePath +
+                    "/device_placements/" +
+                    key5.replace(/~/g, "~0").replace(/\//g, "~1") +
+                    "/launch_overhead_ps",
+                  schemaPath: "#/properties/device_placements/additionalProperties/properties/launch_overhead_ps/type",
+                  keyword: "type",
+                  params: { type: "integer" },
+                  message: "must be integer",
+                };
+                if (vErrors === null) {
+                  vErrors = [err242];
+                } else {
+                  vErrors.push(err242);
+                }
+                errors++;
+              }
+              if (typeof data75 == "number") {
+                if (data75 > 1000000000000 || isNaN(data75)) {
+                  const err243 = {
+                    instancePath:
+                      instancePath +
+                      "/device_placements/" +
+                      key5.replace(/~/g, "~0").replace(/\//g, "~1") +
+                      "/launch_overhead_ps",
+                    schemaPath:
+                      "#/properties/device_placements/additionalProperties/properties/launch_overhead_ps/maximum",
+                    keyword: "maximum",
+                    params: { comparison: "<=", limit: 1000000000000 },
+                    message: "must be <= 1000000000000",
+                  };
+                  if (vErrors === null) {
+                    vErrors = [err243];
+                  } else {
+                    vErrors.push(err243);
+                  }
+                  errors++;
+                }
+                if (data75 < 1 || isNaN(data75)) {
+                  const err244 = {
+                    instancePath:
+                      instancePath +
+                      "/device_placements/" +
+                      key5.replace(/~/g, "~0").replace(/\//g, "~1") +
                       "/launch_overhead_ps",
                     schemaPath:
                       "#/properties/device_placements/additionalProperties/properties/launch_overhead_ps/minimum",
@@ -10119,25 +12269,25 @@ function validate26(
                     message: "must be >= 1",
                   };
                   if (vErrors === null) {
-                    vErrors = [err127];
+                    vErrors = [err244];
                   } else {
-                    vErrors.push(err127);
+                    vErrors.push(err244);
                   }
                   errors++;
                 }
               }
             }
-            if (data30.device_memory_bytes !== undefined) {
-              let data35 = data30.device_memory_bytes;
-              const _errs81 = errors;
-              let valid7 = false;
-              const _errs82 = errors;
-              if (!(typeof data35 == "number" && !(data35 % 1) && !isNaN(data35))) {
-                const err128 = {
+            if (data71.device_memory_bytes !== undefined) {
+              let data76 = data71.device_memory_bytes;
+              const _errs160 = errors;
+              let valid20 = false;
+              const _errs161 = errors;
+              if (!(typeof data76 == "number" && !(data76 % 1) && !isNaN(data76))) {
+                const err245 = {
                   instancePath:
                     instancePath +
                     "/device_placements/" +
-                    key2.replace(/~/g, "~0").replace(/\//g, "~1") +
+                    key5.replace(/~/g, "~0").replace(/\//g, "~1") +
                     "/device_memory_bytes",
                   schemaPath:
                     "#/properties/device_placements/additionalProperties/properties/device_memory_bytes/anyOf/0/type",
@@ -10146,19 +12296,19 @@ function validate26(
                   message: "must be integer",
                 };
                 if (vErrors === null) {
-                  vErrors = [err128];
+                  vErrors = [err245];
                 } else {
-                  vErrors.push(err128);
+                  vErrors.push(err245);
                 }
                 errors++;
               }
-              if (typeof data35 == "number") {
-                if (data35 > 18446744073709552000 || isNaN(data35)) {
-                  const err129 = {
+              if (typeof data76 == "number") {
+                if (data76 > 18446744073709552000 || isNaN(data76)) {
+                  const err246 = {
                     instancePath:
                       instancePath +
                       "/device_placements/" +
-                      key2.replace(/~/g, "~0").replace(/\//g, "~1") +
+                      key5.replace(/~/g, "~0").replace(/\//g, "~1") +
                       "/device_memory_bytes",
                     schemaPath:
                       "#/properties/device_placements/additionalProperties/properties/device_memory_bytes/anyOf/0/maximum",
@@ -10167,18 +12317,18 @@ function validate26(
                     message: "must be <= 18446744073709552000",
                   };
                   if (vErrors === null) {
-                    vErrors = [err129];
+                    vErrors = [err246];
                   } else {
-                    vErrors.push(err129);
+                    vErrors.push(err246);
                   }
                   errors++;
                 }
-                if (data35 < 1 || isNaN(data35)) {
-                  const err130 = {
+                if (data76 < 1 || isNaN(data76)) {
+                  const err247 = {
                     instancePath:
                       instancePath +
                       "/device_placements/" +
-                      key2.replace(/~/g, "~0").replace(/\//g, "~1") +
+                      key5.replace(/~/g, "~0").replace(/\//g, "~1") +
                       "/device_memory_bytes",
                     schemaPath:
                       "#/properties/device_placements/additionalProperties/properties/device_memory_bytes/anyOf/0/minimum",
@@ -10187,23 +12337,23 @@ function validate26(
                     message: "must be >= 1",
                   };
                   if (vErrors === null) {
-                    vErrors = [err130];
+                    vErrors = [err247];
                   } else {
-                    vErrors.push(err130);
+                    vErrors.push(err247);
                   }
                   errors++;
                 }
               }
-              var _valid2 = _errs82 === errors;
-              valid7 = valid7 || _valid2;
-              const _errs84 = errors;
-              if (typeof data35 === "string") {
-                if (!pattern5.test(data35)) {
-                  const err131 = {
+              var _valid2 = _errs161 === errors;
+              valid20 = valid20 || _valid2;
+              const _errs163 = errors;
+              if (typeof data76 === "string") {
+                if (!pattern5.test(data76)) {
+                  const err248 = {
                     instancePath:
                       instancePath +
                       "/device_placements/" +
-                      key2.replace(/~/g, "~0").replace(/\//g, "~1") +
+                      key5.replace(/~/g, "~0").replace(/\//g, "~1") +
                       "/device_memory_bytes",
                     schemaPath:
                       "#/properties/device_placements/additionalProperties/properties/device_memory_bytes/anyOf/1/pattern",
@@ -10212,18 +12362,18 @@ function validate26(
                     message: 'must match pattern "' + "^(0|[1-9][0-9]{0,19})$" + '"',
                   };
                   if (vErrors === null) {
-                    vErrors = [err131];
+                    vErrors = [err248];
                   } else {
-                    vErrors.push(err131);
+                    vErrors.push(err248);
                   }
                   errors++;
                 }
               } else {
-                const err132 = {
+                const err249 = {
                   instancePath:
                     instancePath +
                     "/device_placements/" +
-                    key2.replace(/~/g, "~0").replace(/\//g, "~1") +
+                    key5.replace(/~/g, "~0").replace(/\//g, "~1") +
                     "/device_memory_bytes",
                   schemaPath:
                     "#/properties/device_placements/additionalProperties/properties/device_memory_bytes/anyOf/1/type",
@@ -10232,20 +12382,20 @@ function validate26(
                   message: "must be string",
                 };
                 if (vErrors === null) {
-                  vErrors = [err132];
+                  vErrors = [err249];
                 } else {
-                  vErrors.push(err132);
+                  vErrors.push(err249);
                 }
                 errors++;
               }
-              var _valid2 = _errs84 === errors;
-              valid7 = valid7 || _valid2;
-              if (!valid7) {
-                const err133 = {
+              var _valid2 = _errs163 === errors;
+              valid20 = valid20 || _valid2;
+              if (!valid20) {
+                const err250 = {
                   instancePath:
                     instancePath +
                     "/device_placements/" +
-                    key2.replace(/~/g, "~0").replace(/\//g, "~1") +
+                    key5.replace(/~/g, "~0").replace(/\//g, "~1") +
                     "/device_memory_bytes",
                   schemaPath:
                     "#/properties/device_placements/additionalProperties/properties/device_memory_bytes/anyOf",
@@ -10254,33 +12404,33 @@ function validate26(
                   message: "must match a schema in anyOf",
                 };
                 if (vErrors === null) {
-                  vErrors = [err133];
+                  vErrors = [err250];
                 } else {
-                  vErrors.push(err133);
+                  vErrors.push(err250);
                 }
                 errors++;
               } else {
-                errors = _errs81;
+                errors = _errs160;
                 if (vErrors !== null) {
-                  if (_errs81) {
-                    vErrors.length = _errs81;
+                  if (_errs160) {
+                    vErrors.length = _errs160;
                   } else {
                     vErrors = null;
                   }
                 }
               }
             }
-            if (data30.kv_capacity_bytes_per_rank !== undefined) {
-              let data36 = data30.kv_capacity_bytes_per_rank;
-              const _errs87 = errors;
-              let valid8 = false;
-              const _errs88 = errors;
-              if (!(typeof data36 == "number" && !(data36 % 1) && !isNaN(data36))) {
-                const err134 = {
+            if (data71.kv_capacity_bytes_per_rank !== undefined) {
+              let data77 = data71.kv_capacity_bytes_per_rank;
+              const _errs166 = errors;
+              let valid21 = false;
+              const _errs167 = errors;
+              if (!(typeof data77 == "number" && !(data77 % 1) && !isNaN(data77))) {
+                const err251 = {
                   instancePath:
                     instancePath +
                     "/device_placements/" +
-                    key2.replace(/~/g, "~0").replace(/\//g, "~1") +
+                    key5.replace(/~/g, "~0").replace(/\//g, "~1") +
                     "/kv_capacity_bytes_per_rank",
                   schemaPath:
                     "#/properties/device_placements/additionalProperties/properties/kv_capacity_bytes_per_rank/anyOf/0/type",
@@ -10289,19 +12439,19 @@ function validate26(
                   message: "must be integer",
                 };
                 if (vErrors === null) {
-                  vErrors = [err134];
+                  vErrors = [err251];
                 } else {
-                  vErrors.push(err134);
+                  vErrors.push(err251);
                 }
                 errors++;
               }
-              if (typeof data36 == "number") {
-                if (data36 > 18446744073709552000 || isNaN(data36)) {
-                  const err135 = {
+              if (typeof data77 == "number") {
+                if (data77 > 18446744073709552000 || isNaN(data77)) {
+                  const err252 = {
                     instancePath:
                       instancePath +
                       "/device_placements/" +
-                      key2.replace(/~/g, "~0").replace(/\//g, "~1") +
+                      key5.replace(/~/g, "~0").replace(/\//g, "~1") +
                       "/kv_capacity_bytes_per_rank",
                     schemaPath:
                       "#/properties/device_placements/additionalProperties/properties/kv_capacity_bytes_per_rank/anyOf/0/maximum",
@@ -10310,18 +12460,18 @@ function validate26(
                     message: "must be <= 18446744073709552000",
                   };
                   if (vErrors === null) {
-                    vErrors = [err135];
+                    vErrors = [err252];
                   } else {
-                    vErrors.push(err135);
+                    vErrors.push(err252);
                   }
                   errors++;
                 }
-                if (data36 < 1 || isNaN(data36)) {
-                  const err136 = {
+                if (data77 < 1 || isNaN(data77)) {
+                  const err253 = {
                     instancePath:
                       instancePath +
                       "/device_placements/" +
-                      key2.replace(/~/g, "~0").replace(/\//g, "~1") +
+                      key5.replace(/~/g, "~0").replace(/\//g, "~1") +
                       "/kv_capacity_bytes_per_rank",
                     schemaPath:
                       "#/properties/device_placements/additionalProperties/properties/kv_capacity_bytes_per_rank/anyOf/0/minimum",
@@ -10330,23 +12480,23 @@ function validate26(
                     message: "must be >= 1",
                   };
                   if (vErrors === null) {
-                    vErrors = [err136];
+                    vErrors = [err253];
                   } else {
-                    vErrors.push(err136);
+                    vErrors.push(err253);
                   }
                   errors++;
                 }
               }
-              var _valid3 = _errs88 === errors;
-              valid8 = valid8 || _valid3;
-              const _errs90 = errors;
-              if (typeof data36 === "string") {
-                if (!pattern5.test(data36)) {
-                  const err137 = {
+              var _valid3 = _errs167 === errors;
+              valid21 = valid21 || _valid3;
+              const _errs169 = errors;
+              if (typeof data77 === "string") {
+                if (!pattern5.test(data77)) {
+                  const err254 = {
                     instancePath:
                       instancePath +
                       "/device_placements/" +
-                      key2.replace(/~/g, "~0").replace(/\//g, "~1") +
+                      key5.replace(/~/g, "~0").replace(/\//g, "~1") +
                       "/kv_capacity_bytes_per_rank",
                     schemaPath:
                       "#/properties/device_placements/additionalProperties/properties/kv_capacity_bytes_per_rank/anyOf/1/pattern",
@@ -10355,18 +12505,18 @@ function validate26(
                     message: 'must match pattern "' + "^(0|[1-9][0-9]{0,19})$" + '"',
                   };
                   if (vErrors === null) {
-                    vErrors = [err137];
+                    vErrors = [err254];
                   } else {
-                    vErrors.push(err137);
+                    vErrors.push(err254);
                   }
                   errors++;
                 }
               } else {
-                const err138 = {
+                const err255 = {
                   instancePath:
                     instancePath +
                     "/device_placements/" +
-                    key2.replace(/~/g, "~0").replace(/\//g, "~1") +
+                    key5.replace(/~/g, "~0").replace(/\//g, "~1") +
                     "/kv_capacity_bytes_per_rank",
                   schemaPath:
                     "#/properties/device_placements/additionalProperties/properties/kv_capacity_bytes_per_rank/anyOf/1/type",
@@ -10375,20 +12525,20 @@ function validate26(
                   message: "must be string",
                 };
                 if (vErrors === null) {
-                  vErrors = [err138];
+                  vErrors = [err255];
                 } else {
-                  vErrors.push(err138);
+                  vErrors.push(err255);
                 }
                 errors++;
               }
-              var _valid3 = _errs90 === errors;
-              valid8 = valid8 || _valid3;
-              if (!valid8) {
-                const err139 = {
+              var _valid3 = _errs169 === errors;
+              valid21 = valid21 || _valid3;
+              if (!valid21) {
+                const err256 = {
                   instancePath:
                     instancePath +
                     "/device_placements/" +
-                    key2.replace(/~/g, "~0").replace(/\//g, "~1") +
+                    key5.replace(/~/g, "~0").replace(/\//g, "~1") +
                     "/kv_capacity_bytes_per_rank",
                   schemaPath:
                     "#/properties/device_placements/additionalProperties/properties/kv_capacity_bytes_per_rank/anyOf",
@@ -10397,16 +12547,16 @@ function validate26(
                   message: "must match a schema in anyOf",
                 };
                 if (vErrors === null) {
-                  vErrors = [err139];
+                  vErrors = [err256];
                 } else {
-                  vErrors.push(err139);
+                  vErrors.push(err256);
                 }
                 errors++;
               } else {
-                errors = _errs87;
+                errors = _errs166;
                 if (vErrors !== null) {
-                  if (_errs87) {
-                    vErrors.length = _errs87;
+                  if (_errs166) {
+                    vErrors.length = _errs166;
                   } else {
                     vErrors = null;
                   }
@@ -10414,23 +12564,23 @@ function validate26(
               }
             }
           } else {
-            const err140 = {
-              instancePath: instancePath + "/device_placements/" + key2.replace(/~/g, "~0").replace(/\//g, "~1"),
+            const err257 = {
+              instancePath: instancePath + "/device_placements/" + key5.replace(/~/g, "~0").replace(/\//g, "~1"),
               schemaPath: "#/properties/device_placements/additionalProperties/type",
               keyword: "type",
               params: { type: "object" },
               message: "must be object",
             };
             if (vErrors === null) {
-              vErrors = [err140];
+              vErrors = [err257];
             } else {
-              vErrors.push(err140);
+              vErrors.push(err257);
             }
             errors++;
           }
         }
       } else {
-        const err141 = {
+        const err258 = {
           instancePath: instancePath + "/device_placements",
           schemaPath: "#/properties/device_placements/type",
           keyword: "type",
@@ -10438,15 +12588,15 @@ function validate26(
           message: "must be object",
         };
         if (vErrors === null) {
-          vErrors = [err141];
+          vErrors = [err258];
         } else {
-          vErrors.push(err141);
+          vErrors.push(err258);
         }
         errors++;
       }
     }
   } else {
-    const err142 = {
+    const err259 = {
       instancePath,
       schemaPath: "#/type",
       keyword: "type",
@@ -10454,9 +12604,9 @@ function validate26(
       message: "must be object",
     };
     if (vErrors === null) {
-      vErrors = [err142];
+      vErrors = [err259];
     } else {
-      vErrors.push(err142);
+      vErrors.push(err259);
     }
     errors++;
   }
@@ -23833,13 +25983,19 @@ function validate20(
         errors++;
       }
       if (data.scenario_id !== undefined) {
-        if ("s1_des_example" !== data.scenario_id) {
+        let data4 = data.scenario_id;
+        if (!(
+          data4 === "s1_des_example" ||
+          data4 === "kernel_strategy_example" ||
+          data4 === "tilelang_source_example" ||
+          data4 === "execution_partition_example"
+        )) {
           const err21 = {
             instancePath: instancePath + "/scenario_id",
-            schemaPath: "#/allOf/6/then/properties/scenario_id/const",
-            keyword: "const",
-            params: { allowedValue: "s1_des_example" },
-            message: "must be equal to constant",
+            schemaPath: "#/allOf/6/then/properties/scenario_id/enum",
+            keyword: "enum",
+            params: { allowedValues: schema31.allOf[6].then.properties.scenario_id.enum },
+            message: "must be equal to one of the allowed values",
           };
           if (vErrors === null) {
             vErrors = [err21];
@@ -23933,7 +26089,14 @@ function validate20(
     }
     if (data.scenario_id !== undefined) {
       let data6 = data.scenario_id;
-      if (!(data6 === "s1_des_example" || data6 === "dense_des_package" || data6 === "pd_disaggregation_example")) {
+      if (!(
+        data6 === "s1_des_example" ||
+        data6 === "dense_des_package" ||
+        data6 === "pd_disaggregation_example" ||
+        data6 === "kernel_strategy_example" ||
+        data6 === "tilelang_source_example" ||
+        data6 === "execution_partition_example"
+      )) {
         const err26 = {
           instancePath: instancePath + "/scenario_id",
           schemaPath: "#/properties/scenario_id/enum",

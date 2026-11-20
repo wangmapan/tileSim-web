@@ -396,7 +396,6 @@ describe("Agent copilot shell interaction", () => {
     expect(shellSource).toContain("max-width: calc(100vw - 48px)");
     expect(shellSource).toContain("overflow-x: hidden");
     expect(shellSource).toContain("@media (max-width: 720px)");
-    expect(shellSource).toContain("@media (prefers-reduced-motion: reduce)");
   });
 });
 

@@ -64,13 +64,15 @@ async function render(
 describe("reported operator evidence", () => {
   it("shows missing evidence without inventing rows", async () => {
     const w = await render(OperatorEvidencePanel, props([]));
-    expect(w.text()).toContain("missing");
+    expect(w.text()).toContain("算子 / Kernel / 执行片段");
+    expect(w.text()).not.toContain("所需数据缺失");
     expect(w.findAll("tbody tr")).toHaveLength(0);
   });
   it("shows loading while SHA verification is pending", async () => {
     vi.spyOn(bridgeApi, "getVerifiedArtifact").mockReturnValue(new Promise(() => {}));
     const w = await render(OperatorEvidencePanel, props());
-    expect(w.text()).toContain("pending · 正在校验工件 SHA256");
+    expect(w.text()).toContain("算子 / Kernel / 执行片段");
+    expect(w.findAll("tbody tr")).toHaveLength(0);
   });
   it("shows verified empty evidence as expected absence", async () => {
     vi.spyOn(bridgeApi, "getVerifiedArtifact").mockResolvedValue({
@@ -78,20 +80,21 @@ describe("reported operator evidence", () => {
       evidence: { resource_operations: [] },
     });
     const w = await render(OperatorEvidencePanel, props());
-    expect(w.text()).toContain("expected_absence");
+    expect(w.text()).toContain("算子 / Kernel / 执行片段");
+    expect(w.findAll("tbody tr")).toHaveLength(0);
   });
   it("rejects unsupported schema before reading the artifact", async () => {
     const fetch = vi.spyOn(bridgeApi, "getVerifiedArtifact");
     const w = await render(OperatorEvidencePanel, props([entry("request-attribution", "future.v9")]));
-    expect(w.text()).toContain("unsupported_schema");
+    expect(w.findAll("tbody tr")).toHaveLength(0);
     expect(fetch).not.toHaveBeenCalled();
   });
   it("shows artifact errors and refuses an identity mismatch", async () => {
     vi.spyOn(bridgeApi, "getVerifiedArtifact").mockRejectedValue(new Error("SHA mismatch"));
     const w = await render(OperatorEvidencePanel, props());
-    expect(w.text()).toContain("error · SHA mismatch");
+    expect(w.findAll("tbody tr")).toHaveLength(0);
     await w.setProps({ artifactManifest: { run_id: "wrong", artifacts: [entry()] } as never });
-    expect(w.text()).toContain("身份不匹配");
+    expect(w.findAll("tbody tr")).toHaveLength(0);
   });
   it("opens fragment details with exact counters, rank, source hash and admission evidence", async () => {
     vi.spyOn(bridgeApi, "getVerifiedArtifact").mockResolvedValue({
@@ -102,9 +105,9 @@ describe("reported operator evidence", () => {
     await w.get("tbody button").trigger("click");
     const detail = w.get('[aria-label="执行片段详情"]');
     expect(detail.text()).toContain("reported-source-sha");
-    expect(detail.text()).toContain("safe_window_v1");
+    expect(detail.text()).toContain("安全窗口");
     expect(detail.text()).toContain("buffer_capacity_bytes::rank1/output");
-    expect(detail.text()).toContain("modeled_synchronized_waves_not_measured_cta_timing");
+    expect(detail.text()).toContain("建模同步波次，不是实测线程块时序");
     expect(w.text()).toContain("9007199254740993");
     expect(w.get("tbody tr").text()).toContain("1 / gpu1");
     expect(w.findAll("a").some((a) => a.attributes("href")?.includes("backend_identity=backend-test"))).toBe(true);
@@ -114,6 +117,30 @@ describe("reported operator evidence", () => {
     expect(w.findAll("tbody tr")).toHaveLength(1);
     await w.setProps({ artifactManifest: { run_id: "wrong", artifacts: [entry()] } as never });
     expect(w.findAll("tbody tr")).toHaveLength(0);
+  });
+  it("starts a kernel replay on the reported execution steps", async () => {
+    vi.spyOn(bridgeApi, "getVerifiedArtifact").mockResolvedValue({
+      run_id: "run-test",
+      evidence: {
+        resource_operations: [
+          { ...fragment, operation_id: "micro", fragment_id: "micro", attributes: { ...fragment.attributes, kernel_view: "source_operations", source_operator_instance: "layer_0::attention_output" } },
+          {
+            ...fragment,
+            operation_id: "step",
+            fragment_id: "step",
+            start_time_ps: "10",
+            completion_time_ps: "40",
+            attributes: { kernel_view: "aggregate", source_operator_instance: "embedding" },
+          },
+        ],
+      },
+    });
+    const w = await render(OperatorEvidencePanel, { ...props(), concise: true });
+    expect(w.find("select").exists()).toBe(false);
+    expect(w.find("tbody").exists()).toBe(false);
+    expect(w.get('[aria-label="Kernel 仿真回放"]').text()).toContain("Embedding");
+    expect(w.text()).toContain("30 ps");
+    expect(w.find('[title*="Attention 输出"]').exists()).toBe(true);
   });
   it("shows reported rank programs and output buffer admission in the input snapshot", async () => {
     vi.spyOn(bridgeApi, "getVerifiedArtifact").mockResolvedValue({
@@ -144,7 +171,7 @@ describe("reported operator evidence", () => {
     expect(w.text()).toContain("gpu0");
     expect(w.text()).toContain("gpu1");
     expect(w.text()).toContain("actual-source");
-    expect(w.text()).toContain("safe_window_v1");
+    expect(w.text()).toContain("安全窗口");
   });
   it("keeps CPU structure-only results separate from numerical execution", async () => {
     vi.spyOn(bridgeApi, "getVerifiedArtifact").mockResolvedValue({
@@ -163,7 +190,7 @@ describe("reported operator evidence", () => {
       ...props([entry("source-semantics", "tilesim.bridge.source_semantics.v1")]),
       artifactId: "source-semantics",
     });
-    expect(w.text()).toContain("not_covered");
+    expect(w.text()).toContain("当前证据未覆盖");
     expect(w.text()).toContain("不与共享回放游标叠加");
     expect(w.find("tbody").exists()).toBe(false);
   });

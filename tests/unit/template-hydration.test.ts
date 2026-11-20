@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { templateHydrationRequestIsCurrent } from "../../src/features/run-experiment/template-hydration";
+import { shouldLoadDefaultTemplate, templateHydrationRequestIsCurrent } from "../../src/features/run-experiment/template-hydration";
 
 function fixture() {
   const controller = { signal: { aborted: false } };
@@ -51,5 +51,42 @@ describe("template hydration fencing", () => {
     expect(templateHydrationRequestIsCurrent(request, { ...current, controller: { signal: { aborted: false } } })).toBe(
       false,
     );
+  });
+});
+
+const openGate = {
+  draftRestored: true,
+  connected: true,
+  available: true,
+  checking: false,
+  hasManifest: true,
+  contractError: false,
+  jsonModeAvailable: true,
+  mode: "controls",
+  runtimeJson: "",
+  topologyJson: "  ",
+};
+
+describe("default template gate", () => {
+  it("loads when a new experiment has no runtime or topology document", () => {
+    expect(shouldLoadDefaultTemplate(openGate)).toBe(true);
+  });
+
+  it("loads an empty JSON document even when scalar controls are no longer at their defaults", () => {
+    expect(shouldLoadDefaultTemplate({ ...openGate, mode: "json" })).toBe(true);
+  });
+
+  it("keeps a restored or typed document", () => {
+    expect(shouldLoadDefaultTemplate({ ...openGate, runtimeJson: "{}" })).toBe(false);
+    expect(shouldLoadDefaultTemplate({ ...openGate, topologyJson: "{}" })).toBe(false);
+    expect(shouldLoadDefaultTemplate({ ...openGate, draftRestored: false })).toBe(false);
+  });
+
+  it("waits until the descriptor can supply a template", () => {
+    expect(shouldLoadDefaultTemplate({ ...openGate, available: false })).toBe(false);
+    expect(shouldLoadDefaultTemplate({ ...openGate, checking: true })).toBe(false);
+    expect(shouldLoadDefaultTemplate({ ...openGate, hasManifest: false })).toBe(false);
+    expect(shouldLoadDefaultTemplate({ ...openGate, jsonModeAvailable: false })).toBe(false);
+    expect(shouldLoadDefaultTemplate({ ...openGate, mode: "trace_package" })).toBe(false);
   });
 });

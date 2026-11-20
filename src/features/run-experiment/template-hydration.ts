@@ -37,3 +37,32 @@ export function templateHydrationRequestIsCurrent(
     current.inputToken === request.inputToken
   );
 }
+
+export type DefaultTemplateGate = {
+  draftRestored: boolean;
+  connected: boolean;
+  available: boolean;
+  checking: boolean;
+  hasManifest: boolean;
+  contractError: boolean;
+  jsonModeAvailable: boolean;
+  mode: string;
+  runtimeJson: string;
+  topologyJson: string;
+};
+
+/** A new experiment loads the scenario template only while both documents are empty. */
+export function shouldLoadDefaultTemplate(gate: DefaultTemplateGate): boolean {
+  return (
+    gate.draftRestored &&
+    gate.connected &&
+    gate.available &&
+    !gate.checking &&
+    gate.hasManifest &&
+    !gate.contractError &&
+    gate.jsonModeAvailable &&
+    (gate.mode === "controls" || gate.mode === "json") &&
+    !gate.runtimeJson.trim() &&
+    !gate.topologyJson.trim()
+  );
+}

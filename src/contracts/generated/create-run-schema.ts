@@ -10,7 +10,14 @@ export const createRunRequestSchema = {
   required: ["scenario_id"],
   properties: {
     scenario_id: {
-      enum: ["s1_des_example", "dense_des_package", "pd_disaggregation_example"],
+      enum: [
+        "s1_des_example",
+        "dense_des_package",
+        "pd_disaggregation_example",
+        "kernel_strategy_example",
+        "tilelang_source_example",
+        "execution_partition_example",
+      ],
     },
     fidelity_policy: {
       enum: ["default", "des"],
@@ -128,7 +135,12 @@ export const createRunRequestSchema = {
         required: ["custom_inputs"],
         properties: {
           scenario_id: {
-            const: "s1_des_example",
+            enum: [
+              "s1_des_example",
+              "kernel_strategy_example",
+              "tilelang_source_example",
+              "execution_partition_example",
+            ],
           },
           fidelity_policy: {
             const: "des",

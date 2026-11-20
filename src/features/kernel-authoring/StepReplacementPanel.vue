@@ -1,0 +1,421 @@
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
+import { useQuery } from "@tanstack/vue-query";
+import { bridgeApi } from "../../lib/api";
+import { queryClient } from "../../lib/query-client";
+import type { CreateRunRequest } from "../../contracts/bridge-api";
+import { optionLabel } from "../../components/execution-field-labels";
+import OperatorAuthoringPanel from "./OperatorAuthoringPanel.vue";
+import {
+  denseStructureSummary,
+  exampleStepId,
+  inferenceSteps,
+  readDenseExecution,
+  replacementIssues,
+  semanticTracks,
+  type AuthoringCatalog,
+  type FlowNode,
+  type InferenceStep,
+  type ReplacementMode,
+} from "./steps";
+
+const props = defineProps<{
+  backendIdentity: string;
+  revision: string;
+  request: CreateRunRequest | null;
+  runtimeJson: string;
+  topologyJson: string;
+  scenarioId: string;
+  fidelity: string;
+}>();
+const emit = defineEmits<{
+  change: [input: CreateRunRequest["execution_input"] | null, ready: boolean];
+  applyExample: [custom: { runtime_trace: unknown; topology: unknown }];
+}>();
+
+const labels: Record<ReplacementMode, string> = {
+  kernel_strategy: "Kernel 策略",
+  tilelang_source: "TileLang 源码",
+  execution_partition: "执行划分",
+};
+const mode = ref<ReplacementMode | "">("");
+const open = ref(false);
+const selectedIds = ref<string[]>([]);
+const activeId = ref("");
+const exampleIssues = ref<string[]>([]);
+const armedStepId = ref("");
+const execution = ref<CreateRunRequest["execution_input"] | null>(null);
+const childReady = ref(true);
+
+const query = useQuery(
+  {
+    queryKey: computed(() => ["operator-execution", props.backendIdentity, props.revision]),
+    queryFn: async () => {
+      const value = await bridgeApi.operatorExecution();
+      if (
+        value.schema_version !== "tilesim.bridge.operator_execution.v1" ||
+        value.schema_set_revision !== props.revision
+      )
+        throw new Error("unsupported_schema · 描述身份或修订不匹配");
+      const identity = [
+        "source_revision",
+        "build_revision",
+        "source_state_digest",
+        "build_state_digest",
+        "deployment_ref",
+      ]
+        .map((key) => value.backend_identity[key])
+        .filter((item) => typeof item === "string" && item.length)
+        .join("|");
+      if (identity !== props.backendIdentity) throw new Error("unavailable · 后端身份已变化，请刷新 Bridge 身份");
+      return value;
+    },
+    enabled: computed(() => open.value && Boolean(props.revision)),
+    retry: false,
+    refetchInterval: (query) => {
+      const modes = query.state.data?.modes;
+      return modes && Object.values(modes).some((item) => item?.reason === "admission_pending") ? 2000 : false;
+    },
+  },
+  queryClient,
+);
+
+const declaredDense = computed(() => {
+  const fromExecution = readDenseExecution(execution.value);
+  if (fromExecution) return fromExecution;
+  if (mode.value) {
+    const example = query.data.value?.examples?.[mode.value];
+    const fromExample = readDenseExecution(example);
+    if (fromExample) return fromExample;
+  }
+  try {
+    return readDenseExecution(JSON.parse(props.runtimeJson));
+  } catch {
+    return null;
+  }
+});
+const authoring = computed<AuthoringCatalog | null>(() => {
+  const value = query.data.value?.authoring;
+  return value && value.status === "available" ? value : null;
+});
+const scenarioQualified = computed(() => {
+  if (!authoring.value || !props.scenarioId) return false;
+  return Object.values(authoring.value.scenario_qualification).some(
+    (qualification) =>
+      qualification.status === "available" &&
+      qualification.scenarios.includes(props.scenarioId) &&
+      qualification.fidelity_policies.includes(props.fidelity),
+  );
+});
+const steps = computed(() =>
+  mode.value
+    ? inferenceSteps(
+        props.runtimeJson,
+        mode.value === "execution_partition" ? "window" : "operation",
+        authoring.value,
+      )
+    : [],
+);
+const tracks = computed(() => semanticTracks(props.runtimeJson, authoring.value));
+const replaceableSteps = computed(() =>
+  tracks.value.flatMap((track) =>
+    track.segments.flatMap((segment) => segment.nodes.filter((node) => node.role === "replaceable")),
+  ),
+);
+const activeStep = computed(() => replaceableSteps.value.find((step) => step.id === activeId.value) || null);
+const availableModes = computed<ReplacementMode[]>(() => {
+  const operation = activeStep.value?.operation;
+  const declared = authoring.value?.replaceable_operations.find((item) => item.operation === operation)?.modes;
+  return (declared?.length ? declared : Object.keys(labels)) as ReplacementMode[];
+});
+const availableModeLabels = computed<[ReplacementMode, string][]>(() =>
+  Object.entries(labels).filter(([name]) => availableModes.value.includes(name as ReplacementMode)) as [
+    ReplacementMode,
+    string,
+  ][],
+);
+const fixedNote = ref("");
+const structureText = computed(() => denseStructureSummary(declaredDense.value));
+function filledTilelangIds(): string[] {
+  const kernels = (
+    execution.value as
+      | { tilelang_kernels?: Array<{ phase?: string; operation?: string; source?: { source_text?: string } }> }
+      | null
+      | undefined
+  )?.tilelang_kernels;
+  if (!Array.isArray(kernels) || !kernels.length) return [];
+  const filled = new Set(
+    kernels
+      .filter((kernel) => typeof kernel.source?.source_text === "string" && kernel.source.source_text.trim())
+      .map((kernel) => `${kernel.phase}/${kernel.operation}`),
+  );
+  return steps.value
+    .filter((step) => filled.has(`${step.phase}/${step.operation}`))
+    .map((step) => step.id);
+}
+const selectedSteps = computed(() => {
+  const selected = steps.value.filter((step) => selectedIds.value.includes(step.id));
+  if (mode.value !== "tilelang_source") return selected;
+  const keep = new Set([...filledTilelangIds(), activeId.value]);
+  return selected.filter((step) => keep.has(step.id));
+});
+const currentStatus = computed(() => (mode.value ? query.data.value?.modes?.[mode.value] : undefined));
+const capabilityBlocked = computed(
+  () =>
+    Boolean(mode.value) &&
+    ((!scenarioQualified.value && Boolean(authoring.value)) ||
+      (Boolean(currentStatus.value) &&
+        currentStatus.value?.status !== "available" &&
+        currentStatus.value?.reason !== "admission_pending")),
+);
+const hostIssues = computed(() =>
+  replacementIssues({
+    scenarioId: props.scenarioId,
+    fidelity: props.fidelity,
+    runtimeText: props.runtimeJson,
+    execution: execution.value as never,
+  }),
+);
+
+function stepText(step: InferenceStep) {
+  return `${optionLabel(step.phase)} · ${nodeText(step.operation)}`;
+}
+function nodeText(operation: string) {
+  return optionLabel(operation);
+}
+function focusNode(node: FlowNode) {
+  activeId.value = node.id;
+  if (node.role === "fixed") {
+    fixedNote.value = "这一步由模型执行，当前不能替换。";
+    return;
+  }
+  fixedNote.value = "";
+  focusStep(node);
+}
+function publishIdle() {
+  execution.value = null;
+  const ready = !mode.value || !capabilityBlocked.value;
+  childReady.value = ready;
+  emit("change", null, ready);
+}
+function covers(step: InferenceStep) {
+  const id = mode.value === "execution_partition" ? `${step.requestId}/${step.phase}` : step.id;
+  return selectedIds.value.includes(id);
+}
+function selectMode(next: ReplacementMode) {
+  if (mode.value === next) return;
+  const previous = steps.value.filter((step) => selectedIds.value.includes(step.id));
+  const current = activeId.value;
+  mode.value = next;
+  exampleIssues.value = [];
+  const nextSteps = inferenceSteps(
+    props.runtimeJson,
+    next === "execution_partition" ? "window" : "operation",
+    authoring.value,
+  );
+  const mapped = previous.flatMap((step) => {
+    const match = nextSteps.find((item) => {
+      if (item.requestId !== step.requestId || item.phase !== step.phase) return false;
+      if (next === "execution_partition" || !step.operation) return true;
+      return item.operation === step.operation;
+    });
+    return match ? [match] : [];
+  });
+  const preferred = nextSteps.find((item) =>
+    next === "execution_partition"
+      ? current === item.id || current.startsWith(`${item.id}/`)
+      : item.id === current,
+  );
+  const unique = [...new Map([...(preferred ? [preferred] : []), ...mapped].map((step) => [step.id, step])).values()];
+  selectedIds.value = unique.map((step) => step.id);
+}
+function focusStep(step: InferenceStep) {
+  activeId.value = step.id;
+  if (!mode.value) return;
+  const id = mode.value === "execution_partition" ? `${step.requestId}/${step.phase}` : step.id;
+  if (mode.value === "tilelang_source") {
+    selectedIds.value = [...new Set([...filledTilelangIds(), id])];
+    return;
+  }
+  if (!selectedIds.value.includes(id)) selectedIds.value = [...selectedIds.value, id];
+}
+function applyMode(next: ReplacementMode) {
+  const step = activeStep.value;
+  fixedNote.value = "";
+  if (mode.value !== next) selectMode(next);
+  if (!step) return;
+  activeId.value = step.id;
+  const id = next === "execution_partition" ? `${step.requestId}/${step.phase}` : step.id;
+  if (next === "tilelang_source") {
+    selectedIds.value = [...new Set([...filledTilelangIds(), id])];
+    return;
+  }
+  if (!selectedIds.value.includes(id)) selectedIds.value = [...selectedIds.value, id];
+}
+function restoreStep() {
+  if (!activeStep.value) return;
+  const step = activeStep.value;
+  const drop = new Set([step.id, `${step.requestId}/${step.phase}`]);
+  selectedIds.value = selectedIds.value.filter((id) => !drop.has(id));
+  if (!selectedIds.value.length) {
+    mode.value = "";
+    publishIdle();
+  }
+}
+function arm(stepId: string) {
+  const step = steps.value.find((item) => item.id === stepId);
+  if (!step) {
+    armedStepId.value = stepId;
+    return;
+  }
+  selectedIds.value = [step.id];
+  activeId.value = step.id;
+  armedStepId.value = "";
+}
+function previewExample() {
+  if (!mode.value) return;
+  const data = query.data.value;
+  const example = data?.examples?.[mode.value];
+  const issues = replacementIssues({
+    scenarioId: props.scenarioId,
+    fidelity: props.fidelity,
+    runtimeText: props.runtimeJson,
+    execution: example as never,
+  });
+  exampleIssues.value = issues;
+  if (issues.length || !example) return;
+  try {
+    arm(exampleStepId(mode.value, example as never, JSON.parse(props.runtimeJson)));
+  } catch {
+    exampleIssues.value = ["请求表还不能读取。"];
+  }
+}
+function confirmExample() {
+  const custom = query.data.value?.custom_inputs;
+  const example = mode.value ? query.data.value?.examples?.[mode.value] : null;
+  if (!custom || !mode.value || !example) return;
+  emit("applyExample", custom);
+  exampleIssues.value = [];
+  armedStepId.value = exampleStepId(mode.value, example as never, custom.runtime_trace);
+}
+function onChildChange(input: CreateRunRequest["execution_input"] | null, ready: boolean) {
+  execution.value = input;
+  childReady.value = ready;
+  const issues = replacementIssues({
+    scenarioId: props.scenarioId,
+    fidelity: props.fidelity,
+    runtimeText: props.runtimeJson,
+    execution: input as never,
+  });
+  emit("change", input, ready && issues.length === 0 && !capabilityBlocked.value);
+}
+
+watch(steps, (next) => {
+  if (!armedStepId.value) return;
+  if (next.some((step) => step.id === armedStepId.value)) arm(armedStepId.value);
+});
+watch([selectedIds, mode, () => query.data.value], () => {
+  if (selectedIds.value.length && mode.value) return;
+  publishIdle();
+});
+watch([() => props.runtimeJson, () => props.fidelity, () => props.scenarioId], () => {
+  if (!execution.value || !selectedIds.value.length) return;
+  onChildChange(execution.value, childReady.value);
+});
+</script>
+<template>
+  <details class="step-replacement" @toggle="open = ($event.target as HTMLDetailsElement).open">
+    <summary>替换执行步骤</summary>
+    <div v-if="open">
+    <p v-if="query.data.value?.authoring && !scenarioQualified" class="operator-warning" role="alert">
+      当前场景与精度不在 Bridge 声明的执行替换资格内。
+    </p>
+    <div v-if="tracks.length" class="step-flow">
+      <div class="step-flow__graph" role="group" aria-label="推理执行流程">
+        <p class="step-flow__structure" title="结构来自 dense_execution 声明，不按模型名推断">{{ structureText }}</p>
+        <div class="step-flow__tracks">
+          <section v-for="track in tracks" :key="track.phase" class="step-flow__track">
+            <h3>{{ optionLabel(track.phase) }}</h3>
+            <template v-for="(segment, segmentIndex) in track.segments" :key="`${track.phase}-${segment.kind}-${segmentIndex}`">
+              <span v-if="segmentIndex > 0" class="step-flow__arrow" aria-hidden="true"></span>
+              <div :class="segment.kind === 'layer' ? 'step-flow__loop' : 'step-flow__stack'">
+                <span v-if="segment.kind === 'layer'">
+                  {{
+                    segment.layerCount && segment.layerCount > 0
+                      ? `每一层 · 共 ${segment.layerCount} 层 · ${segment.nodes.length} 个算子`
+                      : `每一层 · ${segment.nodes.length} 个算子`
+                  }}
+                </span>
+                <template v-for="(node, nodeIndex) in segment.nodes" :key="node.id">
+                  <span v-if="nodeIndex > 0" class="step-flow__arrow" aria-hidden="true"></span>
+                  <button
+                    type="button"
+                    class="step-flow__node"
+                    :data-role="node.role"
+                    :aria-current="activeId === node.id ? 'step' : undefined"
+                    :data-replaced="node.role === 'replaceable' && selectedIds.includes(node.id) ? 'true' : undefined"
+                    @click="focusNode(node)"
+                  >
+                    {{ nodeText(node.operation) }}
+                  </button>
+                </template>
+              </div>
+            </template>
+          </section>
+        </div>
+        <p v-if="query.isPending.value" role="status">等待中 · 正在读取并探测后端能力</p>
+        <p v-else-if="query.error.value" class="operator-warning" role="alert">无法连接本地执行服务，暂时不能读取替换能力。</p>
+      </div>
+      <aside class="step-flow__editor" :aria-label="activeStep ? stepText(activeStep) : '替换'">
+        <p v-if="fixedNote && !activeStep">{{ fixedNote }}</p>
+        <template v-else-if="activeStep">
+          <header>
+            <strong>{{ optionLabel(activeStep.phase) }} · {{ optionLabel(activeStep.operation) }}</strong>
+            <button v-if="covers(activeStep)" type="button" @click="restoreStep">恢复</button>
+          </header>
+          <fieldset class="step-replacement__modes">
+            <legend class="visually-hidden">替换方式</legend>
+            <label v-for="([key, label]) in availableModeLabels" :key="key">
+              <input
+                type="radio"
+                name="replacement-mode"
+                :value="key"
+                :checked="mode === key && covers(activeStep)"
+                @change="applyMode(key)"
+              />{{ label }}
+            </label>
+          </fieldset>
+          <p v-if="capabilityBlocked" class="operator-warning" role="alert">{{ currentStatus?.reason || "当前 Bridge 未声明此能力" }}</p>
+          <p v-for="issue in hostIssues" :key="issue" class="operator-warning" role="alert">{{ issue }}</p>
+          <OperatorAuthoringPanel
+            v-if="mode && covers(activeStep)"
+            embedded
+            concise
+            :forced-mode="mode"
+            :bound-steps="selectedSteps"
+            :active-step-id="activeId"
+            :backend-identity="backendIdentity"
+            :revision="revision"
+            :request="request"
+            :runtime-json="runtimeJson"
+            :topology-json="topologyJson"
+            @change="onChildChange"
+          />
+        </template>
+        <p v-else>点选流程中的一步。</p>
+        <div class="step-replacement__example">
+          <button type="button" :disabled="!mode || query.isPending.value || !query.data.value?.examples" @click="previewExample">
+            插入已验证示例
+          </button>
+          <p v-for="issue in exampleIssues.filter((item) => !hostIssues.includes(item))" :key="issue" class="operator-warning" role="alert">
+            {{ issue }}
+          </p>
+          <button v-if="exampleIssues.length" type="button" @click="confirmExample">改用这份可运行请求</button>
+        </div>
+      </aside>
+    </div>
+    <p v-else role="status">请求表里还没有可替换的步骤。</p>
+    </div>
+  </details>
+</template>
+<style src="./operator-authoring.css"></style>

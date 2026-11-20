@@ -4,7 +4,6 @@ import { executionInput } from "../../contracts/generated/experiment-validators.
 import type { ExecutionDocument } from "../../contracts/execution-authoring";
 export type Document = ExecutionDocument;
 export type SourceMode = "default" | "kernel_strategy" | "tilelang_source" | "execution_partition";
-export const operations = ["norm_qkv", "attention_output", "norm_gate_up", "activation_down", "final_norm_lm_head"];
 export interface Issue {
   path: string;
   message: string;
@@ -61,70 +60,6 @@ export function validateExecution(document: Document): Issue[] {
         message: e.message || "结构不合法",
       });
     return issues.slice(0, 30);
-  }
-  const add = (path: string, message: string) => issues.push({ path: `/execution_input${path}`, message });
-  if (document.mode === "kernel_strategy") {
-    const hw = document.kernel_execution.hardware;
-    for (const [selector, selection] of Object.entries(document.kernel_execution.operations) as [string, Document][]) {
-      const s = selection.strategy,
-        p = `/kernel_execution/operations/${escapePointer(selector)}/strategy`;
-      if (s.dtype !== hw.matrix_dtype) add(p + "/dtype", "dtype 与 hardware.matrix_dtype 不一致");
-      if (s.threads % 32 || s.threads > Math.min(hw.threads_per_block, hw.threads_per_unit))
-        add(p + "/threads", "线程数必须为 32 的倍数且不能超限");
-      if (s.shared_bytes > hw.shared_bytes_per_unit) add(p + "/shared_bytes", "共享内存超限");
-      if (s.threads * s.registers_per_thread > hw.registers_per_unit)
-        add(p + "/registers_per_thread", "寄存器资源超限");
-      if (s.source !== "declared" && !s.source_reference) add(p + "/source_reference", "证据来源引用必填");
-      if (s.source === "launch_observation" && !s.launch_grid) add(p + "/launch_grid", "launch_grid 必填");
-    }
-  }
-  if (document.mode === "tilelang_source") {
-    const ids = new Set<string>(),
-      bindings: { phase: string; op: string; instances: string[]; shape: string }[] = [];
-    document.tilelang_kernels.forEach((s: Document, i: number) => {
-      const p = `/tilelang_kernels/${i}`,
-        a = s.source.arguments;
-      if (ids.has(s.selection_id)) add(p + "/selection_id", "重复 selection_id");
-      ids.add(s.selection_id);
-      if (a.dtype !== document.tilelang_model_dtype) add(p + "/source/arguments/dtype", "源码 dtype 与模型不一致");
-      if (![128, 256].includes(a.threads) || a.num_stages < 2 || a.num_stages > 4)
-        add(p + "/source/arguments", "严格源码子集仅支持 threads=128/256、stages=2–4");
-      if (s.source.payload_mode === "materialized" && (a.K > 128 || a.M * a.N > 4096 || a.M * a.N * a.K > 1048576))
-        add(p + "/source/payload_mode", "数值 payload 超出物化预算；可显式选择 structure_only，结构模式独立准入");
-      if (
-        [
-          ["M", "block_M"],
-          ["N", "block_N"],
-          ["K", "block_K"],
-        ].some(([d, b]) => a[d] % a[b])
-      )
-        add(p + "/source/arguments", "形状不能完整覆盖分块");
-      const shape = [a.M, a.N, a.K, a.dtype].join("/");
-      if (
-        bindings.some(
-          (b) =>
-            b.phase === s.phase &&
-            b.op === s.operation &&
-            b.shape === shape &&
-            (!b.instances.length || !s.instances.length || b.instances.some((x) => s.instances.includes(x))),
-        )
-      )
-        add(p + "/instances", "相同 phase/operator/shape 的实例覆盖重叠");
-      bindings.push({ phase: s.phase, op: s.operation, instances: s.instances, shape });
-      if (
-        s.output_buffer_slots > 0 &&
-        (!document.dense_execution.explicit_rank_execution ||
-          !s.rank_programs ||
-          s.output_policy !== "tile_ready_allreduce")
-      )
-        add(p + "/output_buffer_slots", "有限槽位要求显式 TP2、完整 rank_programs 和 tile_ready_allreduce");
-      if (s.output_policy === "tile_ready_allreduce" && !["attention_output", "activation_down"].includes(s.operation))
-        add(p + "/output_policy", "此算子没有受支持的同形 AllReduce 消费者");
-      if (s.output_admission_policy === "safe_window_v1" && s.output_buffer_slots <= 0)
-        add(p + "/output_admission_policy", "safe_window_v1 要求正数 output_buffer_slots");
-      if (s.rank_programs && !document.dense_execution.explicit_rank_execution)
-        add(p + "/rank_programs", "rank_programs 要求显式 Rank 执行");
-    });
   }
   return issues;
 }

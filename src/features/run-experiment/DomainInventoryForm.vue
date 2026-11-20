@@ -480,14 +480,6 @@ function dropDomain(index: number) {
         <Plus :size="15" />{{ t("新增通信域") }}
       </button>
     </header>
-    <p class="structured-note">
-      {{
-        t(
-          "设备清单里的计算组决定节点归属；这里仅配置后端通信域。scale_up 用于组内通信，scale_out 用于组间通信，scale_out 的端点列表可以和 scale_up 重叠。",
-        )
-      }}
-    </p>
-
     <p v-if="!parsed.ok" class="structured-note structured-note--warning" role="alert">{{ parsed.error }}</p>
     <p v-else-if="!domains" class="structured-note structured-note--warning" role="alert">
       {{ t("topology JSON 缺少 domains 数组，域清单暂不可编辑。") }}

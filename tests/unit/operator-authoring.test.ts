@@ -22,39 +22,31 @@ describe("operator authoring contracts", () => {
   });
   it("rejects duplicate selectors in advanced JSON", () =>
     expect(() => parseExecution('{"operations":{"prefill/norm_qkv":{},"prefill/norm_qkv":{}}}')).toThrow(/duplicate/));
-  it("reports dtype and hardware resource paths", () => {
+  it("reports schema paths for malformed strategy fields", () => {
     const value = example("kernel_strategy");
     const strategy = value.kernel_execution.operations["prefill/norm_qkv"].strategy;
-    strategy.dtype = "bf16";
-    strategy.threads = 1023;
-    strategy.shared_bytes = 1000000;
+    strategy.threads = 31;
+    strategy.shared_bytes = -1;
     expect(validateExecution(value).map((i) => i.path)).toEqual(
       expect.arrayContaining([
-        "/execution_input/kernel_execution/operations/prefill~1norm_qkv/strategy/dtype",
         "/execution_input/kernel_execution/operations/prefill~1norm_qkv/strategy/threads",
         "/execution_input/kernel_execution/operations/prefill~1norm_qkv/strategy/shared_bytes",
       ]),
     );
   });
-  it("detects shape, dtype and instance overlap", () => {
+  it("leaves shape, dtype and instance admission to Bridge", () => {
     const value = example("tilelang_source");
     value.tilelang_kernels.push(structuredClone(value.tilelang_kernels[0]));
-    expect(validateExecution(value).some((i) => i.message.includes("重叠"))).toBe(true);
-    value.tilelang_kernels[0].source.arguments.block_M = 3;
-    value.tilelang_kernels[0].source.arguments.dtype = "bfloat16";
-    expect(
-      validateExecution(value)
-        .map((i) => i.message)
-        .join(" "),
-    ).toMatch(/形状/);
-    expect(validateExecution(value).some((i) => i.path.endsWith("/dtype"))).toBe(true);
+    expect(validateExecution(value)).toEqual([]);
+    value.tilelang_kernels[0].selection_id = "";
+    expect(validateExecution(value).some((i) => i.path.endsWith("/selection_id"))).toBe(true);
   });
-  it("rejects unsupported output admission and source combinations", () => {
+  it("leaves output admission and source combinations to Bridge", () => {
     const value = example("tilelang_source");
     value.tilelang_kernels[0].output_buffer_slots = 1;
-    expect(validateExecution(value).some((i) => i.path.endsWith("output_buffer_slots"))).toBe(true);
-    value.kernel_execution = example("kernel_strategy").kernel_execution;
-    expect(validateExecution(value).length).toBeGreaterThan(0);
+    expect(validateExecution(value)).toEqual([]);
+    value.tilelang_kernels[0].output_buffer_slots = -1;
+    expect(validateExecution(value).some((i) => i.path.endsWith("/output_buffer_slots"))).toBe(true);
   });
   it("keeps 64 bit counters exact and missing distinct from zero", () => {
     const parsed = parseExecution('{"bytes":9007199254740993,"time_ps":18446744073709551615}');

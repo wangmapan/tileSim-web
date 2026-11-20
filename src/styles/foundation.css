@@ -468,6 +468,18 @@ summary:focus-visible {
   color: var(--nav-text);
   background: var(--nav-hover);
 }
+.nav-link:disabled,
+.nav-link.is-disabled {
+  color: var(--nav-muted);
+  background: transparent;
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.nav-link:disabled:hover,
+.nav-link.is-disabled:hover {
+  color: var(--nav-muted);
+  background: transparent;
+}
 .nav-link.active {
   color: var(--nav-text);
   background: var(--nav-soft);
@@ -912,9 +924,6 @@ html[data-theme="custom"] .app-header {
    2. Movement is opt-in through the `ts-*` utilities below, applied deliberately
       to leaves and lists rather than blanket-selectored onto every element.
 
-   The reduced-motion block at the end flattens the entire vocabulary to instant
-   for users who ask for that, which is also what keeps the desktop end-to-end
-   suite (configured with `reducedMotion: "reduce"`) deterministic.
    --------------------------------------------------------------------------- */
 
 @keyframes ts-fade {
@@ -1050,24 +1059,4 @@ html[data-theme="custom"] .app-header {
 ::selection {
   color: var(--ink);
   background: color-mix(in srgb, var(--accent) 24%, transparent);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --motion-fast: 0ms;
-    --motion-base: 0ms;
-    --motion-interaction: 0ms;
-    --motion-slow: 0ms;
-    --motion-enter: 0ms;
-    --lift: 0;
-  }
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.001ms !important;
-    animation-delay: 0ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-    scroll-behavior: auto !important;
-  }
 }

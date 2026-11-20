@@ -17,7 +17,10 @@ from pathlib import Path
 from contracts.validation import RequestValidationError
 
 MODES = ("kernel_strategy", "tilelang_source", "execution_partition")
+ADMISSION_PENDING = "admission_pending"
+AUTHORING_SCHEMA_VERSION = "tilesim.bridge.operator_execution.authoring.v1"
 _cache = {}
+_inflight = set()
 _lock = threading.Lock()
 
 def reject_duplicate_keys(pairs):
@@ -206,25 +209,183 @@ def example_inputs(root: Path):
     request.update(phase="request", decode_tokens=1, kv_tokens=9, tp_degree=1, participants=["gpu0"], message_size_bytes=0)
     policy = {k: v for k, v in workload["runtime_config"].items() if k in {"kv_capacity_tokens", "initial_kv_tokens", "max_active_requests", "max_batch_size", "batch_scheduler", "kv_page_size_tokens", "kv_fragmentation_overhead", "kv_admission_watermark", "long_context_threshold_tokens", "decode_penalty_per_threshold"}}
     trace = {k: workload[k] for k in ("trace_name", "engine_type", "engine_semantic_version", "requested_features", "trace_provenance")}
-    trace.update(policy=policy, requests=[request])
-    custom = {"runtime_trace": trace, "topology": json.loads((root / "docs/examples/dense_timing/topology.json").read_bytes())}
     dense = workload["dense_execution"]
+    # Keep the declared Dense structure on the runtime the Web authoring UI reads,
+    # so the flowchart and instance catalog match the same model the CLI will run.
+    trace.update(policy=policy, requests=[request], dense_execution=copy.deepcopy(dense))
+    custom = {"runtime_trace": trace, "topology": json.loads((root / "docs/examples/dense_timing/topology.json").read_bytes())}
     efficiency = dict(schema_version="tilesim.kernel_efficiency.v1", compute_units=4, scalar_tflops=10, compute_efficiency=0.75, memory_efficiency=0.8, tile_m=2, tile_n=2, tile_k=2, attention_tile_q=2)
     hw = dict(target_profile_id=dense["device_profile_id"], matrix_dtype="fp16", compute_units=4, threads_per_unit=1024, blocks_per_unit=4, shared_bytes_per_unit=65536, registers_per_unit=65536, threads_per_block=1024)
     strategy = dict(implementation_id="declared-example-v1", source="declared", dtype="fp16", accumulator_dtype="fp32", memory_policy="reload_operands", mapping="output_tile_per_block", tile_m=2, tile_n=2, tile_k=2, threads=128, pipeline_stages=2, shared_bytes=8192, registers_per_thread=32)
     kernel = dict(mode="kernel_strategy", dense_execution={**dense, "kernel_efficiency": efficiency}, kernel_execution=dict(schema_version="tilesim.kernel_execution.v1", hardware=hw, operations={"prefill/norm_qkv": dict(view="expanded", strategy=strategy)}))
     source = dict(source_text=(root / "tests/fixtures/tilelang/example_gemm_persistent.py").read_text(encoding="utf-8"), arguments=json.loads((root / "docs/examples/tilelang_model/arguments_tile2.json").read_bytes()), payload_mode="structure_only")
-    tilelang = dict(mode="tilelang_source", dense_execution=copy.deepcopy(dense), tilelang_model_dtype="float16", tilelang_kernels=[dict(selection_id="output-gemm", phase="prefill", operation="attention_output", instances=["layer_0::attention_output"], source=source, output_policy="operator_barrier", output_buffer_slots=0, output_admission_policy="direct_v1")])
+    tilelang = dict(mode="tilelang_source", dense_execution=copy.deepcopy(dense), tilelang_model_dtype="float16", tilelang_kernels=[dict(selection_id="prefill_attention_output", phase="prefill", operation="attention_output", instances=["layer_0::attention_output"], source=source, output_policy="operator_barrier", output_buffer_slots=0, output_admission_policy="direct_v1")])
     evidence = dict(source_mode="synthetic_trace", source_id="author-example", generation_method="explicit-functional-dag", calibration_level="uncalibrated", allowed_claim_scope="synthetic_consistency", observed_fields=[], inferred_fields=["slices", "resources"])
     partition = dict(schema_version="tilesim.execution_partition_program.v1", program_id="explicit-example", model_id=dense["model_id"], model_revision=dense["model_revision"], windows=[dict(request_id=request["request_id"], phase="prefill", token_begin=0, token_end=8, partition=dict(schema_version="tilesim.execution_partition.v1", partition_reference="synthetic://author-example", source_kind="generated", evidence=evidence, slices=[dict(local_partition_id="compute", operation_kind="declared_device", dependency_partition_ids=[], completion_condition="device_task_completed", token_offsets=[0,8], tensor_shape=[8,8], tensor_offset=[0,0], tensor_extent=[8,8])]), resources={"compute":dict(kind="device", placement="gpu0", stream="default", flops=1024, memory_bytes=256)})])
     return custom, {"kernel_strategy": kernel, "tilelang_source": tilelang, "execution_partition": dict(mode="execution_partition", dense_execution=copy.deepcopy(dense), execution_partition_program=partition)}
 
 
-def descriptor(*, cli, root, identity, revision):
-    response = dict(schema_version="tilesim.bridge.operator_execution.v1", schema_set_revision=revision, backend_identity=identity, modes={}, examples=None, custom_inputs=None)
+def _catalog_node(operation, role="fixed"):
+    return {
+        "operation": operation,
+        "role": role,
+        "label_key": operation,
+    }
+
+
+def _layer_body(dense):
+    split = dense.get("prefill_kernel_layout") == "vllm06_eager_bf16_v1"
+    qk_norm = bool(dense.get("attention_qk_norm") and dense.get("attention_qk_norm") != "none")
+    moe = bool((dense.get("moe_des") or {}).get("enabled"))
+    nodes = []
+    if split:
+        nodes.append(_catalog_node("qkv_rms_norm"))
+    nodes.append(_catalog_node("norm_qkv", "replaceable"))
+    if qk_norm:
+        nodes.extend((_catalog_node("attention_q_rms_norm"), _catalog_node("attention_k_rms_norm")))
+    if split:
+        nodes.extend((_catalog_node("rotary_embedding"), _catalog_node("kv_cache_write")))
+    nodes.extend((_catalog_node("attention"), _catalog_node("attention_output", "replaceable")))
+    if moe:
+        nodes.extend((_catalog_node("moe_router"), _catalog_node("moe_combine")))
+        return nodes
+    if split:
+        nodes.append(_catalog_node("mlp_rms_norm"))
+    nodes.append(_catalog_node("norm_gate_up", "replaceable"))
+    if split:
+        nodes.append(_catalog_node("act_and_mul"))
+    nodes.append(_catalog_node("activation_down", "replaceable"))
+    return nodes
+
+
+def _flow_track(phase, layer_body, parallel, layer_count):
+    head = [_catalog_node("embedding")]
+    tail = [_catalog_node("final_norm_lm_head", "replaceable")]
+    if parallel:
+        head.append(_catalog_node("embedding_reduce"))
+    layer = list(layer_body)
+    if parallel:
+        layer.insert(next((i for i, node in enumerate(layer) if node["operation"] == "attention_output"), len(layer)), _catalog_node("attention_reduce"))
+        activation = next((i for i, node in enumerate(layer) if node["operation"] == "activation_down"), None)
+        if activation is not None:
+            layer.insert(activation + 1, _catalog_node("mlp_reduce"))
+    if parallel:
+        tail.append(_catalog_node("logits_gather"))
+    tail.append(_catalog_node("sampling"))
+    return {
+        "phase": phase,
+        "parallel": parallel,
+        "segments": [
+            {"kind": "step", "nodes": head},
+            {"kind": "layer", "nodes": layer, "layer_count": layer_count},
+            {"kind": "step", "nodes": tail},
+        ],
+    }
+
+
+def build_authoring_catalog(custom, examples):
+    dense = (examples.get("kernel_strategy") or {}).get("dense_execution")
+    if not isinstance(dense, dict):
+        return {
+            "schema_version": AUTHORING_SCHEMA_VERSION,
+            "status": "not_covered",
+            "reason": "Backend did not publish a Dense execution declaration.",
+            "flow": None,
+            "replaceable_operations": [],
+            "instance_catalog": [],
+            "admission_rules": [],
+            "scenario_qualification": {},
+            "rank_catalog": {"status": "not_covered", "reason": "Topology declaration unavailable.", "devices": [], "participants": []},
+        }
+    layer_body = _layer_body(dense)
+    layer_count = dense.get("layers") if isinstance(dense.get("layers"), int) and dense.get("layers") > 0 else None
+    replaceable = [node for node in layer_body if node["role"] == "replaceable"] + [_catalog_node("final_norm_lm_head", "replaceable")]
+    layers = dense.get("layers")
+    instances = []
+    if isinstance(layers, int) and 1 <= layers <= 4096:
+        for node in replaceable:
+            if node["operation"] == "final_norm_lm_head":
+                instances.append({"instance_id": node["operation"], "operation": node["operation"], "phase": "all", "label_key": node["label_key"]})
+            else:
+                for index in range(layers):
+                    instances.append({"instance_id": f"layer_{index}::{node['operation']}", "operation": node["operation"], "phase": "all", "layer_index": index, "label_key": node["label_key"]})
+    topology = ((custom.get("topology") or {}).get("topology") or {})
+    devices = topology.get("devices") if isinstance(topology.get("devices"), list) else []
+    device_ids = [item.get("device_id") for item in devices if isinstance(item, dict) and isinstance(item.get("device_id"), str)]
+    return {
+        "schema_version": AUTHORING_SCHEMA_VERSION,
+        "status": "available",
+        "reason": "Backend Dense declaration and topology catalog are available.",
+        "flow": {
+            "status": "available",
+            "tracks": [
+                _flow_track("prefill", layer_body, False, layer_count),
+                _flow_track("prefill", layer_body, True, layer_count),
+                _flow_track("decode", layer_body, False, layer_count),
+                _flow_track("decode", layer_body, True, layer_count),
+            ],
+        },
+        "replaceable_operations": [
+            {**node, "modes": list(MODES)} for node in replaceable
+        ],
+        "instance_catalog": instances,
+        "admission_rules": [
+            {"rule_id": "dynamic_request_rows", "path": "/custom_inputs/runtime_trace/requests", "message_key": "operator.rule.dynamic_request_rows"},
+            {"rule_id": "dense_model_match", "path": "/execution_input/dense_execution/model_id", "message_key": "operator.rule.dense_model_match"},
+            {"rule_id": "collective_topology", "path": "/execution_input", "message_key": "operator.rule.collective_topology"},
+            {"rule_id": "initial_kv_empty", "path": "/custom_inputs/runtime_trace/policy/initial_kv_tokens", "message_key": "operator.rule.initial_kv_empty"},
+        ],
+        "scenario_qualification": {
+            mode: {
+                "status": "available",
+                "scenarios": [f"{mode}_example", "s1_des_example"],
+                "fidelity_policies": ["des"],
+                "input_modes": ["controls", "json"],
+            }
+            for mode in MODES
+        },
+        "rank_catalog": {
+            "status": "available" if device_ids else "not_covered",
+            "reason": "Topology devices are the only valid rank placements." if device_ids else "Topology declaration has no devices.",
+            "devices": device_ids,
+            "participants": device_ids,
+        },
+    }
+
+
+def _remember(key, statuses):
+    with _lock:
+        _cache[key] = dict(statuses)
+
+
+def _admit(key, examples, custom, cli, root, admission_lock):
+    statuses = {}
+    try:
+        for mode in MODES:
+            acquired = admission_lock.acquire(timeout=120) if admission_lock is not None else True
+            try:
+                if not acquired:
+                    statuses[mode] = dict(status="unavailable", reason="Bridge CLI slot is busy")
+                else:
+                    try:
+                        preflight(prepare(examples[mode], root), custom, cli=cli, root=root)
+                        statuses[mode] = dict(status="available", reason="Isolated CLI admission and evidence consumption passed")
+                    except (ValueError, OSError) as error:
+                        statuses[mode] = dict(status="unavailable", reason=str(error))
+            finally:
+                if acquired and admission_lock is not None:
+                    admission_lock.release()
+            _remember(key, statuses)
+    finally:
+        with _lock:
+            _inflight.discard(key)
+
+
+def descriptor(*, cli, root, identity, revision, admission_lock=None):
+    response = dict(schema_version="tilesim.bridge.operator_execution.v1", schema_set_revision=revision, backend_identity=identity, modes={}, examples=None, custom_inputs=None, authoring=None)
     try:
         custom, examples = example_inputs(root)
-        response.update(examples=examples, custom_inputs=custom)
+        response.update(examples=examples, custom_inputs=custom, authoring=build_authoring_catalog(custom, examples))
     except (OSError, ValueError) as error:
         response["modes"] = {mode: dict(status="unavailable", reason=str(error)) for mode in MODES}
         return response
@@ -233,18 +394,19 @@ def descriptor(*, cli, root, identity, revision):
         return response
     try:
         key = (str(cli), cli.stat().st_mtime_ns, revision)
-        with _lock:
-            statuses = _cache.get(key)
-            if statuses is None:
-                statuses = {}
-                for mode in MODES:
-                    try:
-                        preflight(prepare(examples[mode], root), custom, cli=cli, root=root)
-                        statuses[mode] = dict(status="available", reason="Isolated CLI admission and evidence consumption passed")
-                    except (ValueError, OSError) as error:
-                        statuses[mode] = dict(status="unavailable", reason=str(error))
-                _cache[key] = statuses
-        response.update(modes=statuses, examples=examples, custom_inputs=custom)
-    except (OSError, ValueError) as error:
+    except OSError as error:
         response["modes"] = {mode: dict(status="unavailable", reason=str(error)) for mode in MODES}
+        return response
+    with _lock:
+        cached = dict(_cache.get(key) or {})
+        if len(cached) < len(MODES) and key not in _inflight:
+            _inflight.add(key)
+            threading.Thread(
+                target=_admit,
+                args=(key, examples, custom, cli, root, admission_lock),
+                daemon=True,
+            ).start()
+    pending = {mode: dict(status="unavailable", reason=ADMISSION_PENDING) for mode in MODES}
+    pending.update(cached)
+    response.update(modes=pending, examples=examples, custom_inputs=custom)
     return response

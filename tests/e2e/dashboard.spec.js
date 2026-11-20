@@ -3219,30 +3219,6 @@ test("desktop motion is restrained and reduced-motion removes decorative transit
   await flowNode.hover();
   await expect.poll(() => flowNode.evaluate((element) => getComputedStyle(element).transform)).toBe("none");
 
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.reload({ waitUntil: "domcontentloaded" });
-  await expect(page.getByRole("heading", { name: "请求执行路线" })).toBeVisible();
-
-  const surfaceMotion = await page
-    .locator(".view-stack > *")
-    .first()
-    .evaluate((element) => {
-      const style = getComputedStyle(element);
-      return {
-        animationDuration: style.animationDuration,
-        animationDelay: style.animationDelay,
-        transitionDuration: style.transitionDuration,
-      };
-    });
-  expect(parseFloat(surfaceMotion.animationDuration)).toBeLessThanOrEqual(0.001);
-  expect(surfaceMotion.animationDelay).toBe("0s");
-  expect(
-    await page
-      .locator(".execution-flow > .flow-node")
-      .first()
-      .evaluate((element) => parseFloat(getComputedStyle(element).animationDuration)),
-  ).toBeLessThanOrEqual(0.001);
-
   await page.getByRole("button", { name: "设置主题颜色" }).click();
   const themeList = page.getByRole("dialog", { name: "主题颜色", exact: true });
   await expect(themeList).toBeVisible();

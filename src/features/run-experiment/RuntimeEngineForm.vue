@@ -2,6 +2,7 @@
 import { computed, ref } from "vue";
 import { useI18n } from "../../i18n";
 import InlineHelp from "../../components/InlineHelp.vue";
+import SelectMenu from "../../components/SelectMenu.vue";
 import {
   dynamicEngineIssue,
   engineModeOf,
@@ -23,6 +24,16 @@ const dynamicIssue = computed(() =>
 );
 const engine = computed(() => documentValue.value?.engine_type as RunEngine | undefined);
 const selectedEngine = ref<RunEngine>("vllm");
+const modeOptions = computed(() => [
+  { value: "generic", label: t("通用运行时（旧默认）") },
+  { value: "dynamic", label: t("版本化引擎动态请求") },
+  { value: "replay", label: t("已观测阶段回放（保留顺序）") },
+]);
+const profileOptions = computed(() =>
+  (Object.entries(RUN_ENGINE_PROFILES) as [RunEngine, (typeof RUN_ENGINE_PROFILES)[RunEngine]][]).map(
+    ([key, profile]) => ({ value: key, label: `${key} · ${profile.version}` }),
+  ),
+);
 const availableFeatures = computed<readonly string[]>(() =>
   engine.value && engine.value in RUN_ENGINE_PROFILES ? RUN_ENGINE_PROFILES[engine.value].features : [],
 );
@@ -30,19 +41,23 @@ const availableFeatures = computed<readonly string[]>(() =>
 function chooseMode(next: RunEngineMode) {
   if (!documentValue.value) return;
   const rows = Array.isArray(documentValue.value.requests) ? (documentValue.value.requests as JsonObject[]) : [];
-  const allDynamic = rows.length > 0 && rows.every((row) => row.phase === "request");
   const allReplay =
     rows.length > 0 &&
     rows.every((row) => row.phase === undefined || row.phase === "prefill" || row.phase === "decode");
-  if ((next === "dynamic" && !allDynamic) || (next !== "dynamic" && !allReplay)) {
-    error.value = t(
-      next === "dynamic"
-        ? "先在请求表逐条显式设为 request；不会把已观测 prefill/decode 回放静默改成动态请求。"
-        : "先显式编辑所有请求阶段；不会把动态请求改写成已观测回放。",
-    );
+  if (next !== "dynamic" && !allReplay) {
+    error.value = t("先显式编辑所有请求阶段；不会把动态请求改写成已观测回放。");
     return;
   }
   const updated = patchJsonDocument(props.modelValue, "Runtime trace", (draft) => {
+    if (next === "dynamic") {
+      for (const value of Array.isArray(draft.requests) ? draft.requests : []) {
+        if (!value || typeof value !== "object" || Array.isArray(value)) continue;
+        const row = value as JsonObject;
+        row.phase = "request";
+        if (!(Number(row.prompt_tokens) > 0)) row.prompt_tokens = 1;
+        if (!(Number(row.decode_tokens) > 0)) row.decode_tokens = 1;
+      }
+    }
     if (next === "generic") {
       delete draft.engine_type;
       delete draft.engine_semantic_version;
@@ -108,23 +123,21 @@ function toggleFeature(feature: string, checked: boolean) {
                   : t('回放按观测记录顺序，不会重新执行引擎调度；请勿将合成记录标作真实观测。')
             "
         /></span>
-        <select
+        <SelectMenu
           data-engine-mode
-          :value="mode"
+          :model-value="mode"
+          :options="modeOptions"
           @change="chooseMode(($event.target as HTMLSelectElement).value as RunEngineMode)"
-        >
-          <option value="generic">{{ t("通用运行时（旧默认）") }}</option>
-          <option value="dynamic">{{ t("版本化引擎动态请求") }}</option>
-          <option value="replay">{{ t("已观测阶段回放（保留顺序）") }}</option>
-        </select>
+        />
       </label>
       <label
         ><span>{{ t("引擎画像") }}<InlineHelp :text="t('当前画像尚未开放完整放置与 handoff。')" /></span>
-        <select data-engine-profile :value="mode === 'generic' ? selectedEngine : engine" @change="chooseEngine">
-          <option v-for="(profile, key) in RUN_ENGINE_PROFILES" :key="key" :value="key">
-            {{ key }} · {{ profile.version }}
-          </option>
-        </select>
+        <SelectMenu
+          data-engine-profile
+          :model-value="mode === 'generic' ? selectedEngine : engine"
+          :options="profileOptions"
+          @change="chooseEngine"
+        />
       </label>
       <template v-if="mode !== 'generic'">
         <label v-for="feature in availableFeatures" :key="feature">

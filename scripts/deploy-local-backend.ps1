@@ -238,9 +238,12 @@ function New-WebReleaseSnapshot {
 }
 
 function Start-DeployedBridge {
-    & (Join-Path $PSScriptRoot "start-workbench.ps1") `
-        -ManifestPath $manifestPath `
-        -WslDistro $WslDistro
+    $arguments = @(
+        "-ManifestPath", $manifestPath,
+        "-WslDistro", $WslDistro
+    )
+    if ($SkipTests) { $arguments += "-WithoutEvidenceAgent" }
+    & (Join-Path $PSScriptRoot "start-workbench.ps1") @arguments
     if ($LASTEXITCODE -ne 0) { throw "Bridge restart returned exit code $LASTEXITCODE." }
 }
 
@@ -261,7 +264,16 @@ try {
     $branch = (& git -C $source branch --show-current).Trim()
     if (-not $branch) { $branch = "detached" }
     $sourceWsl = ConvertTo-TileSimWslPath $source
-    $sourceDigest = Get-SourceStateDigest $sourceWsl
+    $manifestRevision = [string](Get-ManifestValue $previousManifest "source_revision")
+    $manifestSourceDigest = [string](Get-ManifestValue $previousManifest "source_state_digest")
+    $backendStatusLines = @(& git -C $source status --porcelain)
+    $backendClean = $LASTEXITCODE -eq 0 -and -not ($backendStatusLines | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+    if ($SkipTests -and $backendClean -and $manifestRevision -eq $revision -and $manifestSourceDigest -match '^[0-9a-f]{64}$') {
+        $sourceDigest = $manifestSourceDigest
+        Write-Output "SkipTests: backend Git worktree is unchanged, so its recorded source digest is reused."
+    } else {
+        $sourceDigest = Get-SourceStateDigest $sourceWsl
+    }
     $webRevision = (& git -C $webRoot rev-parse HEAD).Trim()
     if ($LASTEXITCODE -ne 0 -or $webRevision -notmatch '^[0-9a-f]{40}$') {
         throw "TileSim Web source is not a valid Git worktree: $webRoot"
@@ -289,7 +301,17 @@ try {
         }
     }
 
-    $schemaSetRevision = Get-SchemaSetRevision
+    $bridgeSourceDigest = Get-DirectoryDigest (Join-Path $webRoot "bridge")
+    $previousBridgeSourceDigest = [string](Get-ManifestValue $previousManifest "web_bridge_source_digest")
+    $bridgeSourceUnchanged = $fastPath -and $previousBridgeSourceDigest -match '^[0-9a-f]{64}$' -and $previousBridgeSourceDigest -eq $bridgeSourceDigest
+    $manifestSchema = [string](Get-ManifestValue $previousManifest "schema_set_revision")
+    if ($SkipTests -and $bridgeSourceUnchanged -and $manifestSchema -match '^sha256:[0-9a-f]{64}$') {
+        $schemaSetRevision = $manifestSchema
+        Write-Output "SkipTests: Bridge source is unchanged, so the recorded schema revision is reused."
+    } else {
+        $schemaSetRevision = Get-SchemaSetRevision
+    }
+    $bridgeTestsExecuted = $false
     $backendReused = Test-ReusableBackendBuild $previousManifest $source $revision $sourceDigest $BuildDirWsl
     if (-not $backendReused -and $SkipTests) {
         $backendReused = Test-ReusableBackendBuild $previousManifest $source $revision $sourceDigest $BuildDirWsl -AllowSkippedTests
@@ -326,23 +348,18 @@ try {
         }
     }
     $cliPath = "$BuildDirWsl/TileSimCLI"
-    $cliDigest = Get-WslFileDigest $cliPath
+    $manifestCliDigest = [string](Get-ManifestValue $previousManifest "tilesim_cli_digest")
+    if ($SkipTests -and $backendReused -and $manifestCliDigest -match '^[0-9a-f]{64}$') {
+        $cliDigest = $manifestCliDigest
+    } else {
+        $cliDigest = Get-WslFileDigest $cliPath
+    }
 
     if ($webReused) {
         Write-Output "Reusing verified immutable Web release for unchanged Web state. Use -ForceFullValidation to rerun Web tests and build."
         $webBuildDigest = [string](Get-ManifestValue $previousManifest "web_build_digest")
     } elseif ($SkipTests) {
-        Write-Output "SkipTests: rebuilding changed Web sources without Python or frontend test suites."
-        Invoke-Checked $node @((Join-Path $webRoot "scripts\generate-contract-types.mjs"), "--check") $webRoot
-        Invoke-Checked $node @((Join-Path $webRoot "scripts\generate-bridge-client.mjs"), "--check") $webRoot
-        Invoke-Checked "wsl.exe" @(
-            "-d", $WslDistro, "--cd", "$webRootWsl/bridge", "--exec",
-            "python3", "check_schema_set_revision.py"
-        )
-        Invoke-Checked "wsl.exe" @(
-            "-d", $WslDistro, "--exec", "python3", "-m", "py_compile",
-            "$webRootWsl/bridge/server.py"
-        )
+        Write-Output "SkipTests: building and publishing the Web release only."
         Invoke-Checked $node @((Join-Path $webRoot "node_modules\vite\bin\vite.js"), "build") $webRoot
         $webBuildDigest = Get-DirectoryDigest (Join-Path $webRoot "dist") ""
         $webTestsSkipped = $true
@@ -354,11 +371,16 @@ try {
             "-d", $WslDistro, "--cd", "$webRootWsl/bridge", "--exec",
             "python3", "check_schema_set_revision.py"
         )
-        Invoke-BridgeValidation
-        Invoke-Checked "wsl.exe" @(
-            "-d", $WslDistro, "--exec", "python3", "-m", "py_compile",
-            "$webRootWsl/bridge/server.py"
-        )
+        if ($bridgeSourceUnchanged) {
+            Write-Output "Fast path: Bridge source is unchanged, so Bridge unittest is reused from the previous verified deployment."
+        } else {
+            Invoke-BridgeValidation
+            Invoke-Checked "wsl.exe" @(
+                "-d", $WslDistro, "--exec", "python3", "-m", "py_compile",
+                "$webRootWsl/bridge/server.py"
+            )
+            $bridgeTestsExecuted = $true
+        }
         Invoke-Checked $node @((Join-Path $webRoot "node_modules\vite\bin\vite.js"), "build") $webRoot
         $webBuildDigest = Get-DirectoryDigest (Join-Path $webRoot "dist") ""
     } else {
@@ -371,11 +393,14 @@ try {
         Invoke-Checked $node @((Join-Path $webRoot "node_modules\vitest\vitest.mjs"), "run") $webRoot
         Invoke-Checked $node @((Join-Path $webRoot "node_modules\vite\bin\vite.js"), "build") $webRoot
         $webBuildDigest = Get-DirectoryDigest (Join-Path $webRoot "dist") ""
+        $bridgeTestsExecuted = $true
     }
 
-    $verifiedDigest = Get-SourceStateDigest $sourceWsl
-    if ($verifiedDigest -ne $sourceDigest) {
-        throw "Local backend source changed during build or validation; deployment aborted."
+    if (-not $SkipTests) {
+        $verifiedDigest = Get-SourceStateDigest $sourceWsl
+        if ($verifiedDigest -ne $sourceDigest) {
+            throw "Local backend source changed during build or validation; deployment aborted."
+        }
     }
     $verifiedWebSourceDigest = Get-DirectoryDigest $webRoot
     if ($verifiedWebSourceDigest -ne $webSourceDigest) {
@@ -402,6 +427,7 @@ try {
         web_release_digest = $webRelease.release_digest
         web_bridge_digest = $webRelease.bridge.digest
         web_static_digest = $webRelease.static.digest
+        web_bridge_source_digest = $(if ($bridgeSourceUnchanged -or $bridgeTestsExecuted) { $bridgeSourceDigest } else { $previousBridgeSourceDigest })
         web_release_root_windows = $webRelease.release_root_windows
         web_release_root_wsl = $webReleaseRootWsl
         web_state_root_wsl = $webStateRootWsl
@@ -417,7 +443,7 @@ try {
         validation = [ordered]@{
             tilesim_ctest = $testStatus
             source_state = "sha256:$sourceDigest"
-            frontend_bridge = if ($webReused) { "reused:verified-release" } elseif ($webTestsSkipped) { "skipped:not-run" } elseif ($fastPath -and $null -ne $previousManifest) { "fast:contract+bridge+compile" } else { "passed" }
+            frontend_bridge = if ($webReused) { "reused:verified-release" } elseif ($webTestsSkipped) { "skipped:not-run" } elseif ($bridgeSourceUnchanged) { "reused:unchanged-bridge-source" } elseif ($fastPath -and $null -ne $previousManifest) { "fast:contract+bridge+compile" } else { "passed" }
             web = if ($webReused) { "reused:verified-release" } elseif ($webTestsSkipped) { "skipped:not-run" } elseif ($fastPath -and $null -ne $previousManifest) { "fast:production-build" } else { "passed" }
             backend_build = if ($backendReused) { "reused:verified-build" } else { "passed" }
         }

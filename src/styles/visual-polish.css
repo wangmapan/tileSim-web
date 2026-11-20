@@ -369,15 +369,10 @@ details > summary {
     box-shadow var(--motion-interaction) var(--ease-standard);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  /* Foundation keeps these tokens at zero so the application is deterministic
-   * before this optional polish layer is loaded. The normal desktop experience
-   * opts into short, readable feedback here; reduced-motion below puts every
-   * shared token back to zero. */
-  :root {
-    --motion-fast: 120ms;
-    --motion-base: 180ms;
-  }
+:root {
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+}
 
   /* The palette editor is also the live theme preview. Keep its own mount
    * instantaneous so the preview and contrast audit always see one palette. */
@@ -532,9 +527,8 @@ details > summary {
       transform 520ms var(--ease-emphasized);
   }
 
-  details[open] > :not(summary) {
-    animation: ts-detail-reveal var(--motion-disclosure) var(--ease-emphasized) backwards;
-  }
+details[open] > :not(summary) {
+  animation: ts-detail-reveal var(--motion-disclosure) var(--ease-emphasized) backwards;
 }
 
 @keyframes ts-view-enter {
@@ -785,73 +779,411 @@ details > summary {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --motion-fast: 0ms;
-    --motion-base: 0ms;
-    --motion-panel: 0ms;
-    --motion-route: 0ms;
-    --motion-disclosure: 0ms;
-    --motion-interaction: 0ms;
+/* Open sections. A panel was a card: stroke, radius, fill, and a contact
+   shadow. Stacked on the canvas, and again inside each other, that read as a
+   grid of boxes. Sections now sit on the page; a hairline separates neighbours.
+   Controls, tables, and the topology canvas keep their own edges. */
+.panel {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.view-stack > .panel + .panel,
+.experiment-main > .panel + .panel {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+
+.panel > .panel-header,
+.panel > summary.panel-header,
+.form-section-title {
+  padding-inline: 0;
+  border-bottom: 0;
+}
+
+.form-section-title > span {
+  width: auto;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 650;
+}
+
+.form-grid,
+.experiment-input-toolbar,
+.control-sections,
+.json-editor-section,
+.experiment-model-field {
+  padding-inline: 0;
+  margin-inline: 0;
+}
+
+.experiment-input-toolbar {
+  border-bottom: 0;
+}
+
+.structured-area,
+.structured-block {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.device-inventory-row,
+.domain-inventory-row {
+  box-shadow: none;
+}
+
+.topology-editor,
+.topology-resource-list,
+.topology-link-panel,
+.topology-device-inspector {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.topology-editor {
+  padding-inline: 0;
+}
+
+.topology-summary {
+  gap: 0;
+  border: 0;
+  border-radius: 0;
+  border-block: 1px solid var(--line);
+  background: transparent;
+}
+
+.topology-summary__metric {
+  background: transparent;
+  border-left: 1px solid var(--line);
+}
+
+.topology-summary__metric:nth-child(4n + 1) {
+  border-left: 0;
+}
+
+@media (max-width: 760px) {
+  .topology-summary__metric:nth-child(4n + 1) {
+    border-left: 1px solid var(--line);
   }
 
-  .route-view-enter-active,
-  .route-view-leave-active,
-  .input-mode-enter-active,
-  .input-mode-leave-active,
-  .module-panel-enter-active,
-  .module-panel-leave-active,
-  .segmented-control button,
-  .topology-view-tabs button,
-  .topology-filter-group button,
-  .topology-view-more > summary,
-  .experiment-module-card,
-  .experiment-module-card::before,
-  .experiment-module-card__icon,
-  .field input,
-  .field select,
-  .field textarea,
-  .structured-block select,
-  .runtime-evidence-controls select,
-  .topology-zoom-controls__select {
-    transition-duration: 0ms;
+  .topology-summary__metric:nth-child(odd) {
+    border-left: 0;
   }
+}
 
-  .experiment-module-stage > .control-sections > .schema-control-group,
-  .experiment-module-stage > .structured-stack > *,
-  .json-editor-section > .json-toolbar,
-  .json-editor-section > .json-grid > *,
-  .trace-package-state {
-    animation: none;
-  }
+.stat-grid {
+  gap: 0;
+  border: 0;
+  border-block: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
 
-  .stat-card:hover,
-  .visualization-panel:hover,
-  .nav-link:hover svg,
-  .execution-replay-panel .replay-controls .button:hover:not(:disabled),
-  .execution-replay-panel .replay-marker:hover,
-  .execution-replay-panel .replay-route-row__select:hover,
-  .execution-replay-panel .replay-collective__step:hover {
-    transform: none;
-  }
+.stat-card {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
 
-  .execution-replay-panel {
-    animation: none;
-  }
+.stat-card + .stat-card {
+  border-left: 1px solid var(--line);
+}
 
-  .execution-replay-panel .replay-cursor {
-    transition: none;
-  }
+.stat-card:hover,
+.visualization-panel:hover {
+  box-shadow: none;
+  transform: none;
+}
 
-  .execution-replay-panel .replay-marker--active,
-  .execution-replay-panel .replay-marker--event.replay-marker--active,
-  .execution-replay-panel .replay-topology__links line.is-highlighted,
-  .execution-replay-panel .replay-topology__links line.is-active,
-  .execution-replay-panel .replay-topology__nodes g.is-active rect {
-    animation: none;
-  }
+.experiment-module-card:hover,
+.experiment-module-card.is-active {
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
 
-  .execution-replay-panel .replay-topology__links line.is-active {
-    stroke-dasharray: none;
+.experiment-module-card:hover,
+.experiment-module-card.is-active {
+  border-color: transparent;
+}
+
+.experiment-module-card.is-active::before {
+  inset: 4px auto 4px 0;
+}
+
+.experiment-module-card.is-active .experiment-module-card__body strong {
+  color: var(--accent-ink);
+}
+
+.visualization-panel {
+  box-shadow: none;
+}
+
+.visualization-panel:hover .visualization-title-icon,
+.experiment-module-card:hover .experiment-module-card__icon,
+.experiment-module-card.is-active .experiment-module-card__icon {
+  background: transparent;
+  transform: none;
+}
+
+.experiment-module-card {
+  min-height: 0;
+  padding: 8px 2px 10px;
+  border-color: transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.experiment-module-card__icon {
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.experiment-module-card.is-active {
+  color: var(--ink);
+}
+
+.execution-replay-panel {
+  border: 0;
+  box-shadow: none;
+  animation: none;
+}
+
+@media (max-width: 1120px) {
+  .stat-card + .stat-card {
+    border-left: 0;
+    border-top: 1px solid var(--line);
   }
+}
+
+/* One control language. The focus ring grows from a zero spread, so the
+   change eases in instead of popping. Reduced motion zeroes --motion-interaction. */
+.field input,
+.field select,
+.field textarea,
+.request-table input,
+.request-table select,
+.structured-block input,
+.structured-block select,
+.structured-block textarea,
+.policy-field select,
+.device-inventory__count input,
+.device-inventory-row select,
+.domain-inventory-row select,
+.topology-add-link input,
+.topology-add-link select,
+.topology-domain-picker select,
+.topology-link-panel select,
+.topology-module-binding__meta input,
+.topology-module-binding__meta select,
+.topology-module-binding__field input,
+.topology-zoom-controls__select,
+.runtime-evidence-controls select,
+.run-bound-request-picker select,
+.json-artifact-body select,
+.json-search-field input,
+.search-field input,
+.help-documentation-search input,
+.modal-form input,
+.evidence-agent-form input,
+.evidence-agent-form select,
+.evidence-agent-form textarea,
+.request-participants-picker__summary {
+  box-shadow: 0 0 0 0 transparent;
+  transition:
+    border-color 240ms var(--ease-emphasized),
+    background-color 240ms var(--ease-standard),
+    background-size 320ms var(--ease-emphasized),
+    background-position 240ms var(--ease-emphasized),
+    box-shadow 320ms var(--ease-emphasized),
+    color 240ms var(--ease-standard);
+}
+
+.field input,
+.field textarea,
+.request-table input,
+.structured-block input,
+.structured-block textarea,
+.device-inventory__count input,
+.topology-add-link input,
+.topology-module-binding__meta input,
+.topology-module-binding__field input,
+.json-search-field input,
+.search-field input,
+.help-documentation-search input,
+.modal-form input,
+.evidence-agent-form input,
+.evidence-agent-form textarea,
+.operator-authoring input:not([type="radio"]):not([type="checkbox"]):not([type="file"]),
+.operator-authoring textarea {
+  background-image: linear-gradient(var(--accent), var(--accent));
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0 2px;
+}
+
+.field input:hover:not(:disabled):not(:focus),
+.field select:hover:not(:disabled):not(:focus),
+.field textarea:hover:not(:disabled):not(:focus),
+.request-table input:hover:not(:disabled):not(:focus),
+.request-table select:hover:not(:disabled):not(:focus),
+.structured-block input:hover:not(:disabled):not(:focus),
+.structured-block select:hover:not(:disabled):not(:focus),
+.structured-block textarea:hover:not(:disabled):not(:focus),
+.policy-field select:hover:not(:disabled):not(:focus),
+.device-inventory-row select:hover:not(:disabled):not(:focus),
+.domain-inventory-row select:hover:not(:disabled):not(:focus),
+.topology-add-link input:hover:not(:disabled):not(:focus),
+.topology-add-link select:hover:not(:disabled):not(:focus),
+.topology-zoom-controls__select:hover:not(:disabled):not(:focus),
+.runtime-evidence-controls select:hover:not(:disabled):not(:focus),
+.run-bound-request-picker select:hover:not(:disabled):not(:focus),
+.search-field input:hover:not(:disabled):not(:focus),
+.evidence-agent-form input:hover:not(:disabled):not(:focus),
+.evidence-agent-form select:hover:not(:disabled):not(:focus),
+.evidence-agent-form textarea:hover:not(:disabled):not(:focus),
+.request-participants-picker__summary:hover {
+  border-color: color-mix(in srgb, var(--accent) 46%, var(--line-strong));
+  background-color: color-mix(in srgb, var(--accent-soft) 38%, var(--control-bg));
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus,
+.request-table input:focus,
+.request-table select:focus,
+.structured-block input:focus,
+.structured-block select:focus,
+.structured-block select:focus-visible,
+.structured-block textarea:focus,
+.policy-field select:focus,
+.device-inventory__count input:focus,
+.device-inventory-row select:focus,
+.domain-inventory-row select:focus,
+.topology-add-link input:focus,
+.topology-add-link select:focus,
+.topology-domain-picker select:focus,
+.topology-link-panel select:focus,
+.topology-module-binding__field input:focus,
+.topology-zoom-controls__select:focus,
+.topology-zoom-controls__select:focus-visible,
+.runtime-evidence-controls select:focus,
+.runtime-evidence-controls select:focus-visible,
+.run-bound-request-picker select:focus,
+.json-artifact-body select:focus,
+.json-search-field input:focus,
+.search-field input:focus,
+.help-documentation-search input:focus,
+.modal-form input:focus,
+.evidence-agent-form input:focus,
+.evidence-agent-form select:focus,
+.evidence-agent-form textarea:focus,
+.json-grid textarea:focus,
+.design-space-input textarea:focus,
+.topology-editor__json textarea:focus,
+.request-participants-picker[open] > .request-participants-picker__summary {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 34%, transparent);
+}
+
+.field input:focus,
+.field textarea:focus,
+.request-table input:focus,
+.structured-block input:focus,
+.structured-block textarea:focus,
+.device-inventory__count input:focus,
+.topology-add-link input:focus,
+.topology-module-binding__field input:focus,
+.json-search-field input:focus,
+.search-field input:focus,
+.help-documentation-search input:focus,
+.modal-form input:focus,
+.evidence-agent-form input:focus,
+.evidence-agent-form textarea:focus,
+.json-grid textarea:focus,
+.design-space-input textarea:focus,
+.topology-editor__json textarea:focus,
+.operator-authoring input:not([type="radio"]):not([type="checkbox"]):not([type="file"]):focus,
+.operator-authoring textarea:focus {
+  background-size: 100% 2px;
+}
+
+.field select,
+.request-table select,
+.structured-block select,
+.policy-field select,
+.device-inventory-row select,
+.domain-inventory-row select,
+.topology-add-link select,
+.topology-domain-picker select,
+.topology-link-panel select,
+.topology-module-binding__meta select,
+.topology-zoom-controls__select,
+.runtime-evidence-controls select,
+.run-bound-request-picker select,
+.json-artifact-body select,
+.evidence-agent-form select,
+.operator-authoring select,
+select:not([multiple]):not([size]) {
+  appearance: none;
+  padding-inline-end: 28px;
+  background-color: var(--control-bg);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23627480' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"),
+    linear-gradient(var(--accent), var(--accent));
+  background-repeat: no-repeat;
+  background-position:
+    right 10px center,
+    0 100%;
+  background-size:
+    12px 8px,
+    0 2px;
+  cursor: pointer;
+}
+
+.field select:hover,
+.field select:focus,
+.request-table select:hover,
+.request-table select:focus,
+.structured-block select:hover,
+.structured-block select:focus,
+select:not([multiple]):not([size]):hover,
+select:not([multiple]):not([size]):focus {
+  background-position:
+    right 10px calc(50% + 3px),
+    0 100%;
+}
+
+.field select:focus,
+.request-table select:focus,
+.structured-block select:focus,
+.policy-field select:focus,
+.device-inventory-row select:focus,
+.domain-inventory-row select:focus,
+.operator-authoring select:focus,
+select:not([multiple]):not([size]):focus {
+  background-size:
+    12px 8px,
+    100% 2px;
+}
+
+html[data-appearance="dark"] select:not([multiple]):not([size]) {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23c5d0d8' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"),
+    linear-gradient(var(--accent), var(--accent));
 }

@@ -14,13 +14,19 @@ import {
   ScanSearch,
   Workflow,
 } from "@lucide/vue";
-import { computed } from "vue";
+import { computed, watch } from "vue";
 import { navItems, useDashboard } from "../store/dashboard";
+import { useResultPageAccess } from "../features/result-surface";
 import { useI18n } from "../i18n";
 import BrandMark from "./ui/BrandMark.vue";
 
 const { state, setView, checkBridge } = useDashboard();
+const { access } = useResultPageAccess();
 const { t } = useI18n();
+watch(access, (pages) => {
+  const current = pages[state.view];
+  if (current && !current.enabled) setView("overview");
+});
 const icons = {
   overview: Gauge,
   execution: Workflow,
@@ -88,10 +94,11 @@ const bridgeDetail = computed(() => {
           v-for="item in group.items"
           :key="item.id"
           class="nav-link"
-          :class="{ active: state.view === item.id }"
+          :class="{ active: state.view === item.id, 'is-disabled': access[item.id] && !access[item.id].enabled }"
+          :disabled="Boolean(access[item.id] && !access[item.id].enabled)"
           :aria-current="state.view === item.id ? 'page' : undefined"
-          :title="t(item.description)"
-          @click="setView(item.id)"
+          :title="access[item.id] && !access[item.id].enabled ? t(access[item.id].reason) : t(item.description)"
+          @click="access[item.id]?.enabled !== false && setView(item.id)"
         >
           <component :is="icons[item.id]" :size="18" stroke-width="1.8" />
           <strong>{{ t(item.label) }}</strong>

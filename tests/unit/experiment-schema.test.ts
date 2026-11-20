@@ -243,6 +243,9 @@ describe("F8 experiment schema adapter", () => {
           { scenario_id: "s1_des_example", label: "S1 → S6 synthetic runtime example" },
           { scenario_id: "dense_des_package", label: "Dense DES Trace package (package input only)" },
           { scenario_id: "pd_disaggregation_example", label: "PD disaggregation runtime example" },
+          { scenario_id: "kernel_strategy_example", label: "Kernel strategy synthetic example" },
+          { scenario_id: "tilelang_source_example", label: "TileLang source synthetic example" },
+          { scenario_id: "execution_partition_example", label: "Execution partition synthetic example" },
         ],
         fidelity_policies: ["des"],
         input_modes: ["controls", "json"],
@@ -259,6 +262,9 @@ describe("F8 experiment schema adapter", () => {
       { value: "s1_des_example", label: "标准推理运行（合成示例）" },
       { value: "dense_des_package", label: "高密度离散事件模拟（仅导入 Trace 包）" },
       { value: "pd_disaggregation_example", label: "预填充 / 解码分离运行（PD 示例）" },
+      { value: "kernel_strategy_example", label: "Kernel 策略运行" },
+      { value: "tilelang_source_example", label: "TileLang 源码运行" },
+      { value: "execution_partition_example", label: "执行划分运行" },
     ]);
   });
 

@@ -1275,10 +1275,4 @@ function formatBlockTime(value: string | undefined): string {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .agent-block,
-  .agent-block__streaming::after {
-    animation: none;
-  }
-}
 </style>

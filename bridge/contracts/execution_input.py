@@ -94,7 +94,7 @@ def validate_execution_input(value, custom_inputs, *, scenario_id, fidelity_poli
     if value is None:
         return None
     check(value, SCHEMA)
-    if custom_inputs is None or scenario_id != "s1_des_example" or fidelity_policy != "des":
+    if custom_inputs is None or scenario_id not in {"s1_des_example", "kernel_strategy_example", "tilelang_source_example", "execution_partition_example"} or fidelity_policy != "des":
         raise RequestValidationError("Execution authoring requires explicit custom inputs and the S1→S6 DES scenario.", "/execution_input")
     clean = copy.deepcopy(value)
     def normalize(document, node):

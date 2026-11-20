@@ -341,14 +341,6 @@ function cellPath(index: number, key: string): string {
       {{ t("当前没有节点。可先设置 GPU 卡数，或从新增节点菜单选择交换机。") }}
     </p>
     <template v-else>
-      <p class="structured-note topology-group-hint">
-        {{
-          t(
-            "先给设备填写相同的计算组编号，画布会自动形成一个计算组。每张卡只有一个计算组；scale_up / scale_out 通信域在下面单独配置，不需要把一张卡拖进两个域。",
-          )
-        }}
-      </p>
-
       <ul class="device-inventory__rows">
         <li v-for="index in rowIndexes" :key="`device-row-${index}`" class="device-inventory-row">
           <span class="device-inventory-row__index">{{ index + 1 }}</span>

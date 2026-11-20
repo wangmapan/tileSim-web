@@ -1,11 +1,17 @@
 // Generated from bridge/contracts OpenAPI and JSON Schema. Do not edit by hand.
 
-export const BRIDGE_SCHEMA_SET_REVISION = "sha256:bcdc6fe220816a68247353d8d488ad682ca3b3ee585112528e12985a71b0c2a2";
+export const BRIDGE_SCHEMA_SET_REVISION = "sha256:40c3b6f0b5064fc59faf43ac78482ddb0f5de664f917ff1643f7dc7c11274cce";
 
 export type CreateRunRequest = {
   [k: string]: unknown;
 } & {
-  scenario_id: "s1_des_example" | "dense_des_package" | "pd_disaggregation_example";
+  scenario_id:
+    | "s1_des_example"
+    | "dense_des_package"
+    | "pd_disaggregation_example"
+    | "kernel_strategy_example"
+    | "tilelang_source_example"
+    | "execution_partition_example";
   fidelity_policy?: "default" | "des";
   gpu_participation_mode?: "gpu_free";
   run_name?: string | null;
@@ -1191,7 +1197,61 @@ export interface Dense {
   kv_capacity_bytes_per_rank: number | string;
   explicit_rank_execution?: boolean;
   head_dim?: number;
-  prefill_kernel_layout?: "fused" | "split";
+  prefill_kernel_layout?: "aggregate_v1" | "vllm06_eager_bf16_v1";
+  attention_qk_norm?: "none" | "rmsnorm_per_head_v1" | "rmsnorm_full_width_v1";
+  attention_des?: {
+    schema_version: "tilesim.attention_des.v1";
+    query_tile_tokens: number;
+    key_tile_tokens: number;
+    buffer_slots: number;
+    buffer_capacity_bytes: number;
+  };
+  gemm_des?: {
+    schema_version: "tilesim.gemm_des.v1";
+    tile_rows: number;
+    tile_columns: number;
+    output_buffer_slots: number;
+    output_buffer_bytes: number;
+    memory_policy: "reload_operands";
+    tile_k?: number;
+    input_buffer_slots?: number;
+    input_buffer_bytes?: number;
+    communication_group_tiles?: number;
+    operation_selectors?: string[];
+    cta_wave_slots?: number;
+  };
+  moe_des?: {
+    schema_version: "tilesim.moe_des.v1";
+    /**
+     * @minItems 1
+     * @maxItems 128
+     */
+    expert_devices: [string, ...string[]];
+    expert_tp_groups?:
+      | [string]
+      | [string, string]
+      | [string, string, string]
+      | [string, string, string, string]
+      | [string, string, string, string, string]
+      | [string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string][];
+    top_k: number;
+    tile_tokens: number;
+    buffer_slots: number;
+    buffer_capacity_bytes: number;
+    seed: number;
+    routing_rule: "round_robin_v1" | "hotspot_v1" | "observed_tokens_v1";
+    norm_topk_prob?: boolean;
+    execution_strategy?: string;
+    fused_block_size_m?: number;
+    fused_chunk_tokens?: number;
+    fused_call_variants?: {
+      [k: string]: unknown;
+    };
+    expert_capacity_tokens?: number;
+    capacity_overflow_policy?: "unbounded" | "reject" | "spill";
+  };
   kernel_efficiency?: Efficiency;
   device_placements?: {
     [k: string]: {
@@ -5685,6 +5745,59 @@ export interface OperatorExecutionDescriptor {
     [k: string]: ExecutionInput;
   };
   custom_inputs: null | ControlledCustomInputsForTheHostedS1ToS6Path;
+  authoring: null | {
+    schema_version: "tilesim.bridge.operator_execution.authoring.v1";
+    status: "available" | "unavailable" | "not_covered" | "unsupported_schema";
+    reason: string;
+    flow: null | {
+      status: "available" | "unavailable" | "not_covered" | "unsupported_schema";
+      tracks: {
+        phase: "prefill" | "decode";
+        parallel: boolean;
+        segments: {
+          kind: "step" | "layer";
+          layer_count?: number | null;
+          nodes: {
+            operation: string;
+            role: "fixed" | "replaceable";
+            label_key: string;
+          }[];
+        }[];
+      }[];
+    };
+    replaceable_operations: {
+      operation: string;
+      role: "replaceable";
+      label_key: string;
+      modes: ("kernel_strategy" | "tilelang_source" | "execution_partition")[];
+    }[];
+    instance_catalog: {
+      instance_id: string;
+      operation: string;
+      phase: "all" | "prefill" | "decode";
+      layer_index?: number;
+      label_key: string;
+    }[];
+    admission_rules: {
+      rule_id: string;
+      path: string;
+      message_key: string;
+    }[];
+    scenario_qualification: {
+      [k: string]: {
+        status: "available" | "unavailable" | "not_covered" | "unsupported_schema";
+        scenarios: string[];
+        fidelity_policies: string[];
+        input_modes: string[];
+      };
+    };
+    rank_catalog: {
+      status: "available" | "unavailable" | "not_covered" | "unsupported_schema";
+      reason: string;
+      devices: string[];
+      participants: string[];
+    };
+  };
 }
 export interface OperatorExecutionValidation {
   status: "available";

@@ -14,6 +14,8 @@
 
 ## 正式 Bridge 合同与后端路径
 
+`GET /api/operator-execution` 还发布后端 authoring catalog：Dense layer body、replaceable operation roles、instance catalog、准入规则目录、场景资格和 topology rank catalog。前端不再从 Dense 字段、层数或 scenario ID 推导流程、实例或准入资格；catalog 不可用时 fail closed。
+
 新增 `execution-input.schema.json`、`operator-execution.schema.json`、`operator-validation.schema.json`，扩展 create-run-request / run / bridge-api / OpenAPI，重新生成客户端与类型。custom-run-inputs 保持 runtime_trace + topology 原合同，不塞入未声明字段。
 
 `GET /api/operator-execution` 对身份匹配的当前 CLI 在临时目录执行三种来源的准入探测，返回每种 available/unavailable 与原因。身份不匹配时 fail closed。`POST /api/operator-execution/validate` 使用完整 CreateRunRequest 执行同一准备和真实 CLI；创建运行还会再次准入，不能重用过期浏览器收据绕过后端校验。探测和校验使用现有 Week7 CLI 互斥槽。

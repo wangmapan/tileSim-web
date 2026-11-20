@@ -46,15 +46,17 @@ if (-not $WithoutEvidenceAgent -and (Test-Path -LiteralPath $EvidenceAgentConfig
             -EnableExplorationModelCandidates:$EnableExplorationModelCandidates
     } catch {
         $message = [string]$_.Exception.Message
-        if ($message -like "*authenticated capability probe*") {
-            [ordered]@{
-                availability = "mismatch"
-                configured = $true
-                warning = "The authenticated capability probe did not match the configured Provider, model, and revision. TileSim Web started without Evidence Agent; correct the model service settings and restart to enable it."
-            } | ConvertTo-Json -Compress
-            exit 0
-        }
-        throw
+        & (Join-Path $PSScriptRoot "start-backend.ps1") `
+            -ManifestPath $ManifestPath `
+            -TracePackageRoot $TracePackageRoot `
+            -WslDistro $WslDistro
+        if ($LASTEXITCODE -ne 0) { throw "Bridge startup returned exit code $LASTEXITCODE." }
+        [ordered]@{
+            availability = "unavailable"
+            configured = $true
+            warning = "TileSim Web started without Evidence Agent. $message"
+        } | ConvertTo-Json -Compress
+        exit 0
     }
 } else {
     & (Join-Path $PSScriptRoot "start-backend.ps1") `

@@ -22,6 +22,7 @@ import {
   readExperimentInputDraft,
   saveExperimentInputDraft,
   runExperiment,
+  shouldLoadDefaultTemplate,
   templateHydrationRequestIsCurrent,
   fetchTracePackageCatalog,
   inspectTracePackage,
@@ -31,7 +32,7 @@ import {
 import { UNPUBLISHED_CONTEXT_REVISION, createPageContextRevisionKeeper } from "../entities/agent-context";
 import { useDashboard } from "../store/dashboard";
 import { useI18n } from "../i18n";
-import { OperatorAuthoringPanel } from "../features/kernel-authoring";
+import { StepReplacementPanel } from "../features/kernel-authoring";
 
 const props = defineProps({
   agentContextPublisher: { type: Function, default: null },
@@ -63,15 +64,13 @@ const executionReady = ref(true);
 function executionChanged(input, ready) {
   executionInput.value = input;
   executionReady.value = ready;
+  if (input && form.fidelity_policy !== "des") form.fidelity_policy = "des";
 }
-function loadExecutionExample(custom) {
+function applyVerifiedWorkload(custom) {
   fenceTemplateForUserInput();
-  mode.value = "json";
-  form.scenario_id = "s1_des_example";
-  form.fidelity_policy = "des";
   runtimeJson.value = JSON.stringify(custom.runtime_trace, null, 2);
   topologyJson.value = JSON.stringify(custom.topology, null, 2);
-  designSpaceJson.value = "";
+  if (form.fidelity_policy !== "des") form.fidelity_policy = "des";
 }
 /** The experiment page opens with the complete structured input surface. */
 const structuredInput = ref(true);
@@ -94,12 +93,15 @@ watch(
     inputDraftRestored = true;
     inputDraftRevision.value = revision;
     // Never overwrite input already typed while the manifest was loading.
-    if (runtimeJson.value || topologyJson.value || mode.value !== "controls") return;
-    const saved = readExperimentInputDraft(revision);
-    if (!saved) return;
-    mode.value = saved.mode;
-    runtimeJson.value = saved.runtimeJson;
-    topologyJson.value = saved.topologyJson;
+    if (!(runtimeJson.value || topologyJson.value || mode.value !== "controls")) {
+      const saved = readExperimentInputDraft(revision);
+      if (saved) {
+        mode.value = saved.mode;
+        runtimeJson.value = saved.runtimeJson;
+        topologyJson.value = saved.topologyJson;
+      }
+    }
+    void ensureDefaultTemplate();
   },
   { immediate: true },
 );
@@ -309,11 +311,12 @@ watch(
 // Scalar controls are user input too.  The automatic template request can be
 // in flight before the first control is touched; without fencing this object,
 // its response could hydrate the JSON documents afterwards and project the
-// template's value back over the user's edit.
+// template's value back over the user's edit. Reconciling the form back onto
+// the descriptor defaults is not an edit, and must not cancel that load.
 watch(
   () => form.parameterValues,
   () => {
-    if (applyingTemplate) return;
+    if (applyingTemplate || scalarsMatchDefaults()) return;
     inputMutationToken += 1;
     if (activeTemplateController) {
       templateRequestToken += 1;
@@ -391,6 +394,10 @@ async function requestExperimentTemplate(explicit) {
       try {
         runtimeJson.value = JSON.stringify(template.runtime_trace, null, 2);
         topologyJson.value = JSON.stringify(template.topology, null, 2);
+        if (template.execution_input) {
+          executionInput.value = template.execution_input;
+          executionReady.value = true;
+        }
       } finally {
         applyingTemplate = false;
       }
@@ -413,46 +420,67 @@ async function requestExperimentTemplate(explicit) {
   return promise;
 }
 
+function scalarsMatchDefaults() {
+  const fields = surface.value.controlGroups.flatMap((group) => group.fields);
+  return fields.every((field) => {
+    const initial = field.explicitDefaultAvailable ? field.defaultValue : undefined;
+    return form.parameterValues[field.fieldId] === initial;
+  });
+}
+
 /**
- * Give the Agent a real structured scenario to reason about on first entry.
- * This is context hydration only: it never opens the editor, changes the
- * submission mode, or creates a run. A partially entered draft always wins.
+ * A new experiment with no runtime or topology document loads the current
+ * scenario template into the JSON documents. A restored or typed document
+ * wins. Descriptor defaults and an empty document are not a draft. This does
+ * not create a run.
  */
-async function ensureAgentStructuredContext() {
-  const manifest = state.bridge.manifest;
-  const hasScalarDraft = Object.values(form.parameterValues || {}).some(
-    (value) => value !== undefined && value !== null && value !== "",
-  );
+async function ensureDefaultTemplate() {
   if (
-    !inputDraftRestored ||
-    !state.bridge.connected ||
-    !state.bridge.available ||
-    state.bridge.checking ||
-    !manifest ||
-    surface.value.contractStatus === "contract_error" ||
-    !surface.value.inputModes.includes("json") ||
-    (mode.value !== "controls" && mode.value !== "json") ||
-    hasScalarDraft ||
-    runtimeJson.value.trim() ||
-    topologyJson.value.trim()
+    !shouldLoadDefaultTemplate({
+      draftRestored: inputDraftRestored,
+      connected: state.bridge.connected,
+      available: state.bridge.available,
+      checking: state.bridge.checking,
+      hasManifest: Boolean(state.bridge.manifest),
+      contractError: surface.value.contractStatus === "contract_error",
+      jsonModeAvailable: surface.value.inputModes.includes("json"),
+      mode: mode.value,
+      runtimeJson: runtimeJson.value,
+      topologyJson: topologyJson.value,
+    })
   ) {
     return;
   }
-  const key = `${form.scenario_id}:${manifest.schema_set_revision}`;
-  if (agentTemplateLoadKey === key) return;
-  if (agentTemplateLoadPromise) return agentTemplateLoadPromise;
-  if (runtimeJson.value.trim() || topologyJson.value.trim()) return;
   return requestExperimentTemplate(false);
+}
+
+function ensureAgentStructuredContext() {
+  return ensureDefaultTemplate();
 }
 
 watch(mode, () => invalidateTemplateRequest());
 watch(
   () => form.scenario_id,
   (next, previous) => {
-    if (next !== previous) {
-      agentTemplateLoadKey = "";
-      invalidateTemplateRequest();
-    }
+    if (next === previous) return;
+    agentTemplateLoadKey = "";
+    invalidateTemplateRequest();
+    void requestExperimentTemplate(true).catch((error) => {
+      notify(t("加载模板失败：{message}", { message: error.message }), "danger");
+    });
+  },
+);
+watch(
+  () => [
+    state.bridge.connected,
+    state.bridge.available,
+    state.bridge.checking,
+    state.bridge.manifest?.schema_set_revision,
+    surface.value.contractStatus,
+    mode.value,
+  ],
+  () => {
+    void ensureDefaultTemplate();
   },
 );
 
@@ -698,9 +726,13 @@ async function submit() {
       fieldPath.value = errorTarget?.fieldPath || "";
     }
     const fieldPathLabel = errorFieldPath ? `（${errorFieldPath}）` : "";
+    const failureMessage =
+      error.message === "Dense execution requires dynamic request rows (phase=request)."
+        ? "算子执行需要阶段为 request 的动态请求。当前请求是按 Prefill 或 Decode 分行的。"
+        : error.message;
     runStatus.value = intakeRejection.value
       ? t("输入在 intake 阶段被拒绝，尚未创建 run")
-      : t("运行失败：{message}{fieldPath}", { message: error.message, fieldPath: fieldPathLabel });
+      : t("运行失败：{message}{fieldPath}", { message: failureMessage, fieldPath: fieldPathLabel });
     notify(runStatus.value, "danger");
   } finally {
     if (waitController === controller) {
@@ -837,14 +869,17 @@ async function loadBundle(event) {
           @inspect="inspectSelectedTracePackage"
           @refresh="loadTracePackages(true)"
         />
-        <OperatorAuthoringPanel
+        <StepReplacementPanel
+          v-if="mode !== 'trace_package'"
           :backend-identity="backendRevision"
           :revision="state.bridge.manifest?.schema_set_revision || ''"
           :request="requestPreview.request"
           :runtime-json="runtimeJson"
           :topology-json="topologyJson"
+          :scenario-id="form.scenario_id"
+          :fidelity="form.fidelity_policy"
           @change="executionChanged"
-          @example="loadExecutionExample"
+          @apply-example="applyVerifiedWorkload"
         />
         <DesignSpaceInputPanel
           v-if="mode !== 'trace_package'"

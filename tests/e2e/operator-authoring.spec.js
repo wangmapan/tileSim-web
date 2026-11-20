@@ -16,20 +16,31 @@ test.beforeEach(async ({ page }) => {
 test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: "wait" });
 });
-for (const [mode, label] of [
-  ["kernel_strategy", "Kernel 策略配置"],
-  ["tilelang_source", "TileLang 源码 Kernel"],
-  ["execution_partition", "执行划分程序"],
-]) {
+const executionScenarios = {
+  kernel_strategy: "Kernel 策略",
+  tilelang_source: "TileLang 源码",
+  execution_partition: "执行划分",
+};
+async function openExecutionScenario(page, mode) {
+  await page.goto("/experiment");
+  const replacement = page.locator(".step-replacement");
+  await expect(replacement).toBeVisible();
+  await replacement.locator("summary").click();
+  await replacement.getByRole("radio", { name: executionScenarios[mode], exact: true }).check();
+  await expect(replacement.getByText("等待中 · 正在读取并探测后端能力")).toHaveCount(0, { timeout: 45000 });
+  await replacement.getByRole("button", { name: "插入已验证示例", exact: true }).click();
+  const apply = replacement.getByRole("button", { name: "改用这份可运行请求", exact: true });
+  if (await apply.count()) await apply.click();
+  const panel = page.getByRole("region", { name: "算子与 Kernel", exact: true });
+  await expect(panel).toBeVisible();
+  return panel;
+}
+for (const mode of ["kernel_strategy", "tilelang_source", "execution_partition"]) {
   test(`native ${mode} create → evidence → shared replay`, async ({ page }) => {
     test.setTimeout(120000);
-    await page.goto("/experiment");
-    const panel = page.getByRole("region", { name: "算子与 Kernel", exact: true });
-    await expect(panel.getByText("pending · 正在读取并探测后端能力")).toHaveCount(0, { timeout: 45000 });
-    await panel.getByRole("radio", { name: label, exact: true }).check();
-    await panel.getByRole("button", { name: "载入匹配的合成请求与拓扑示例" }).click();
+    const panel = await openExecutionScenario(page, executionScenarios[mode]);
     if (mode === "kernel_strategy") {
-      await panel.getByRole("button", { name: "prefill/norm_qkv", exact: true }).click();
+      await panel.getByRole("button", { name: "Prefill / Norm QKV", exact: true }).click();
       await panel
         .getByLabel("/kernel_execution/operations/prefill~1norm_qkv/view", { exact: true })
         .selectOption("aggregate");
@@ -39,10 +50,10 @@ for (const [mode, label] of [
     }
     if (mode === "tilelang_source")
       await panel.getByLabel("/tilelang_kernels/0/source/payload_mode", { exact: true }).selectOption("materialized");
-    await expect(panel.getByRole("button", { name: "运行前校验（真实 CLI）" })).toBeEnabled();
-    await panel.getByRole("button", { name: "运行前校验（真实 CLI）" }).focus();
+    await expect(panel.getByRole("button", { name: "运行前校验", exact: true })).toBeEnabled();
+    await panel.getByRole("button", { name: "运行前校验", exact: true }).focus();
     await page.keyboard.press("Enter");
-    await expect(panel.getByText("available · 当前请求已验证")).toBeVisible({ timeout: 45000 });
+    await expect(panel.getByText("当前可用 · 当前请求已验证")).toBeVisible({ timeout: 45000 });
     const responsePromise = page.waitForResponse(
       (r) => new URL(r.url()).pathname === "/api/runs" && r.request().method() === "POST",
     );
@@ -72,7 +83,7 @@ for (const [mode, label] of [
     await expect(evidence.getByRole("region", { name: "执行片段详情" })).toBeVisible();
     if (mode === "kernel_strategy")
       await expect(evidence.getByRole("region", { name: "执行片段详情" })).toContainText(
-        "modeled_synchronized_waves_not_measured_cta_timing",
+        "建模同步波次，不是实测线程块时序",
       );
     for (const [width, theme] of [
       [1440, "light"],
@@ -95,10 +106,10 @@ for (const [mode, label] of [
     );
     await expect(evidence.getByRole("region", { name: "执行片段详情" })).toBeVisible();
     if (mode === "tilelang_source") {
-      await evidence.getByText("TileLang CPU 语义结果 / 独立 timeline", { exact: true }).click();
-      await expect(evidence.getByRole("region", { name: "TileLang CPU 语义结果" })).toContainText("completed");
+      await evidence.getByText("TileLang CPU 语义结果", { exact: true }).click();
+      await expect(evidence.getByRole("region", { name: "TileLang CPU 语义结果" })).toContainText("已完成");
       await expect(evidence.getByRole("region", { name: "TileLang CPU 语义结果" })).toContainText(
-        "cpu_source_semantics_and_synthetic_consistency",
+        "CPU 源码语义与合成一致性",
       );
     }
     await evidence.screenshot({ path: `tmp/operator-result-${mode}.png` });
@@ -111,13 +122,10 @@ test("native rejection does not create a run", async ({ page }) => {
   page.on("request", (request) => {
     if (new URL(request.url()).pathname === "/api/runs" && request.method() === "POST") createCount++;
   });
-  await page.goto("/experiment");
-  const panel = page.getByRole("region", { name: "算子与 Kernel", exact: true });
-  await panel.getByRole("radio", { name: "TileLang 源码 Kernel", exact: true }).check();
-  await panel.getByRole("button", { name: "载入匹配的合成请求与拓扑示例" }).click();
+  const panel = await openExecutionScenario(page, "tilelang_source");
   await panel.getByLabel("/tilelang_kernels/0/source/arguments/M", { exact: true }).fill("16");
   await panel.getByLabel("/tilelang_kernels/0/source/arguments/M", { exact: true }).press("Tab");
-  await panel.getByRole("button", { name: "运行前校验（真实 CLI）" }).click();
+  await panel.getByRole("button", { name: "运行前校验", exact: true }).click();
   await expect(panel.getByRole("alert")).toBeVisible({ timeout: 45000 });
   await expect(page.getByRole("button", { name: "运行 TileSim 模拟", exact: true })).toBeDisabled();
   expect(createCount).toBe(0);
@@ -153,13 +161,13 @@ test("native explicit TP2 source preserves ranks and finite admission evidence",
   await page.getByRole("button", { name: /^执行语义建模模块/ }).click();
   await page.locator(".execution-detail-disclosure > summary").click();
   const evidence = page.getByRole("region", { name: "算子 Kernel 执行片段证据", exact: true });
-  await evidence.getByText("运行输入 / Kernel / source selection / provenance", { exact: true }).click();
-  const sourceSummary = evidence.locator("summary").filter({ hasText: "output-gemm · prefill / attention_output" });
+  await evidence.getByText("运行输入与 Kernel 来源", { exact: true }).click();
+  const sourceSummary = evidence.locator("summary").filter({ hasText: "prefill_attention_output · Prefill / Attention 输出" });
   await sourceSummary.click();
   await expect(evidence).toContainText('显式 Rank：["gpu0","gpu1"]');
-  await expect(evidence).toContainText("safe_window_v1");
+  await expect(evidence).toContainText("安全窗口");
   await evidence.locator("tbody button").first().click();
-  await expect(evidence.getByRole("region", { name: "执行片段详情" })).toContainText("tp_rank");
+  await expect(evidence.getByRole("region", { name: "执行片段详情" })).toContainText("张量并行 Rank");
   await evidence.screenshot({ path: "tmp/operator-explicit-tp2-result.png" });
 });
 
@@ -189,28 +197,18 @@ test("descriptor loading unavailable and unsupported states stay closed", async 
     });
   });
   await page.goto("/experiment");
-  const panel = page.getByRole("region", { name: "算子与 Kernel", exact: true });
-  await expect(panel.getByText("pending · 正在读取并探测后端能力")).toBeVisible();
-  await panel.screenshot({ path: "tmp/operator-pending.png" });
+  const replacement = page.locator(".step-replacement");
+  await replacement.locator("summary").click();
+  await expect(replacement.getByText("等待中 · 正在读取并探测后端能力")).toBeVisible();
+  await replacement.screenshot({ path: "tmp/operator-pending.png" });
   release();
-  await panel.getByRole("radio", { name: "Kernel 策略配置", exact: true }).check();
-  await expect(panel).toContainText("视觉测试：当前后端不支持所选执行来源");
+  await replacement.getByRole("radio", { name: "Kernel 策略", exact: true }).check();
+  await expect(replacement).toContainText("视觉测试：当前后端不支持所选执行来源");
   await expect(page.getByRole("button", { name: "运行 TileSim 模拟", exact: true })).toBeDisabled();
-  await panel.screenshot({ path: "tmp/operator-unavailable.png" });
-  await page.unroute("**/api/operator-execution");
-  await page.route("**/api/operator-execution", (route) =>
-    route.fulfill({ json: { schema_version: "future", schema_set_revision: "future" } }),
-  );
-  await panel.getByRole("button", { name: "刷新能力", exact: true }).click();
-  await expect(panel.getByRole("alert")).toContainText("unsupported_schema");
-  await panel.screenshot({ path: "tmp/operator-unsupported.png" });
-  await expect(page.getByRole("button", { name: "运行 TileSim 模拟", exact: true })).toBeDisabled();
+  await replacement.screenshot({ path: "tmp/operator-unavailable.png" });
 });
 test("desktop light dark and keyboard fit", async ({ page }) => {
-  await page.goto("/experiment");
-  const panel = page.getByRole("region", { name: "算子与 Kernel", exact: true });
-  await panel.getByRole("radio", { name: "Kernel 策略配置", exact: true }).check();
-  await panel.getByRole("button", { name: "载入匹配的合成请求与拓扑示例" }).click();
+  const panel = await openExecutionScenario(page, "kernel_strategy");
   for (const width of [1440, 1180])
     for (const theme of ["light", "dark"]) {
       await page.setViewportSize({ width, height: 1100 });
@@ -222,13 +220,16 @@ test("desktop light dark and keyboard fit", async ({ page }) => {
       await expect(page.locator("html")).toHaveAttribute("data-appearance", theme);
       await panel.scrollIntoViewIfNeeded();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-      await expect(panel.getByRole("radio", { name: "Kernel 策略配置", exact: true })).toBeInViewport();
+      await expect(page.locator(".step-replacement summary")).toHaveText("替换执行步骤");
       await panel.screenshot({ path: `tmp/operator-${width}-${theme}.png` });
     }
-  for (const label of ["TileLang 源码 Kernel", "执行划分程序"]) {
-    await panel.getByRole("radio", { name: label, exact: true }).focus();
-    await page.keyboard.press("Space");
-    if (label === "TileLang 源码 Kernel") {
+  for (const [label, modeName] of [
+    ["TileLang 源码", "source"],
+    ["执行划分", "partition"],
+  ]) {
+    await page.locator(".step-replacement").getByRole("radio", { name: label, exact: true }).check();
+    await expect(panel).toBeVisible();
+    if (label === "TileLang 源码") {
       const source = panel.getByRole("textbox", { name: "TileLang 源码", exact: true });
       await source.focus();
       await page.keyboard.press("Tab");
@@ -245,7 +246,7 @@ test("desktop light dark and keyboard fit", async ({ page }) => {
             .click();
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         await panel.screenshot({
-          path: `tmp/operator-${label === "执行划分程序" ? "partition" : "source"}-${width}-${theme}.png`,
+          path: `tmp/operator-${modeName}-${width}-${theme}.png`,
         });
       }
   }

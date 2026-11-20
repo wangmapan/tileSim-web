@@ -547,6 +547,32 @@ class ReleaseIdentityTest(unittest.TestCase):
         for field, expected in web_fields.items():
             self.assertEqual(value[field], expected)
 
+    def test_backend_identity_reuses_a_recent_worktree_digest(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest_path = root / "manifest.json"
+            manifest_path.write_text(
+                json.dumps(
+                    {
+                        "deployment_mode": "local_worktree_snapshot",
+                        "backend_source_revision": "2" * 40,
+                        "build_revision": "2" * 40,
+                        "source_state_digest": "3" * 64,
+                        "build_state_digest": "3" * 64,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            with (
+                mock.patch.object(server.identity, "git_value", return_value="2" * 40),
+                mock.patch.object(server.identity, "worktree_state_digest", return_value="3" * 64) as digest,
+            ):
+                first = server.identity.backend_identity(root, root / "TileSimCLI", manifest_path)
+                second = server.identity.backend_identity(root, root / "TileSimCLI", manifest_path)
+            self.assertEqual(digest.call_count, 1)
+            self.assertEqual(first["source_state_digest"], second["source_state_digest"])
+            self.assertTrue(second["versions_match"])
+
 
 class DesignSpaceBridgeTest(unittest.TestCase):
     def test_worktree_digest_tracks_uncommitted_content(self) -> None:
@@ -1426,6 +1452,30 @@ class BridgeApiContractTest(unittest.TestCase):
             error["error"]["code"],
             "agent_orchestration_capability_snapshot_unavailable",
         )
+
+    def test_orchestration_metadata_uses_the_manifest_web_revision_without_git(self) -> None:
+        release = {
+            "web_source_revision": "a" * 40,
+            "web_build_revision": "a" * 40,
+        }
+        with (
+            mock.patch.object(server, "deployment_manifest", return_value=release),
+            mock.patch.object(
+                server,
+                "load_catalog",
+                return_value={"catalog_revision": "catalog", "contract_package_revision": "contracts"},
+            ),
+            mock.patch.object(
+                server,
+                "harness_backend_identity",
+                return_value={"source_revision": "b" * 40},
+            ),
+            mock.patch.object(server.identity, "git_value") as git,
+        ):
+            metadata = server.agent_orchestration_capability_release_metadata()
+        git.assert_not_called()
+        self.assertEqual(metadata["web_source_revision"], "a" * 40)
+        self.assertEqual(metadata["backend_revision"], "b" * 40)
 
     def test_catalog_and_capabilities_publish_stable_run_surface_types(self) -> None:
         status, catalog, _ = self.request("/api/catalog")

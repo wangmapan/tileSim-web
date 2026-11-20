@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import { SlidersHorizontal } from "@lucide/vue";
 import { useI18n } from "../../i18n";
 import InlineHelp from "../../components/InlineHelp.vue";
+import SelectMenu from "../../components/SelectMenu.vue";
 import {
   describeBounds,
   advancedRuntimePolicyKeys,
@@ -215,27 +216,29 @@ function fieldPathFor(key: string): string {
               t("后端默认 {value}（未写入）", { value: backendDefault(field) })
             }}</small>
           </span>
-          <select
+          <SelectMenu
             v-if="field.kind === 'enum'"
-            :value="displayValue(field)"
+            :model-value="displayValue(field)"
             :title="boundsHint(field).title"
             :aria-invalid="fieldPath === fieldPathFor(field.key)"
+            :options="[
+              { value: '', label: t('未设置（省略字段）') },
+              ...field.enumValues.map((option) => ({ value: option, label: option })),
+            ]"
             @change="updateEnum(field, $event)"
-          >
-            <option value="">{{ t("未设置（省略字段）") }}</option>
-            <option v-for="option in field.enumValues" :key="option" :value="option">{{ option }}</option>
-          </select>
-          <select
+          />
+          <SelectMenu
             v-else-if="field.kind === 'boolean'"
-            :value="displayValue(field)"
+            :model-value="displayValue(field)"
             :title="boundsHint(field).title"
             :aria-invalid="fieldPath === fieldPathFor(field.key)"
+            :options="[
+              { value: '', label: t('后端默认 {value}（省略字段）', { value: backendDefault(field) }) },
+              { value: 'true', label: 'true' },
+              { value: 'false', label: 'false' },
+            ]"
             @change="updateBoolean(field, $event)"
-          >
-            <option value="">{{ t("后端默认 {value}（省略字段）", { value: backendDefault(field) }) }}</option>
-            <option value="true">true</option>
-            <option value="false">false</option>
-          </select>
+          />
           <input
             v-else
             :value="displayValue(field)"

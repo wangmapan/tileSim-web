@@ -34,6 +34,24 @@ SCENARIO_OPTIONS = (
         "available": True,
         "unavailable_reason": None,
     },
+    {
+        "scenario_id": "kernel_strategy_example",
+        "label": "Kernel strategy synthetic example",
+        "available": True,
+        "unavailable_reason": None,
+    },
+    {
+        "scenario_id": "tilelang_source_example",
+        "label": "TileLang source synthetic example",
+        "available": True,
+        "unavailable_reason": None,
+    },
+    {
+        "scenario_id": "execution_partition_example",
+        "label": "Execution partition synthetic example",
+        "available": True,
+        "unavailable_reason": None,
+    },
 )
 
 REQUESTED_FIDELITY_OPTIONS = (

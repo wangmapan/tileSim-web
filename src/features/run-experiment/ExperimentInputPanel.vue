@@ -13,6 +13,7 @@ import {
 import { computed, ref, watch } from "vue";
 import { useI18n } from "../../i18n";
 import InlineHelp from "../../components/InlineHelp.vue";
+import SelectMenu from "../../components/SelectMenu.vue";
 import DomainInventoryForm from "./DomainInventoryForm.vue";
 import RequestTableForm from "./RequestTableForm.vue";
 import RuntimeEngineForm from "./RuntimeEngineForm.vue";
@@ -22,6 +23,7 @@ import {
   clearParticipants,
   parseJsonDocument,
   patchJsonDocument,
+  runtimeRequestsOf,
   rewriteParticipantsForExistingTp,
   rewriteRequestParallelism,
   readControlPointer,
@@ -189,11 +191,35 @@ function deviceIdsFromTopology(text) {
 }
 
 /**
+ * A request row already agrees with a device inventory when every named
+ * participant is in that inventory and its TP matches the participant count.
+ * Scenario templates replace the request table and the topology together, so
+ * that matched pair must not be treated as a manual card-count edit.
+ */
+function requestsMatchDeviceSet(runtimeText, deviceIds) {
+  const parsed = parseJsonDocument(runtimeText, "Runtime trace");
+  if (!parsed.ok || !Array.isArray(parsed.value.requests)) return false;
+  const allowed = new Set(deviceIds);
+  return parsed.value.requests.every((row) => {
+    if (!row || typeof row !== "object" || Array.isArray(row)) return false;
+    const participants = row.participants;
+    if (participants == null) {
+      const degree = Number(row.tp_degree);
+      return !Number.isFinite(degree) || degree <= deviceIds.length;
+    }
+    if (!Array.isArray(participants) || participants.some((id) => typeof id !== "string" || !allowed.has(id)))
+      return false;
+    return typeof row.tp_degree !== "number" || row.tp_degree === participants.length;
+  });
+}
+
+/**
  * Assistant plans can resize topology/devices without going through the
  * DeviceInventoryForm's native input event. Observe that same document change
  * so the coupled TP/participants decision is still required and visible.
  */
 let previousDeviceIds = null;
+let observedRuntime = "";
 
 function setPairingPrompt(ids) {
   pairingPrompt.value = ids.length ? { ids } : null;
@@ -205,9 +231,15 @@ watch(
   (next) => {
     const current = deviceIdsFromTopology(next);
     const previous = previousDeviceIds;
+    const runtimeChanged = runtimeJson.value !== observedRuntime;
     previousDeviceIds = current;
+    observedRuntime = runtimeJson.value;
     if (!structuredInputVisible.value || !current || !previous || current.length === previous.length) return;
     if (!runtimeJson.value.trim()) return;
+    if (runtimeChanged && requestsMatchDeviceSet(runtimeJson.value, current)) {
+      setPairingPrompt([]);
+      return;
+    }
     setPairingPrompt(current);
   },
   { immediate: true },
@@ -340,6 +372,9 @@ watch(
   [runtimeJson, topologyJson, structuredInput, controlFields],
   () => {
     if (!structuredInputVisible.value) return;
+    // An empty pair is not a document yet. Projecting "not found" onto the
+    // knobs would look like a user edit and block the default template.
+    if (!runtimeJson.value.trim() && !topologyJson.value.trim()) return;
     const next = { ...(form.value.parameterValues || {}) };
     let changed = false;
     for (const field of controlFields.value) {
@@ -362,6 +397,36 @@ watch(
 watch(mode, (next) => {
   if (next !== "controls") setPairingPrompt([]);
 });
+
+const experimentModelId = computed(() => {
+  const parsed = parseJsonDocument(runtimeJson.value, "Runtime trace");
+  if (!parsed.ok) return "";
+  const ids = new Set();
+  for (const row of runtimeRequestsOf(parsed.value) || []) {
+    if (row && typeof row === "object" && !Array.isArray(row) && typeof row.model_id === "string" && row.model_id.trim())
+      ids.add(row.model_id.trim());
+  }
+  return ids.size === 1 ? [...ids][0] : "";
+});
+const experimentModelOptions = computed(() => {
+  const catalog = props.modelIds.filter((value) => typeof value === "string" && value.trim());
+  return experimentModelId.value && !catalog.includes(experimentModelId.value)
+    ? [experimentModelId.value, ...catalog]
+    : catalog;
+});
+function setExperimentModel(event) {
+  const modelId = event.target.value;
+  if (!modelId || !runtimeJson.value.trim()) return;
+  try {
+    runtimeJson.value = patchJsonDocument(runtimeJson.value, "Runtime trace", (draft) => {
+      for (const row of runtimeRequestsOf(draft) || []) {
+        if (row && typeof row === "object" && !Array.isArray(row)) row.model_id = modelId;
+      }
+    });
+  } catch {
+    /* An unreadable runtime document keeps its current text. */
+  }
+}
 </script>
 
 <template>
@@ -371,6 +436,20 @@ watch(mode, (next) => {
         <span>02</span>
         <h2>{{ t("输入方式") }}</h2>
       </header>
+      <label class="field experiment-model-field">
+        <span>{{ t("模型") }}</span>
+        <SelectMenu
+          aria-label="模型"
+          data-input-path="/experiment/model_id"
+          :model-value="experimentModelId"
+          :disabled="!experimentModelOptions.length"
+          :options="[
+            ...(!experimentModelId ? [{ value: '', label: t('选择模型') }] : []),
+            ...experimentModelOptions.map((modelId) => ({ value: modelId, label: modelId })),
+          ]"
+          @change="setExperimentModel"
+        />
+      </label>
       <div class="experiment-input-toolbar">
         <div class="segmented-control">
           <button
@@ -564,7 +643,6 @@ watch(mode, (next) => {
                   v-else-if="activeModule === 'requests' && runtimeJson.trim()"
                   v-model="runtimeJson"
                   :topology-json="topologyJson"
-                  :model-ids="props.modelIds"
                   :field-path="fieldPath"
                   :error-message="errorMessage"
                 />

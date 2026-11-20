@@ -19,9 +19,31 @@ import {
   buildRunVerdict,
   ReportCoveragePanel,
 } from "../features/report-coverage";
+import { useResultPageAccess } from "../features/result-surface";
 
 const { state, dashboardView, setView } = useDashboard();
+const { access, operator, source, sources } = useResultPageAccess();
 const { t } = useI18n();
+const kernelShape = computed(() => {
+  const parameters = source.value?.parameters;
+  if (!parameters || parameters.M == null || parameters.N == null || parameters.K == null) return "";
+  return `${parameters.M}×${parameters.N}×${parameters.K}`;
+});
+const replacementSummary = computed(() => {
+  const rows = sources.value;
+  if (!rows.length) return { value: t("未报告"), hint: t("这次运行没有替换来源摘要") };
+  if (rows.length === 1) {
+    return {
+      value: rows[0]?.selection_id || t("未报告"),
+      hint: kernelShape.value || rows[0]?.cost_scope || t("单步替换"),
+    };
+  }
+  const ids = rows.map((row) => row.selection_id).filter(Boolean);
+  return {
+    value: t("{count} 处替换", { count: rows.length }),
+    hint: ids.length ? ids.join(" · ") : t("多步替换"),
+  };
+});
 const networkSummary = computed(() => state.bundle.metrics?.system_summary);
 const previewDomains = computed(() => networkSummary.value?.fabric_domain_utilization?.slice(0, 6) || []);
 const runVerdict = computed(() => buildRunVerdict(state.bundle));
@@ -113,13 +135,13 @@ const primarySubsystemName = computed(() => {
           <StatusPill :value="failedRun ? 'failed' : dashboardView.overview.status.value || 'unknown'" />
         </div>
         <div class="hero-measure">
-          <div>
-            <strong>{{ stateText(dashboardView.overview.endToEndLatencyUs, durationText) }}</strong
-            ><small v-if="dashboardView.overview.endToEndLatencyUs.availability === 'available'">µs</small>
-          </div>
+          <strong>{{ stateText(dashboardView.overview.endToEndLatencyUs, durationText) }}</strong
+          ><small v-if="dashboardView.overview.endToEndLatencyUs.availability === 'available'">µs</small>
           <span class="hero-measure__label">
-            {{ t("本次模拟总时长") }}
-            <InlineHelp :text="stateHint(dashboardView.overview.endToEndLatencyUs, t('仿真时间，非程序运行耗时'))" />
+            {{ t("本次运行报告时长") }}
+            <InlineHelp
+              :text="stateHint(dashboardView.overview.endToEndLatencyUs, t('报告提供的模拟时长，非程序运行耗时'))"
+            />
           </span>
         </div>
         <nav
@@ -127,15 +149,23 @@ const primarySubsystemName = computed(() => {
           :aria-label="t('分析路径')"
           data-help-anchor="overview-actions"
         >
-          <button class="button" @click="setView('execution')">{{ t("查看执行过程") }}<Workflow :size="16" /></button>
-          <button class="button" @click="setView('metrics')">{{ t("查看性能指标") }}<ArrowRight :size="16" /></button>
+          <button v-if="access.execution?.enabled !== false" class="button" @click="setView('execution')">
+            {{ t("查看执行过程") }}<Workflow :size="16" />
+          </button>
+          <button v-if="access.metrics?.enabled !== false" class="button" @click="setView('metrics')">
+            {{ t("查看性能指标") }}<ArrowRight :size="16" />
+          </button>
           <button class="button" @click="setView('validation')">{{ t("结果可信度") }}</button>
         </nav>
       </div>
       <div class="analysis-stage__secondary overview-primary-action" data-help-anchor="overview-finding">
         <article v-if="state.bundle.run?.bottleneck_report" class="finding-panel">
           <h2>{{ primarySubsystemName }}</h2>
-          <button class="button button--secondary" @click="setView('attribution')">
+          <button
+            v-if="access.attribution?.enabled !== false"
+            class="button button--secondary"
+            @click="setView('attribution')"
+          >
             {{ t("查看归因证据") }}<ArrowRight :size="16" />
           </button>
           <details class="finding-raw-disclosure">
@@ -159,6 +189,13 @@ const primarySubsystemName = computed(() => {
 
     <section class="stat-grid" data-help-anchor="overview-metrics">
       <StatCard
+        v-if="operator"
+        :label="t('替换来源')"
+        :value="replacementSummary.value"
+        :hint="replacementSummary.hint"
+      />
+      <StatCard
+        v-else
         :label="t('吞吐')"
         :value="
           stateText(dashboardView.overview.throughputRequestsPerSecond, (value) => `${formatNumber(value)} req/s`)
@@ -195,7 +232,7 @@ const primarySubsystemName = computed(() => {
       />
     </section>
 
-    <section class="overview-observation-layout">
+    <section v-if="!operator" class="overview-observation-layout">
       <article class="overview-network-observation">
         <header class="workbench-section-heading">
           <div>

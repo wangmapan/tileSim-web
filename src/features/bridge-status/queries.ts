@@ -15,18 +15,30 @@ function backendIdentity(health: Record<string, unknown>): string {
     .join("|");
 }
 
-export async function fetchBridgeBootstrap({ refresh = false } = {}) {
+export async function fetchBridgeBootstrap({
+  refresh = false,
+  onConnection,
+}: {
+  refresh?: boolean;
+  onConnection?: (connection: {
+    manifest: Awaited<ReturnType<typeof bridgeApi.manifest>>;
+    health: Awaited<ReturnType<typeof bridgeApi.health>>;
+    catalog: Awaited<ReturnType<typeof bridgeApi.catalog>>;
+    capabilities: Awaited<ReturnType<typeof bridgeApi.capabilities>>;
+  }) => void;
+} = {}) {
   if (refresh) await queryClient.invalidateQueries({ queryKey: ["bridge", "bootstrap"] });
   return queryClient.fetchQuery({
     queryKey: ["bridge", "bootstrap"],
     staleTime: refresh ? 0 : 15_000,
     queryFn: async () => {
-      const manifest = await bridgeApi.manifest();
-      const [health, catalog, capabilities] = await Promise.all([
+      const [manifest, health, catalog, capabilities] = await Promise.all([
+        bridgeApi.manifest(),
         bridgeApi.health(),
         bridgeApi.catalog(),
         bridgeApi.capabilities(),
       ]);
+      onConnection?.({ manifest, health, catalog, capabilities });
       let orchestrationCapability: Awaited<ReturnType<typeof getAgentOrchestrationCapabilitySnapshot>> | null = null;
       let orchestrationCapabilityError = "";
       const manifestRecord = manifest as unknown as Record<string, unknown>;
@@ -47,52 +59,54 @@ export async function fetchBridgeBootstrap({ refresh = false } = {}) {
         };
       }
       const identity = backendIdentity(health as unknown as Record<string, unknown>);
-      const experimentDescriptorResult = manifestRecord.experiment_descriptor
-        ? await queryClient
-            .fetchQuery({
-              queryKey: ["bridge", "experiment-schema", identity, manifest.schema_set_revision],
-              staleTime: refresh ? 0 : 15_000,
-              queryFn: () => bridgeApi.experimentSchema(manifest),
-            })
-            .then((descriptor) => ({ descriptor, status: "supported" as const, error: "" }))
-            .catch((error) => ({
+      const [experimentDescriptorResult, evidenceAgentDescriptorResult, orchestrationResult] = await Promise.all([
+        manifestRecord.experiment_descriptor
+          ? queryClient
+              .fetchQuery({
+                queryKey: ["bridge", "experiment-schema", identity, manifest.schema_set_revision],
+                staleTime: refresh ? 0 : 15_000,
+                queryFn: () => bridgeApi.experimentSchema(manifest),
+              })
+              .then((descriptor) => ({ descriptor, status: "supported" as const, error: "" }))
+              .catch((error) => ({
+                descriptor: null,
+                status: "contract_error" as const,
+                error: error instanceof BridgeApiError ? error.code : "experiment_descriptor_fetch_failed",
+              }))
+          : Promise.resolve({
               descriptor: null,
               status: "contract_error" as const,
-              error: error instanceof BridgeApiError ? error.code : "experiment_descriptor_fetch_failed",
-            }))
-        : {
-            descriptor: null,
-            status: "contract_error" as const,
-            error: "experiment_descriptor_unavailable",
-          };
-      const evidenceAgentDescriptorResult = manifestRecord.evidence_agent
-        ? await queryClient
-            .fetchQuery({
-              queryKey: ["bridge", "evidence-agent-capabilities", identity, manifest.schema_set_revision],
-              staleTime: refresh ? 0 : 15_000,
-              queryFn: () => bridgeApi.evidenceAgentCapabilities(manifest),
-            })
-            .then((descriptor) => ({ descriptor, status: "supported" as const, error: "" }))
-            .catch((error) => ({
+              error: "experiment_descriptor_unavailable",
+            }),
+        manifestRecord.evidence_agent
+          ? queryClient
+              .fetchQuery({
+                queryKey: ["bridge", "evidence-agent-capabilities", identity, manifest.schema_set_revision],
+                staleTime: refresh ? 0 : 15_000,
+                queryFn: () => bridgeApi.evidenceAgentCapabilities(manifest),
+              })
+              .then((descriptor) => ({ descriptor, status: "supported" as const, error: "" }))
+              .catch((error) => ({
+                descriptor: null,
+                status: "contract_error" as const,
+                error: error instanceof BridgeApiError ? error.code : "evidence_agent_descriptor_fetch_failed",
+              }))
+          : Promise.resolve({
               descriptor: null,
               status: "contract_error" as const,
-              error: error instanceof BridgeApiError ? error.code : "evidence_agent_descriptor_fetch_failed",
-            }))
-        : {
-            descriptor: null,
-            status: "contract_error" as const,
-            error: "evidence_agent_unavailable",
-          };
-      if (manifestRecord.agent_orchestration_capability) {
-        try {
-          orchestrationCapability = await getAgentOrchestrationCapabilitySnapshot(manifest);
-        } catch (error) {
-          orchestrationCapabilityError =
-            error instanceof BridgeApiError ? error.code : "agent_orchestration_capability_fetch_failed";
-        }
-      } else {
-        orchestrationCapabilityError = "agent_orchestration_capability_unadvertised";
-      }
+              error: "evidence_agent_unavailable",
+            }),
+        manifestRecord.agent_orchestration_capability
+          ? getAgentOrchestrationCapabilitySnapshot(manifest)
+              .then((capability) => ({ capability, error: "" }))
+              .catch((error) => ({
+                capability: null,
+                error: error instanceof BridgeApiError ? error.code : "agent_orchestration_capability_fetch_failed",
+              }))
+          : Promise.resolve({ capability: null, error: "agent_orchestration_capability_unadvertised" }),
+      ]);
+      orchestrationCapability = orchestrationResult.capability;
+      orchestrationCapabilityError = orchestrationResult.error;
       return {
         manifest,
         health,

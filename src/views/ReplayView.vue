@@ -2,10 +2,12 @@
 import EmptyState from "../components/EmptyState.vue";
 import { ExecutionReplayPanel } from "../features/execution-replay";
 import { evidenceAgentBackendIdentity } from "../features/evidence-agent";
+import { useResultPageAccess } from "../features/result-surface";
 import { useDashboard } from "../store/dashboard";
 import { computed } from "vue";
 
 const { state } = useDashboard();
+const { operator } = useResultPageAccess();
 const hasResult = computed(() =>
   Boolean(
     state.runId ||
@@ -38,6 +40,7 @@ const hasResult = computed(() =>
       :backend-identity="(state.bridge.identity && evidenceAgentBackendIdentity(state.bridge.identity)) || 'unknown'"
       :schema-set-revision="state.bridge.manifest?.schema_set_revision || 'unknown'"
       :bridge-manifest="state.bridge.manifest"
+      :concise="operator"
     />
   </div>
 </template>

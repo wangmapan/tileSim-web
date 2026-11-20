@@ -180,7 +180,7 @@
       "tilelang_model_dtype": "float16",
       "tilelang_kernels": [
         {
-          "selection_id": "output-gemm",
+          "selection_id": "prefill_attention_output",
           "phase": "prefill",
           "operation": "attention_output",
           "instances": ["layer_0::attention_output"],
@@ -284,5 +284,76 @@
         ]
       }
     }
+  },
+  "authoring": {
+    "schema_version": "tilesim.bridge.operator_execution.authoring.v1",
+    "status": "available",
+    "reason": "fixture",
+    "flow": {
+      "status": "available",
+      "tracks": [
+        {
+          "phase": "prefill",
+          "parallel": false,
+          "segments": [
+            {"kind": "step", "nodes": [{"operation": "embedding", "role": "fixed", "label_key": "operator.embedding"}]},
+            {"kind": "layer", "layer_count": 2, "nodes": [
+              {"operation": "norm_qkv", "role": "replaceable", "label_key": "operator.norm_qkv"},
+              {"operation": "attention", "role": "fixed", "label_key": "operator.attention"},
+              {"operation": "attention_output", "role": "replaceable", "label_key": "operator.attention_output"},
+              {"operation": "norm_gate_up", "role": "replaceable", "label_key": "operator.norm_gate_up"},
+              {"operation": "activation_down", "role": "replaceable", "label_key": "operator.activation_down"}
+            ]},
+            {"kind": "step", "nodes": [
+              {"operation": "final_norm_lm_head", "role": "replaceable", "label_key": "operator.final_norm_lm_head"},
+              {"operation": "sampling", "role": "fixed", "label_key": "operator.sampling"}
+            ]}
+          ]
+        },
+        {
+          "phase": "decode",
+          "parallel": false,
+          "segments": [
+            {"kind": "step", "nodes": [{"operation": "embedding", "role": "fixed", "label_key": "operator.embedding"}]},
+            {"kind": "layer", "layer_count": 2, "nodes": [
+              {"operation": "norm_qkv", "role": "replaceable", "label_key": "operator.norm_qkv"},
+              {"operation": "attention", "role": "fixed", "label_key": "operator.attention"},
+              {"operation": "attention_output", "role": "replaceable", "label_key": "operator.attention_output"},
+              {"operation": "norm_gate_up", "role": "replaceable", "label_key": "operator.norm_gate_up"},
+              {"operation": "activation_down", "role": "replaceable", "label_key": "operator.activation_down"}
+            ]},
+            {"kind": "step", "nodes": [
+              {"operation": "final_norm_lm_head", "role": "replaceable", "label_key": "operator.final_norm_lm_head"},
+              {"operation": "sampling", "role": "fixed", "label_key": "operator.sampling"}
+            ]}
+          ]
+        }
+      ]
+    },
+    "replaceable_operations": [
+      {"operation": "norm_qkv", "role": "replaceable", "label_key": "operator.norm_qkv", "modes": ["kernel_strategy", "tilelang_source", "execution_partition"]},
+      {"operation": "attention_output", "role": "replaceable", "label_key": "operator.attention_output", "modes": ["kernel_strategy", "tilelang_source", "execution_partition"]},
+      {"operation": "norm_gate_up", "role": "replaceable", "label_key": "operator.norm_gate_up", "modes": ["kernel_strategy", "tilelang_source", "execution_partition"]},
+      {"operation": "activation_down", "role": "replaceable", "label_key": "operator.activation_down", "modes": ["kernel_strategy", "tilelang_source", "execution_partition"]},
+      {"operation": "final_norm_lm_head", "role": "replaceable", "label_key": "operator.final_norm_lm_head", "modes": ["kernel_strategy", "tilelang_source", "execution_partition"]}
+    ],
+    "instance_catalog": [
+      {"instance_id": "layer_0::norm_qkv", "operation": "norm_qkv", "phase": "all", "layer_index": 0, "label_key": "operator.norm_qkv"},
+      {"instance_id": "layer_1::norm_qkv", "operation": "norm_qkv", "phase": "all", "layer_index": 1, "label_key": "operator.norm_qkv"},
+      {"instance_id": "layer_0::attention_output", "operation": "attention_output", "phase": "all", "layer_index": 0, "label_key": "operator.attention_output"},
+      {"instance_id": "layer_1::attention_output", "operation": "attention_output", "phase": "all", "layer_index": 1, "label_key": "operator.attention_output"},
+      {"instance_id": "layer_0::norm_gate_up", "operation": "norm_gate_up", "phase": "all", "layer_index": 0, "label_key": "operator.norm_gate_up"},
+      {"instance_id": "layer_1::norm_gate_up", "operation": "norm_gate_up", "phase": "all", "layer_index": 1, "label_key": "operator.norm_gate_up"},
+      {"instance_id": "layer_0::activation_down", "operation": "activation_down", "phase": "all", "layer_index": 0, "label_key": "operator.activation_down"},
+      {"instance_id": "layer_1::activation_down", "operation": "activation_down", "phase": "all", "layer_index": 1, "label_key": "operator.activation_down"},
+      {"instance_id": "final_norm_lm_head", "operation": "final_norm_lm_head", "phase": "all", "label_key": "operator.final_norm_lm_head"}
+    ],
+    "admission_rules": [],
+    "scenario_qualification": {
+      "kernel_strategy": {"status": "available", "scenarios": ["s1_des_example", "kernel_strategy_example"], "fidelity_policies": ["des"], "input_modes": ["controls", "json"]},
+      "tilelang_source": {"status": "available", "scenarios": ["s1_des_example", "tilelang_source_example"], "fidelity_policies": ["des"], "input_modes": ["controls", "json"]},
+      "execution_partition": {"status": "available", "scenarios": ["s1_des_example", "execution_partition_example"], "fidelity_policies": ["des"], "input_modes": ["controls", "json"]}
+    },
+    "rank_catalog": {"status": "available", "reason": "fixture", "devices": ["gpu0", "gpu1"], "participants": ["gpu0", "gpu1"]}
   }
 }

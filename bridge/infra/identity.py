@@ -7,6 +7,8 @@ import json
 import os
 import re
 import subprocess
+import threading
+import time
 from pathlib import Path
 
 from contracts.experiment_descriptor import PARAMETER_FIELD_IDS
@@ -187,7 +189,56 @@ def deployment_manifest(path: Path) -> dict:
     return value if isinstance(value, dict) else {}
 
 
+# A local WSL bridge reads the Windows worktree through drvfs. Hashing that
+# tree takes about ten seconds, and every page refresh asks for identity more
+# than once. Keep one result per manifest generation so the connection check
+# does not repeat the walk.
+_BACKEND_IDENTITY_TTL_SECONDS = 120
+_backend_identity_lock = threading.Lock()
+_backend_identity_cache: dict[tuple[str, str, str, int], tuple[float, dict]] = {}
+_backend_identity_inflight: dict[tuple[str, str, str, int], threading.Event] = {}
+
+
+def _backend_identity_key(tilesim_root: Path, tilesim_cli: Path, manifest_path: Path) -> tuple[str, str, str, int]:
+    try:
+        manifest_stamp = manifest_path.stat().st_mtime_ns
+    except OSError:
+        manifest_stamp = 0
+    return (str(tilesim_root), str(tilesim_cli), str(manifest_path), manifest_stamp)
+
+
 def backend_identity(tilesim_root: Path, tilesim_cli: Path, manifest_path: Path) -> dict:
+    key = _backend_identity_key(tilesim_root, tilesim_cli, manifest_path)
+    now = time.monotonic()
+    with _backend_identity_lock:
+        cached = _backend_identity_cache.get(key)
+        if cached and now - cached[0] < _BACKEND_IDENTITY_TTL_SECONDS:
+            return dict(cached[1])
+        waiter = _backend_identity_inflight.get(key)
+        if waiter is None:
+            waiter = threading.Event()
+            _backend_identity_inflight[key] = waiter
+            leader = True
+        else:
+            leader = False
+    if not leader:
+        waiter.wait(timeout=180)
+        with _backend_identity_lock:
+            cached = _backend_identity_cache.get(key)
+            if cached:
+                return dict(cached[1])
+    try:
+        value = _read_backend_identity(tilesim_root, tilesim_cli, manifest_path)
+        with _backend_identity_lock:
+            _backend_identity_cache[key] = (time.monotonic(), value)
+        return dict(value)
+    finally:
+        with _backend_identity_lock:
+            _backend_identity_inflight.pop(key, None)
+        waiter.set()
+
+
+def _read_backend_identity(tilesim_root: Path, tilesim_cli: Path, manifest_path: Path) -> dict:
     manifest = deployment_manifest(manifest_path)
     packaged = bool(
         os.environ.get("TILESIM_PACKAGE_ROOT")

@@ -58,6 +58,77 @@ class OperatorContractTest(unittest.TestCase):
         for value in self.examples.values():
             self.assertEqual(self.validate(value).execution_input["mode"], value["mode"])
 
+    def test_dense_extension_fields_follow_native_profile_names(self):
+        value = copy.deepcopy(self.examples["execution_partition"])
+        value["dense_execution"].update(
+            prefill_kernel_layout="vllm06_eager_bf16_v1",
+            attention_qk_norm="rmsnorm_per_head_v1",
+            attention_des={
+                "schema_version": "tilesim.attention_des.v1",
+                "query_tile_tokens": 64,
+                "key_tile_tokens": 64,
+                "buffer_slots": 2,
+                "buffer_capacity_bytes": 1048576,
+            },
+            moe_des={
+                "schema_version": "tilesim.moe_des.v1",
+                "expert_devices": ["gpu0"],
+                "top_k": 1,
+                "tile_tokens": 32,
+                "buffer_slots": 2,
+                "buffer_capacity_bytes": 1048576,
+                "seed": 0,
+                "routing_rule": "round_robin_v1",
+            },
+        )
+        self.assertEqual(self.validate(value).execution_input["dense_execution"]["attention_qk_norm"], "rmsnorm_per_head_v1")
+
+    def test_descriptor_returns_examples_before_cli_admission(self):
+        started = threading.Event()
+        release = threading.Event()
+
+        def slow_preflight(*_args, **_kwargs):
+            started.set()
+            self.assertTrue(release.wait(5))
+            return {"status": "available"}
+
+        operators._cache.clear()
+        operators._inflight.clear()
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                cli = Path(tmp) / "cli"
+                cli.write_bytes(b"x")
+                with mock.patch.object(operators, "preflight", slow_preflight):
+                    started_at = time.monotonic()
+                    response = operators.descriptor(
+                        cli=cli,
+                        root=ROOT,
+                        identity={"versions_match": True},
+                        revision="fast-descriptor",
+                    )
+                    self.assertLess(time.monotonic() - started_at, 1)
+                    self.assertIn("kernel_strategy", response["examples"])
+                    self.assertEqual(response["authoring"]["status"], "available")
+                    self.assertIn("attention_output", [item["operation"] for item in response["authoring"]["replaceable_operations"]])
+                    self.assertIn("layer_1::attention_output", {item["instance_id"] for item in response["authoring"]["instance_catalog"]})
+                    self.assertEqual(response["authoring"]["rank_catalog"]["devices"], ["gpu0", "gpu1"])
+                    self.assertEqual(response["modes"]["kernel_strategy"]["reason"], operators.ADMISSION_PENDING)
+                    self.assertTrue(started.wait(2))
+                    release.set()
+                    key = (str(cli), cli.stat().st_mtime_ns, "fast-descriptor")
+                    deadline = time.monotonic() + 3
+                    while time.monotonic() < deadline:
+                        cached = operators._cache.get(key)
+                        if cached and len(cached) == 3:
+                            break
+                        time.sleep(0.02)
+                    else:
+                        self.fail("admission did not finish")
+        finally:
+            release.set()
+            operators._cache.clear()
+            operators._inflight.clear()
+
     def test_closed_sources_and_resource_contract(self):
         value = copy.deepcopy(self.examples["kernel_strategy"])
         value["execution_partition_program"] = self.examples["execution_partition"]["execution_partition_program"]

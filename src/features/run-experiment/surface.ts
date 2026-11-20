@@ -37,6 +37,9 @@ const scenarioLabels: Readonly<Record<string, string>> = {
   s1_des_example: "标准推理运行（合成示例）",
   dense_des_package: "高密度离散事件模拟（仅导入 Trace 包）",
   pd_disaggregation_example: "预填充 / 解码分离运行（PD 示例）",
+  kernel_strategy_example: "Kernel 策略运行",
+  tilelang_source_example: "TileLang 源码运行",
+  execution_partition_example: "执行划分运行",
 };
 
 function friendlyScenarioLabel(value: string, label: string) {
@@ -373,9 +376,10 @@ function baseOptions(
           ),
         }))
     : [];
-  const scenarios = catalogScenarios.length
+  const scenarios = (catalogScenarios.length
     ? catalogScenarios
-    : schemaScenarioIds.map((value) => ({ value, label: friendlyScenarioLabel(value, "实验场景") }));
+    : schemaScenarioIds.map((value) => ({ value, label: friendlyScenarioLabel(value, "实验场景") }))
+  );
   const fidelityPolicies = supportedValues(schemaProperties.fidelity_policy.enum, catalog.fidelity_policies);
   const gpuParticipationModes = commonValues(
     supportedValues([schemaProperties.gpu_participation_mode.const], catalog.gpu_participation_modes),

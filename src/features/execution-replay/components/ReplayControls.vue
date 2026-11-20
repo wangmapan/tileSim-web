@@ -286,10 +286,4 @@ const emit = defineEmits<{
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .replay-controls .button,
-  .replay-speed__select {
-    transition: none;
-  }
-}
 </style>

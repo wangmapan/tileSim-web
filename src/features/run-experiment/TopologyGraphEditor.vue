@@ -1242,27 +1242,6 @@ function dropModule(index: number) {
   >
     <div v-if="showGraph" class="topology-editor__toolbar">
       <strong class="visually-hidden">{{ t("拓扑连接") }}</strong>
-      <div v-if="!readOnly" class="topology-editor__toolbar-actions">
-        <button
-          v-if="hasGraph"
-          type="button"
-          class="button button--secondary button--small topology-arrange-button"
-          @click="arrangeByDomain"
-        >
-          <LayoutGrid :size="14" />{{ t("自动排布") }}
-        </button>
-        <button
-          v-if="hasGraph"
-          type="button"
-          class="button button--danger button--small topology-clear-button"
-          :aria-label="t('清除画布')"
-          :title="t('清除画布')"
-          data-clear-canvas
-          @click="requestClearCanvas"
-        >
-          <Trash2 :size="14" />{{ t("清除画布") }}
-        </button>
-      </div>
     </div>
     <div v-if="showGraph && hasGraph" class="topology-summary" :aria-label="t('拓扑摘要')">
       <div class="topology-summary__metric">
@@ -1282,11 +1261,6 @@ function dropModule(index: number) {
         ><span>{{ t("计算组") }}</span>
       </div>
     </div>
-    <p v-if="showGraph && hasGraph" class="topology-graph-note topology-graph-note--workflow">
-      {{
-        t("先在设备清单中给每张卡指定一个计算组，再在「互联参数」中配置通信域；这里仅查看和编辑设备之间的后端 links。")
-      }}
-    </p>
     <p v-if="showGraph && parsed.error" class="topology-editor__error" role="alert">{{ parsed.error }}</p>
     <div v-if="showGraphWorkspace" class="topology-workspace">
       <DeviceInventoryForm
@@ -1327,6 +1301,25 @@ function dropModule(index: number) {
             :aria-label="t('清除画布')"
             :title="t('清除画布')"
             data-fullscreen-clear-canvas
+            @click="requestClearCanvas"
+          >
+            <Trash2 :size="14" />{{ t("清除画布") }}
+          </button>
+          <button
+            v-if="!isFullscreen && !readOnly && hasGraph"
+            type="button"
+            class="button button--secondary button--small topology-arrange-button"
+            @click="arrangeByDomain"
+          >
+            <LayoutGrid :size="14" />{{ t("自动排布") }}
+          </button>
+          <button
+            v-if="!isFullscreen && !readOnly && hasGraph"
+            type="button"
+            class="button button--danger button--small topology-clear-button"
+            :aria-label="t('清除画布')"
+            :title="t('清除画布')"
+            data-clear-canvas
             @click="requestClearCanvas"
           >
             <Trash2 :size="14" />{{ t("清除画布") }}
@@ -1455,7 +1448,6 @@ function dropModule(index: number) {
             class="topology-canvas topology-canvas--direct"
             :class="{ 'topology-canvas--panning': panDrag }"
             :viewBox="`0 0 ${CANVAS_WIDTH} ${viewBoxHeight}`"
-            :height="viewBoxHeight"
             :style="canvasStyle"
             role="group"
             :aria-label="t('设备连接图')"
@@ -1605,17 +1597,7 @@ function dropModule(index: number) {
           >
           <span v-if="!links.length" class="topology-direct-canvas__empty">{{ t("当前还没有节点连接") }}</span>
         </div>
-        <p v-if="links.length || superNodes.length" class="topology-graph-note topology-graph-note--semantics">
-          {{
-            t(
-              "设备卡只属于一个计算组；通信域是后端的网络资源。scale_up 表示组内连接，scale_out 表示组间连接，后者的端点集合可以与前者重叠，但不会让设备再次归属另一个计算组。",
-            )
-          }}
-        </p>
         <div v-if="crossLinkBundles.length" class="topology-cross-links">
-          <span class="topology-cross-links__note">{{
-            t("组间连接在图中汇总为通信通道；点击下方端点对可编辑单条后端 link。")
-          }}</span>
           <div
             v-for="bundle in crossLinkBundles"
             :key="`cross-list-${bundle.key}`"

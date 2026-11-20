@@ -102,6 +102,7 @@ function mountPanel(
     withKnobs?: boolean;
     withFabric?: boolean;
     withScheduler?: boolean;
+    modelIds?: string[];
     fieldPath?: string;
     errorMessage?: string;
     inputModes?: string[];
@@ -110,13 +111,13 @@ function mountPanel(
   } = {},
 ) {
   const form = reactive({ parameterValues: {} as Record<string, unknown> });
+  const runtimeJson = ref(options.runtime ?? JSON.stringify(runtimeTrace, null, 2));
+  const topologyJson = ref(options.topology ?? JSON.stringify(topology, null, 2));
   const host = defineComponent({
     setup() {
       const mode = ref(options.mode ?? "controls");
       const structuredInput = ref(options.structuredInput ?? true);
       const pairingPending = ref(false);
-      const runtimeJson = ref(options.runtime ?? JSON.stringify(runtimeTrace, null, 2));
-      const topologyJson = ref(options.topology ?? JSON.stringify(topology, null, 2));
       const state = { mode, structuredInput, runtimeJson, topologyJson, form };
       return () =>
         h(ExperimentInputPanel, {
@@ -138,6 +139,7 @@ function mountPanel(
           },
           fieldPath: options.fieldPath,
           errorMessage: options.errorMessage,
+          modelIds: options.modelIds ?? [],
           controlGroups: options.withFabric
             ? [
                 {
@@ -173,7 +175,7 @@ function mountPanel(
     },
   });
   const wrapper = mount(host);
-  return { wrapper, form, panel: () => wrapper.getComponent(ExperimentInputPanel) };
+  return { wrapper, form, runtimeJson, topologyJson, panel: () => wrapper.getComponent(ExperimentInputPanel) };
 }
 
 describe("structured input panel", () => {
@@ -315,6 +317,43 @@ describe("structured input panel", () => {
     expect(wrapper.find(".structured-stack").exists()).toBe(false);
   });
 
+  it("offers only the phase values the current engine can submit", async () => {
+    const generic = mountPanel({ structuredInput: true }).wrapper;
+    await openModule(generic, "requests");
+    const genericPhase = generic.get('select[aria-label="阶段 1"]');
+    expect([...genericPhase.element.querySelectorAll("option")].map((option) => (option as HTMLOptionElement).value)).toEqual([
+      "",
+      "prefill",
+      "decode",
+    ]);
+
+    const dynamic = mountPanel({
+      structuredInput: true,
+      runtime: JSON.stringify({
+        engine_type: "vllm",
+        engine_semantic_version: "vllm.0.6.semantic.v1",
+        requested_features: ["continuous_batching"],
+        requests: [
+          {
+            request_id: "r",
+            phase: "request",
+            prompt_tokens: 8,
+            decode_tokens: 1,
+            kv_tokens: 9,
+            tp_degree: 1,
+            participants: ["gpu0"],
+          },
+        ],
+      }),
+    }).wrapper;
+    await openModule(dynamic, "requests");
+    expect(
+      [...dynamic.get('select[aria-label="阶段 1"]').element.querySelectorAll("option")].map(
+        (option) => (option as HTMLOptionElement).value,
+      ),
+    ).toEqual(["request"]);
+  });
+
   it("uses module cards to show one structured editor at a time", async () => {
     const { wrapper } = mountPanel({ structuredInput: true });
     expect(wrapper.get('[role="tab"][data-module="runtime"]').attributes("aria-selected")).toBe("true");
@@ -364,10 +403,13 @@ describe("structured input panel", () => {
         },
       ],
     });
-    const { wrapper, panel } = mountPanel({ runtime, structuredInput: true });
+    const { wrapper, panel } = mountPanel({
+      runtime,
+      structuredInput: true,
+      modelIds: ["llama3-8b", "mixtral"],
+    });
     await openModule(wrapper, "requests");
     for (const key of [
-      "model_id",
       "priority_class",
       "collective_type",
       "message_size_bytes",
@@ -377,13 +419,10 @@ describe("structured input panel", () => {
     ]) {
       expect(wrapper.find(`[data-input-path="/custom_inputs/runtime_trace/requests/0/${key}"]`).exists()).toBe(true);
     }
-    expect(wrapper.find(".request-model-summary").text()).toContain("llama3-8b");
-
-    const model = wrapper.get<HTMLInputElement>(
-      '[data-input-path="/custom_inputs/runtime_trace/requests/0/model_id"] input',
-    );
-    model.element.value = "mixtral";
-    await model.trigger("change");
+    expect(wrapper.find('[data-input-path="/custom_inputs/runtime_trace/requests/0/model_id"]').exists()).toBe(false);
+    const model = wrapper.get<HTMLSelectElement>('[data-input-path="/experiment/model_id"]');
+    expect(model.element.value).toBe("llama3-8b");
+    await model.setValue("mixtral");
     const updated = JSON.parse(panel().emitted("update:runtimeJson")?.at(-1)?.[0] as string);
     expect(updated.requests[0].model_id).toBe("mixtral");
   });
@@ -542,6 +581,28 @@ describe("structured input panel", () => {
     // batch_scheduler was never claimed by a knob in this fixture.
     expect(written.policy.batch_scheduler).toBe("fifo");
     expect(written.policy.max_batch_size).toBe(32);
+  });
+
+  it("accepts a scenario template that replaces the request table and topology together", async () => {
+    const { wrapper, runtimeJson, topologyJson } = mountPanel({ structuredInput: true });
+    const matchedRuntime = {
+      ...runtimeTrace,
+      requests: runtimeTrace.requests.map((request) => ({
+        ...request,
+        tp_degree: 1,
+        participants: ["gpu0"],
+      })),
+    };
+    const matchedTopology = {
+      topology: {
+        ...topology.topology,
+        devices: topology.topology.devices.slice(0, 2),
+      },
+    };
+    runtimeJson.value = JSON.stringify(matchedRuntime, null, 2);
+    topologyJson.value = JSON.stringify(matchedTopology, null, 2);
+    await nextTick();
+    expect(wrapper.find('.structured-note--warning[role="alert"]').exists()).toBe(false);
   });
 
   it("asks how to treat requests when the device count changes", async () => {
