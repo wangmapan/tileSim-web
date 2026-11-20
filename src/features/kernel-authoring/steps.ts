@@ -31,11 +31,55 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 }
 
 export function readRequests(value: unknown): RequestRow[] {
-  const record = asRecord(value);
+  let parsed = value;
+  if (typeof value === "string") {
+    try {
+      parsed = JSON.parse(value);
+    } catch {
+      return [];
+    }
+  }
+  const record = asRecord(parsed);
   if (!record) return [];
   if (Array.isArray(record.requests)) return record.requests as RequestRow[];
   const trace = asRecord(record.runtime_trace);
   return Array.isArray(trace?.requests) ? (trace.requests as RequestRow[]) : [];
+}
+
+export type DenseModelBindingStatus =
+  | "matched"
+  | "missing_runtime_model"
+  | "multiple_runtime_models"
+  | "missing_dense_model"
+  | "mismatch";
+
+export interface DenseModelBinding {
+  status: DenseModelBindingStatus;
+  runtimeModelIds: string[];
+  denseModelId: string;
+}
+
+export function runtimeModelIds(value: unknown): string[] {
+  return [
+    ...new Set(
+      readRequests(value)
+        .map((row) => (typeof row.model_id === "string" ? row.model_id.trim() : ""))
+        .filter(Boolean),
+    ),
+  ];
+}
+
+export function denseModelBinding(dense: DenseStructure | null | undefined, runtime: unknown): DenseModelBinding {
+  const ids = runtimeModelIds(runtime);
+  const denseModelId = typeof dense?.model_id === "string" ? dense.model_id.trim() : "";
+  if (!ids.length) return { status: "missing_runtime_model", runtimeModelIds: ids, denseModelId };
+  if (ids.length > 1) return { status: "multiple_runtime_models", runtimeModelIds: ids, denseModelId };
+  if (!denseModelId) return { status: "missing_dense_model", runtimeModelIds: ids, denseModelId };
+  return {
+    status: denseModelId === ids[0] ? "matched" : "mismatch",
+    runtimeModelIds: ids,
+    denseModelId,
+  };
 }
 
 function phasesOf(row: RequestRow): Array<"prefill" | "decode"> {
@@ -150,12 +194,13 @@ function nodeOf(
 }
 
 export function semanticTracks(runtimeText: string, catalog?: AuthoringCatalog | null): SemanticTrack[] {
-  let parsed: unknown = null;
-  try {
-    parsed = JSON.parse(runtimeText);
-  } catch {
-    parsed = null;
-  }
+  const parsed = (() => {
+    try {
+      return JSON.parse(runtimeText);
+    } catch {
+      return null;
+    }
+  })();
   if (!catalog || catalog.status !== "available" || !catalog.flow || catalog.flow.status !== "available") return [];
   const steps = inferenceSteps(runtimeText, "operation", catalog);
   const seen = new Map<"prefill" | "decode", SemanticTrack>();
@@ -217,12 +262,13 @@ export function inferenceSteps(
 /** Copy declared model structure from the experiment runtime onto execution_input.dense_execution. */
 export function alignExecutionDense(document: Document, runtimeText: string): Document {
   if (!document?.dense_execution) return document;
-  let parsed: unknown = null;
-  try {
-    parsed = JSON.parse(runtimeText);
-  } catch {
-    parsed = null;
-  }
+  const parsed = (() => {
+    try {
+      return JSON.parse(runtimeText);
+    } catch {
+      return null;
+    }
+  })();
   const fromRuntime = readDenseExecution(parsed);
   const next = clone(document);
   const dense = asRecord(next.dense_execution);

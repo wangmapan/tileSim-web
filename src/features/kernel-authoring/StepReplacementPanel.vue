@@ -8,10 +8,12 @@ import { optionLabel } from "../../components/execution-field-labels";
 import OperatorAuthoringPanel from "./OperatorAuthoringPanel.vue";
 import {
   denseStructureSummary,
+  denseModelBinding,
   exampleStepId,
   inferenceSteps,
   readDenseExecution,
   replacementIssues,
+  runtimeModelIds,
   semanticTracks,
   type AuthoringCatalog,
   type FlowNode,
@@ -83,16 +85,32 @@ const query = useQuery(
 const declaredDense = computed(() => {
   const fromExecution = readDenseExecution(execution.value);
   if (fromExecution) return fromExecution;
-  if (mode.value) {
-    const example = query.data.value?.examples?.[mode.value];
-    const fromExample = readDenseExecution(example);
-    if (fromExample) return fromExample;
-  }
   try {
-    return readDenseExecution(JSON.parse(props.runtimeJson));
+    const fromRuntime = readDenseExecution(JSON.parse(props.runtimeJson));
+    if (fromRuntime) return fromRuntime;
   } catch {
-    return null;
+    // The runtime editor may be temporarily invalid while the user is typing.
   }
+  const examples = Object.values(query.data.value?.examples ?? {})
+    .map((example) => readDenseExecution(example))
+    .filter((dense): dense is NonNullable<typeof dense> => Boolean(dense));
+  if (!examples.length) return null;
+  const runtimeIds = runtimeModelIds(props.runtimeJson);
+  return examples.find((dense) => typeof dense.model_id === "string" && runtimeIds.includes(dense.model_id)) ?? examples[0];
+});
+const modelBinding = computed(() => denseModelBinding(declaredDense.value, props.runtimeJson));
+const modelBindingMessage = computed(() => {
+  const binding = modelBinding.value;
+  if (binding.status === "mismatch") {
+    return `当前请求选择的是 ${binding.runtimeModelIds[0]}，但流程声明属于 ${binding.denseModelId}；已停止展示不匹配的流程。`;
+  }
+  if (binding.status === "multiple_runtime_models") {
+    return `当前请求包含多个模型（${binding.runtimeModelIds.join("、")}），无法绑定唯一的模型推理流程。`;
+  }
+  if (binding.status === "missing_dense_model") {
+    return `当前模型（${binding.runtimeModelIds[0]}）没有 Bridge 发布的 dense_execution 结构，暂不展示推理流程。`;
+  }
+  return "请求没有声明可绑定的模型标识，暂不展示推理流程。";
 });
 const authoring = computed<AuthoringCatalog | null>(() => {
   const value = query.data.value?.authoring;
@@ -108,7 +126,7 @@ const scenarioQualified = computed(() => {
   );
 });
 const steps = computed(() =>
-  mode.value
+  mode.value && modelBinding.value.status === "matched"
     ? inferenceSteps(
         props.runtimeJson,
         mode.value === "execution_partition" ? "window" : "operation",
@@ -116,7 +134,9 @@ const steps = computed(() =>
       )
     : [],
 );
-const tracks = computed(() => semanticTracks(props.runtimeJson, authoring.value));
+const tracks = computed(() =>
+  modelBinding.value.status === "matched" ? semanticTracks(props.runtimeJson, authoring.value) : [],
+);
 const replaceableSteps = computed(() =>
   tracks.value.flatMap((track) =>
     track.segments.flatMap((segment) => segment.nodes.filter((node) => node.role === "replaceable")),
@@ -322,6 +342,15 @@ watch([() => props.runtimeJson, () => props.fidelity, () => props.scenarioId], (
   if (!execution.value || !selectedIds.value.length) return;
   onChildChange(execution.value, childReady.value);
 });
+watch(modelBinding, (binding) => {
+  if (binding.status === "matched") return;
+  mode.value = "";
+  selectedIds.value = [];
+  activeId.value = "";
+  fixedNote.value = "";
+  exampleIssues.value = [];
+  publishIdle();
+});
 </script>
 <template>
   <details class="step-replacement" @toggle="open = ($event.target as HTMLDetailsElement).open">
@@ -330,7 +359,10 @@ watch([() => props.runtimeJson, () => props.fidelity, () => props.scenarioId], (
     <p v-if="query.data.value?.authoring && !scenarioQualified" class="operator-warning" role="alert">
       当前场景与精度不在 Bridge 声明的执行替换资格内。
     </p>
-    <div v-if="tracks.length" class="step-flow">
+    <p v-if="modelBinding.status !== 'matched'" class="operator-warning" role="alert" data-model-binding-warning>
+      {{ modelBindingMessage }}
+    </p>
+    <div v-else-if="tracks.length" class="step-flow">
       <div class="step-flow__graph" role="group" aria-label="推理执行流程">
         <p class="step-flow__structure" title="结构来自 dense_execution 声明，不按模型名推断">{{ structureText }}</p>
         <div class="step-flow__tracks">

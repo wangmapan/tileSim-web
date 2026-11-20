@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import fixture from "../fixtures/operator-execution.json";
-import { bindExecutionDocument, inferenceSteps, replacementIssues, semanticTracks, type AuthoringCatalog } from "../../src/features/kernel-authoring/steps";
+import {
+  bindExecutionDocument,
+  denseModelBinding,
+  inferenceSteps,
+  replacementIssues,
+  semanticTracks,
+  type AuthoringCatalog,
+} from "../../src/features/kernel-authoring/steps";
 
 const authoring = fixture.authoring as AuthoringCatalog;
 
@@ -21,6 +28,16 @@ const standardRuntime = {
 };
 
 describe("inference step replacement", () => {
+  it("binds the authoring flow to the selected runtime model", () => {
+    const dense = fixture.examples.kernel_strategy.dense_execution;
+    expect(denseModelBinding(dense, fixture.custom_inputs.runtime_trace).status).toBe("matched");
+    expect(
+      denseModelBinding(dense, {
+        requests: [{ request_id: "req", phase: "request", model_id: "qwen3-0.6b" }],
+      }).status,
+    ).toBe("mismatch");
+  });
+
   it("follows the dense model call order and omits collectives on one card", () => {
     const [track] = semanticTracks(JSON.stringify(standardRuntime), authoring);
     const operations = track?.segments.flatMap((segment) => segment.nodes.map((node) => node.operation));

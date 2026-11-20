@@ -20,7 +20,7 @@ const standardRuntime = {
     {
       request_id: "req_prefill_0",
       phase: "prefill",
-      model_id: "llama3-8b",
+      model_id: "cpu-dense-2layer",
       prompt_tokens: 16,
       decode_tokens: 0,
       message_size_bytes: 128,
@@ -64,6 +64,16 @@ async function panel(runtime = standardRuntime) {
 }
 
 describe("step replacement window", () => {
+  it("does not show the cpu fixture flow for another selected model", async () => {
+    const wrapper = await panel({
+      ...standardRuntime,
+      requests: standardRuntime.requests.map((request) => ({ ...request, model_id: "qwen3-0.6b" })),
+    });
+    expect(wrapper.find("[data-model-binding-warning]").text()).toContain("qwen3-0.6b");
+    expect(wrapper.findAll(".step-flow__node")).toHaveLength(0);
+    wrapper.unmount();
+  });
+
   it("lets Bridge validate request-specific admission", async () => {
     const wrapper = await panel();
     expect(wrapper.emitted("applyExample")).toBeUndefined();
