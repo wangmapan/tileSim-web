@@ -9,26 +9,6 @@ defineProps({
 });
 defineEmits(["submit"]);
 const { t } = useI18n();
-const contractLabel = computed(() => {
-  if (!props.bridgeAvailable) return t("等待本地服务");
-  const value = String(props.surface.contractStatus || "");
-  return (
-    {
-      supported: t("可执行"),
-      legacy_compatibility: t("兼容模式"),
-      contract_error: t("契约错误"),
-    }[value] || value
-  );
-});
-const inputLabel = computed(() => {
-  if (props.mode === "controls") return t("受控参数");
-  if (props.mode === "json") return t("JSON 输入");
-  return props.tracePackage?.package_id || "—";
-});
-const designSpaceLabel = computed(() => {
-  if (props.mode === "trace_package") return t("不合并");
-  return props.designSpaceJson.trim() ? t("外部清单") : t("内置 S6");
-});
 </script>
 
 <template>

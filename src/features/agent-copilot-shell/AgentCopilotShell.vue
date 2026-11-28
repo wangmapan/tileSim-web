@@ -970,13 +970,6 @@ onBeforeUnmount(() => {
   max-width: 100%;
 }
 
-/* Grid items otherwise retain their min-content width. Long evidence paths and
-   model responses must wrap inside the bounded panel instead of widening its
-   fixed host by a few pixels. */
-.agent-copilot-shell__timeline > :deep(*) {
-  min-width: 0;
-  max-width: 100%;
-}
 .agent-copilot-shell__footer {
   min-width: 0;
   display: flex;
@@ -988,15 +981,6 @@ onBeforeUnmount(() => {
   color: var(--muted);
   background: var(--surface-inset);
   font-size: var(--text-xs);
-}
-
-@keyframes agent-panel-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
 }
 
 .agent-copilot-shell__footer span {

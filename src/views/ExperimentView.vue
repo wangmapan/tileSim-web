@@ -16,7 +16,6 @@ import {
   buildExperimentRequestPreview,
   buildExperimentSurface,
   createExperimentForm,
-  enterStructuredInput,
   reconcileExperimentForm,
   resolveExperimentErrorPointer,
   resetExperimentControls,
@@ -654,34 +653,6 @@ async function loadTemplate() {
   } catch (error) {
     notify(t("加载模板失败：{message}", { message: error.message }), "danger");
   }
-}
-
-/**
- * R2: hand the quick-control values over to the structured editors that open
- * underneath them. A failed template load aborts the hand-off, so the tab is
- * never left claiming a channel it has no document for.
- */
-async function useStructuredInput() {
-  const result = await enterStructuredInput({
-    runtimeJson: runtimeJson.value,
-    topologyJson: topologyJson.value,
-    fields: surface.value.controlGroups.flatMap((group) => group.fields),
-    parameterValues: form.parameterValues,
-    loadTemplate: () => runExperiment.getTemplate(form.scenario_id),
-  });
-  if (!result.ok) {
-    notify(t("加载模板失败：{message}", { message: result.message }), "danger");
-    return;
-  }
-  runtimeJson.value = result.runtimeJson;
-  topologyJson.value = result.topologyJson;
-  structuredInput.value = true;
-  result.notes.forEach((note) => notify(note.message, note.impedes ? "warning" : "positive"));
-}
-
-function disableStructuredInput() {
-  structuredInput.value = false;
-  notify(t("已停用结构化编辑，本次提交改回 overrides。"), "neutral");
 }
 
 function clearPendingSubmission() {

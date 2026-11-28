@@ -40,25 +40,6 @@ import {
   type JsonObject,
 } from "./structured-input";
 import {
-  moduleBindingFields,
-  moduleBindingOverrideFields,
-  topologyModuleBindingMaxItems,
-  type SchemaFieldMeta,
-} from "./input-schema-meta";
-import {
-  addModuleBinding,
-  moduleBindingNamesOf,
-  nextModuleBindingName,
-  patchJsonDocument,
-  removeModuleBinding,
-  renameModuleBinding,
-  setModuleBindingKind,
-  setModuleBindingText,
-  StructuredInputError,
-  type DomainType,
-  type JsonObject,
-} from "./structured-input";
-import {
   parseTopologyDocument,
   topologyJson,
   type TopologyDevice,

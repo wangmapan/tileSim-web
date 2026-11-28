@@ -2708,9 +2708,9 @@ function validate22(
                         message: "must NOT have fewer than 1 characters",
                       };
                       if (vErrors === null) {
-                        vErrors = [err123];
+                        vErrors = [err121];
                       } else {
-                        vErrors.push(err123);
+                        vErrors.push(err121);
                       }
                       errors++;
                     }
@@ -2723,9 +2723,9 @@ function validate22(
                       message: "must be string",
                     };
                     if (vErrors === null) {
-                      vErrors = [err124];
+                      vErrors = [err122];
                     } else {
-                      vErrors.push(err124);
+                      vErrors.push(err122);
                     }
                     errors++;
                   }
@@ -2797,9 +2797,9 @@ function validate22(
                         message: "must NOT have more than 160 characters",
                       };
                       if (vErrors === null) {
-                        vErrors = [err128];
+                        vErrors = [err126];
                       } else {
-                        vErrors.push(err128);
+                        vErrors.push(err126);
                       }
                       errors++;
                     }
@@ -2812,9 +2812,9 @@ function validate22(
                       message: "must be string",
                     };
                     if (vErrors === null) {
-                      vErrors = [err129];
+                      vErrors = [err127];
                     } else {
-                      vErrors.push(err129);
+                      vErrors.push(err127);
                     }
                     errors++;
                   }
@@ -2830,9 +2830,9 @@ function validate22(
                       message: "must be integer",
                     };
                     if (vErrors === null) {
-                      vErrors = [err130];
+                      vErrors = [err128];
                     } else {
-                      vErrors.push(err130);
+                      vErrors.push(err128);
                     }
                     errors++;
                   }
@@ -2847,9 +2847,9 @@ function validate22(
                         message: "must be <= 9007199254740991",
                       };
                       if (vErrors === null) {
-                        vErrors = [err131];
+                        vErrors = [err129];
                       } else {
-                        vErrors.push(err131);
+                        vErrors.push(err129);
                       }
                       errors++;
                     }
@@ -2863,9 +2863,9 @@ function validate22(
                         message: "must be >= 0",
                       };
                       if (vErrors === null) {
-                        vErrors = [err132];
+                        vErrors = [err130];
                       } else {
-                        vErrors.push(err132);
+                        vErrors.push(err130);
                       }
                       errors++;
                     }
@@ -2884,9 +2884,9 @@ function validate22(
                         message: "must be >= 0",
                       };
                       if (vErrors === null) {
-                        vErrors = [err133];
+                        vErrors = [err131];
                       } else {
-                        vErrors.push(err133);
+                        vErrors.push(err131);
                       }
                       errors++;
                     }
@@ -2968,9 +2968,9 @@ function validate22(
                         message: "must NOT have more than 1024 items",
                       };
                       if (vErrors === null) {
-                        vErrors = [err138];
+                        vErrors = [err136];
                       } else {
-                        vErrors.push(err138);
+                        vErrors.push(err136);
                       }
                       errors++;
                     }
@@ -6050,7 +6050,6 @@ function validate21(
                     }
                     errors++;
                   }
-                  errors++;
                 }
                 if (data61.model_id !== undefined) {
                   let data67 = data61.model_id;
@@ -6086,7 +6085,6 @@ function validate21(
                     }
                     errors++;
                   }
-                  errors++;
                 }
                 if (data61.arrival_time_ps !== undefined) {
                   let data68 = data61.arrival_time_ps;
@@ -6460,7 +6458,6 @@ function validate21(
                     }
                     errors++;
                   }
-                  errors++;
                 }
                 if (data61.collective_type !== undefined) {
                   let data77 = data61.collective_type;
@@ -6497,7 +6494,6 @@ function validate21(
                     }
                     errors++;
                   }
-                  errors++;
                 }
                 if (data61.message_size_bytes !== undefined) {
                   let data78 = data61.message_size_bytes;
@@ -6587,7 +6583,6 @@ function validate21(
                     }
                     errors++;
                   }
-                  errors++;
                 }
                 if (data61.disaggregation_group_id !== undefined) {
                   let data80 = data61.disaggregation_group_id;
@@ -6624,7 +6619,6 @@ function validate21(
                     }
                     errors++;
                   }
-                  errors++;
                 }
                 if (data61.kv_handoff_id !== undefined) {
                   let data81 = data61.kv_handoff_id;
@@ -6661,573 +6655,19 @@ function validate21(
                     }
                     errors++;
                   }
-                  errors++;
-                }
-                if (data45 < 1 || isNaN(data45)) {
-                  const err94 = {
-                    instancePath: instancePath + "/runtime_trace/policy/max_batch_size",
-                    schemaPath: "runtime-trace-input.schema.json/properties/policy/properties/max_batch_size/minimum",
-                    keyword: "minimum",
-                    params: { comparison: ">=", limit: 1 },
-                    message: "must be >= 1",
-                  };
-                  if (vErrors === null) {
-                    vErrors = [err94];
-                  } else {
-                    vErrors.push(err94);
-                  }
-                  errors++;
-                }
-              }
-            }
-            if (data41.batch_scheduler !== undefined) {
-              let data46 = data41.batch_scheduler;
-              if (!(
-                data46 === "fifo" ||
-                data46 === "decode_priority" ||
-                data46 === "fabric_backpressure_aware" ||
-                data46 === "starvation_aware"
-              )) {
-                const err95 = {
-                  instancePath: instancePath + "/runtime_trace/policy/batch_scheduler",
-                  schemaPath: "runtime-trace-input.schema.json/properties/policy/properties/batch_scheduler/enum",
-                  keyword: "enum",
-                  params: { allowedValues: schema34.properties.policy.properties.batch_scheduler.enum },
-                  message: "must be equal to one of the allowed values",
-                };
-                if (vErrors === null) {
-                  vErrors = [err95];
-                } else {
-                  vErrors.push(err95);
-                }
-                errors++;
-              }
-            }
-            if (data41.prefill_starvation_threshold_ps !== undefined) {
-              let data47 = data41.prefill_starvation_threshold_ps;
-              if (!(typeof data47 == "number" && !(data47 % 1) && !isNaN(data47))) {
-                const err96 = {
-                  instancePath: instancePath + "/runtime_trace/policy/prefill_starvation_threshold_ps",
-                  schemaPath:
-                    "runtime-trace-input.schema.json/properties/policy/properties/prefill_starvation_threshold_ps/type",
-                  keyword: "type",
-                  params: { type: "integer" },
-                  message: "must be integer",
-                };
-                if (vErrors === null) {
-                  vErrors = [err96];
-                } else {
-                  vErrors.push(err96);
-                }
-                errors++;
-              }
-              if (typeof data47 == "number") {
-                if (data47 > 9007199254740991 || isNaN(data47)) {
-                  const err97 = {
-                    instancePath: instancePath + "/runtime_trace/policy/prefill_starvation_threshold_ps",
-                    schemaPath:
-                      "runtime-trace-input.schema.json/properties/policy/properties/prefill_starvation_threshold_ps/maximum",
-                    keyword: "maximum",
-                    params: { comparison: "<=", limit: 9007199254740991 },
-                    message: "must be <= 9007199254740991",
-                  };
-                  if (vErrors === null) {
-                    vErrors = [err97];
-                  } else {
-                    vErrors.push(err97);
-                  }
-                  errors++;
-                }
-                if (data47 < 0 || isNaN(data47)) {
-                  const err98 = {
-                    instancePath: instancePath + "/runtime_trace/policy/prefill_starvation_threshold_ps",
-                    schemaPath:
-                      "runtime-trace-input.schema.json/properties/policy/properties/prefill_starvation_threshold_ps/minimum",
-                    keyword: "minimum",
-                    params: { comparison: ">=", limit: 0 },
-                    message: "must be >= 0",
-                  };
-                  if (vErrors === null) {
-                    vErrors = [err98];
-                  } else {
-                    vErrors.push(err98);
-                  }
-                  errors++;
-                }
-              }
-            }
-            if (data41.pd_handoff_delay_ps !== undefined) {
-              let data48 = data41.pd_handoff_delay_ps;
-              if (!(typeof data48 == "number" && !(data48 % 1) && !isNaN(data48))) {
-                const err99 = {
-                  instancePath: instancePath + "/runtime_trace/policy/pd_handoff_delay_ps",
-                  schemaPath: "runtime-trace-input.schema.json/properties/policy/properties/pd_handoff_delay_ps/type",
-                  keyword: "type",
-                  params: { type: "integer" },
-                  message: "must be integer",
-                };
-                if (vErrors === null) {
-                  vErrors = [err99];
-                } else {
-                  vErrors.push(err99);
-                }
-                errors++;
-              }
-              if (typeof data48 == "number") {
-                if (data48 > 9007199254740991 || isNaN(data48)) {
-                  const err100 = {
-                    instancePath: instancePath + "/runtime_trace/policy/pd_handoff_delay_ps",
-                    schemaPath:
-                      "runtime-trace-input.schema.json/properties/policy/properties/pd_handoff_delay_ps/maximum",
-                    keyword: "maximum",
-                    params: { comparison: "<=", limit: 9007199254740991 },
-                    message: "must be <= 9007199254740991",
-                  };
-                  if (vErrors === null) {
-                    vErrors = [err100];
-                  } else {
-                    vErrors.push(err100);
-                  }
-                  errors++;
-                }
-                if (data48 < 0 || isNaN(data48)) {
-                  const err101 = {
-                    instancePath: instancePath + "/runtime_trace/policy/pd_handoff_delay_ps",
-                    schemaPath:
-                      "runtime-trace-input.schema.json/properties/policy/properties/pd_handoff_delay_ps/minimum",
-                    keyword: "minimum",
-                    params: { comparison: ">=", limit: 0 },
-                    message: "must be >= 0",
-                  };
-                  if (vErrors === null) {
-                    vErrors = [err101];
-                  } else {
-                    vErrors.push(err101);
-                  }
-                  errors++;
-                }
-              }
-            }
-            if (data41.pd_handoff_queue_service_ps !== undefined) {
-              let data49 = data41.pd_handoff_queue_service_ps;
-              if (!(typeof data49 == "number" && !(data49 % 1) && !isNaN(data49))) {
-                const err102 = {
-                  instancePath: instancePath + "/runtime_trace/policy/pd_handoff_queue_service_ps",
-                  schemaPath:
-                    "runtime-trace-input.schema.json/properties/policy/properties/pd_handoff_queue_service_ps/type",
-                  keyword: "type",
-                  params: { type: "integer" },
-                  message: "must be integer",
-                };
-                if (vErrors === null) {
-                  vErrors = [err102];
-                } else {
-                  vErrors.push(err102);
-                }
-                errors++;
-              }
-              if (typeof data49 == "number") {
-                if (data49 > 9007199254740991 || isNaN(data49)) {
-                  const err103 = {
-                    instancePath: instancePath + "/runtime_trace/policy/pd_handoff_queue_service_ps",
-                    schemaPath:
-                      "runtime-trace-input.schema.json/properties/policy/properties/pd_handoff_queue_service_ps/maximum",
-                    keyword: "maximum",
-                    params: { comparison: "<=", limit: 9007199254740991 },
-                    message: "must be <= 9007199254740991",
-                  };
-                  if (vErrors === null) {
-                    vErrors = [err103];
-                  } else {
-                    vErrors.push(err103);
-                  }
-                  errors++;
-                }
-                if (data49 < 0 || isNaN(data49)) {
-                  const err104 = {
-                    instancePath: instancePath + "/runtime_trace/policy/pd_handoff_queue_service_ps",
-                    schemaPath:
-                      "runtime-trace-input.schema.json/properties/policy/properties/pd_handoff_queue_service_ps/minimum",
-                    keyword: "minimum",
-                    params: { comparison: ">=", limit: 0 },
-                    message: "must be >= 0",
-                  };
-                  if (vErrors === null) {
-                    vErrors = [err104];
-                  } else {
-                    vErrors.push(err104);
-                  }
-                  errors++;
-                }
-              }
-            }
-            if (data41.kv_page_size_tokens !== undefined) {
-              let data50 = data41.kv_page_size_tokens;
-              if (!(typeof data50 == "number" && !(data50 % 1) && !isNaN(data50))) {
-                const err105 = {
-                  instancePath: instancePath + "/runtime_trace/policy/kv_page_size_tokens",
-                  schemaPath: "runtime-trace-input.schema.json/properties/policy/properties/kv_page_size_tokens/type",
-                  keyword: "type",
-                  params: { type: "integer" },
-                  message: "must be integer",
-                };
-                if (vErrors === null) {
-                  vErrors = [err105];
-                } else {
-                  vErrors.push(err105);
-                }
-                errors++;
-              }
-              if (typeof data50 == "number") {
-                if (data50 > 9007199254740991 || isNaN(data50)) {
-                  const err106 = {
-                    instancePath: instancePath + "/runtime_trace/policy/kv_page_size_tokens",
-                    schemaPath:
-                      "runtime-trace-input.schema.json/properties/policy/properties/kv_page_size_tokens/maximum",
-                    keyword: "maximum",
-                    params: { comparison: "<=", limit: 9007199254740991 },
-                    message: "must be <= 9007199254740991",
-                  };
-                  if (vErrors === null) {
-                    vErrors = [err106];
-                  } else {
-                    vErrors.push(err106);
-                  }
-                  errors++;
-                }
-                if (data50 < 0 || isNaN(data50)) {
-                  const err107 = {
-                    instancePath: instancePath + "/runtime_trace/policy/kv_page_size_tokens",
-                    schemaPath:
-                      "runtime-trace-input.schema.json/properties/policy/properties/kv_page_size_tokens/minimum",
-                    keyword: "minimum",
-                    params: { comparison: ">=", limit: 0 },
-                    message: "must be >= 0",
-                  };
-                  if (vErrors === null) {
-                    vErrors = [err107];
-                  } else {
-                    vErrors.push(err107);
-                  }
-                  errors++;
-                }
-              }
-            }
-            if (data41.kv_fragmentation_overhead !== undefined) {
-              let data51 = data41.kv_fragmentation_overhead;
-              if (typeof data51 == "number") {
-                if (data51 < 0 || isNaN(data51)) {
-                  const err108 = {
-                    instancePath: instancePath + "/runtime_trace/policy/kv_fragmentation_overhead",
-                    schemaPath:
-                      "runtime-trace-input.schema.json/properties/policy/properties/kv_fragmentation_overhead/minimum",
-                    keyword: "minimum",
-                    params: { comparison: ">=", limit: 0 },
-                    message: "must be >= 0",
-                  };
-                  if (vErrors === null) {
-                    vErrors = [err108];
-                  } else {
-                    vErrors.push(err108);
-                  }
-                  errors++;
-                }
-              } else {
-                const err109 = {
-                  instancePath: instancePath + "/runtime_trace/policy/kv_fragmentation_overhead",
-                  schemaPath:
-                    "runtime-trace-input.schema.json/properties/policy/properties/kv_fragmentation_overhead/type",
-                  keyword: "type",
-                  params: { type: "number" },
-                  message: "must be number",
-                };
-                if (vErrors === null) {
-                  vErrors = [err109];
-                } else {
-                  vErrors.push(err109);
-                }
-                errors++;
-              }
-            }
-            if (data41.kv_admission_watermark !== undefined) {
-              let data52 = data41.kv_admission_watermark;
-              if (typeof data52 == "number") {
-                if (data52 > 1 || isNaN(data52)) {
-                  const err110 = {
-                    instancePath: instancePath + "/runtime_trace/policy/kv_admission_watermark",
-                    schemaPath:
-                      "runtime-trace-input.schema.json/properties/policy/properties/kv_admission_watermark/maximum",
-                    keyword: "maximum",
-                    params: { comparison: "<=", limit: 1 },
-                    message: "must be <= 1",
-                  };
-                  if (vErrors === null) {
-                    vErrors = [err110];
-                  } else {
-                    vErrors.push(err110);
-                  }
-                  errors++;
-                }
-                if (data52 <= 0 || isNaN(data52)) {
-                  const err111 = {
-                    instancePath: instancePath + "/runtime_trace/policy/kv_admission_watermark",
-                    schemaPath:
-                      "runtime-trace-input.schema.json/properties/policy/properties/kv_admission_watermark/exclusiveMinimum",
-                    keyword: "exclusiveMinimum",
-                    params: { comparison: ">", limit: 0 },
-                    message: "must be > 0",
-                  };
-                  if (vErrors === null) {
-                    vErrors = [err111];
-                  } else {
-                    vErrors.push(err111);
-                  }
-                  errors++;
-                }
-              } else {
-                const err112 = {
-                  instancePath: instancePath + "/runtime_trace/policy/kv_admission_watermark",
-                  schemaPath:
-                    "runtime-trace-input.schema.json/properties/policy/properties/kv_admission_watermark/type",
-                  keyword: "type",
-                  params: { type: "number" },
-                  message: "must be number",
-                };
-                if (vErrors === null) {
-                  vErrors = [err112];
-                } else {
-                  vErrors.push(err112);
-                }
-                errors++;
-              }
-            }
-            if (data41.fabric_backpressure_active !== undefined) {
-              if (typeof data41.fabric_backpressure_active !== "boolean") {
-                const err113 = {
-                  instancePath: instancePath + "/runtime_trace/policy/fabric_backpressure_active",
-                  schemaPath:
-                    "runtime-trace-input.schema.json/properties/policy/properties/fabric_backpressure_active/type",
-                  keyword: "type",
-                  params: { type: "boolean" },
-                  message: "must be boolean",
-                };
-                if (vErrors === null) {
-                  vErrors = [err113];
-                } else {
-                  vErrors.push(err113);
-                }
-                errors++;
-              }
-            }
-            if (data41.fabric_backpressure_delay_us !== undefined) {
-              let data54 = data41.fabric_backpressure_delay_us;
-              if (typeof data54 == "number") {
-                if (data54 < 0 || isNaN(data54)) {
-                  const err114 = {
-                    instancePath: instancePath + "/runtime_trace/policy/fabric_backpressure_delay_us",
-                    schemaPath:
-                      "runtime-trace-input.schema.json/properties/policy/properties/fabric_backpressure_delay_us/minimum",
-                    keyword: "minimum",
-                    params: { comparison: ">=", limit: 0 },
-                    message: "must be >= 0",
-                  };
-                  if (vErrors === null) {
-                    vErrors = [err114];
-                  } else {
-                    vErrors.push(err114);
-                  }
-                  errors++;
-                }
-              } else {
-                const err115 = {
-                  instancePath: instancePath + "/runtime_trace/policy/fabric_backpressure_delay_us",
-                  schemaPath:
-                    "runtime-trace-input.schema.json/properties/policy/properties/fabric_backpressure_delay_us/type",
-                  keyword: "type",
-                  params: { type: "number" },
-                  message: "must be number",
-                };
-                if (vErrors === null) {
-                  vErrors = [err115];
-                } else {
-                  vErrors.push(err115);
-                }
-                errors++;
-              }
-            }
-            if (data41.fabric_backpressure_throttle_threshold_us !== undefined) {
-              let data55 = data41.fabric_backpressure_throttle_threshold_us;
-              if (typeof data55 == "number") {
-                if (data55 < 0 || isNaN(data55)) {
-                  const err116 = {
-                    instancePath: instancePath + "/runtime_trace/policy/fabric_backpressure_throttle_threshold_us",
-                    schemaPath:
-                      "runtime-trace-input.schema.json/properties/policy/properties/fabric_backpressure_throttle_threshold_us/minimum",
-                    keyword: "minimum",
-                    params: { comparison: ">=", limit: 0 },
-                    message: "must be >= 0",
-                  };
-                  if (vErrors === null) {
-                    vErrors = [err116];
-                  } else {
-                    vErrors.push(err116);
-                  }
-                  errors++;
                 }
               } else {
                 const err182 = {
                   instancePath: instancePath + "/runtime_trace/requests/" + i9,
                   schemaPath: "runtime-trace-input.schema.json/properties/requests/items/type",
                   keyword: "type",
-                  params: { type: "number" },
-                  message: "must be number",
+                  params: { type: "object" },
+                  message: "must be object",
                 };
                 if (vErrors === null) {
                   vErrors = [err182];
                 } else {
                   vErrors.push(err182);
-                }
-                errors++;
-              }
-            }
-            if (data41.fabric_backpressure_prefill_batch_limit !== undefined) {
-              let data56 = data41.fabric_backpressure_prefill_batch_limit;
-              if (!(typeof data56 == "number" && !(data56 % 1) && !isNaN(data56))) {
-                const err118 = {
-                  instancePath: instancePath + "/runtime_trace/policy/fabric_backpressure_prefill_batch_limit",
-                  schemaPath:
-                    "runtime-trace-input.schema.json/properties/policy/properties/fabric_backpressure_prefill_batch_limit/type",
-                  keyword: "type",
-                  params: { type: "integer" },
-                  message: "must be integer",
-                };
-                if (vErrors === null) {
-                  vErrors = [err118];
-                } else {
-                  vErrors.push(err118);
-                }
-                errors++;
-              }
-              if (typeof data56 == "number") {
-                if (data56 > 1024 || isNaN(data56)) {
-                  const err119 = {
-                    instancePath: instancePath + "/runtime_trace/policy/fabric_backpressure_prefill_batch_limit",
-                    schemaPath:
-                      "runtime-trace-input.schema.json/properties/policy/properties/fabric_backpressure_prefill_batch_limit/maximum",
-                    keyword: "maximum",
-                    params: { comparison: "<=", limit: 1024 },
-                    message: "must be <= 1024",
-                  };
-                  if (vErrors === null) {
-                    vErrors = [err119];
-                  } else {
-                    vErrors.push(err119);
-                  }
-                  errors++;
-                }
-                if (data56 < 0 || isNaN(data56)) {
-                  const err120 = {
-                    instancePath: instancePath + "/runtime_trace/policy/fabric_backpressure_prefill_batch_limit",
-                    schemaPath:
-                      "runtime-trace-input.schema.json/properties/policy/properties/fabric_backpressure_prefill_batch_limit/minimum",
-                    keyword: "minimum",
-                    params: { comparison: ">=", limit: 0 },
-                    message: "must be >= 0",
-                  };
-                  if (vErrors === null) {
-                    vErrors = [err120];
-                  } else {
-                    vErrors.push(err120);
-                  }
-                  errors++;
-                }
-              }
-            }
-            if (data41.long_context_threshold_tokens !== undefined) {
-              let data57 = data41.long_context_threshold_tokens;
-              if (!(typeof data57 == "number" && !(data57 % 1) && !isNaN(data57))) {
-                const err121 = {
-                  instancePath: instancePath + "/runtime_trace/policy/long_context_threshold_tokens",
-                  schemaPath:
-                    "runtime-trace-input.schema.json/properties/policy/properties/long_context_threshold_tokens/type",
-                  keyword: "type",
-                  params: { type: "integer" },
-                  message: "must be integer",
-                };
-                if (vErrors === null) {
-                  vErrors = [err121];
-                } else {
-                  vErrors.push(err121);
-                }
-                errors++;
-              }
-              if (typeof data57 == "number") {
-                if (data57 > 9007199254740991 || isNaN(data57)) {
-                  const err122 = {
-                    instancePath: instancePath + "/runtime_trace/policy/long_context_threshold_tokens",
-                    schemaPath:
-                      "runtime-trace-input.schema.json/properties/policy/properties/long_context_threshold_tokens/maximum",
-                    keyword: "maximum",
-                    params: { comparison: "<=", limit: 9007199254740991 },
-                    message: "must be <= 9007199254740991",
-                  };
-                  if (vErrors === null) {
-                    vErrors = [err122];
-                  } else {
-                    vErrors.push(err122);
-                  }
-                  errors++;
-                }
-                if (data57 < 0 || isNaN(data57)) {
-                  const err123 = {
-                    instancePath: instancePath + "/runtime_trace/policy/long_context_threshold_tokens",
-                    schemaPath:
-                      "runtime-trace-input.schema.json/properties/policy/properties/long_context_threshold_tokens/minimum",
-                    keyword: "minimum",
-                    params: { comparison: ">=", limit: 0 },
-                    message: "must be >= 0",
-                  };
-                  if (vErrors === null) {
-                    vErrors = [err123];
-                  } else {
-                    vErrors.push(err123);
-                  }
-                  errors++;
-                }
-              }
-            }
-            if (data41.decode_penalty_per_threshold !== undefined) {
-              let data58 = data41.decode_penalty_per_threshold;
-              if (typeof data58 == "number") {
-                if (data58 < 0 || isNaN(data58)) {
-                  const err124 = {
-                    instancePath: instancePath + "/runtime_trace/policy/decode_penalty_per_threshold",
-                    schemaPath:
-                      "runtime-trace-input.schema.json/properties/policy/properties/decode_penalty_per_threshold/minimum",
-                    keyword: "minimum",
-                    params: { comparison: ">=", limit: 0 },
-                    message: "must be >= 0",
-                  };
-                  if (vErrors === null) {
-                    vErrors = [err124];
-                  } else {
-                    vErrors.push(err124);
-                  }
-                  errors++;
-                }
-              } else {
-                const err125 = {
-                  instancePath: instancePath + "/runtime_trace/policy/decode_penalty_per_threshold",
-                  schemaPath:
-                    "runtime-trace-input.schema.json/properties/policy/properties/decode_penalty_per_threshold/type",
-                  keyword: "type",
-                  params: { type: "number" },
-                  message: "must be number",
-                };
-                if (vErrors === null) {
-                  vErrors = [err125];
-                } else {
-                  vErrors.push(err125);
                 }
                 errors++;
               }
@@ -23340,7 +22780,6 @@ function validate25(
   let valid0 = false;
   let passing0 = null;
   const _errs2 = errors;
-  let valid1 = true;
   const _errs3 = errors;
   const _errs4 = errors;
   const _errs5 = errors;
@@ -23381,9 +22820,9 @@ function validate25(
     if (data.execution_partition_program === undefined && (missing2 = "execution_partition_program")) {
       const err2 = {};
       if (vErrors === null) {
-        vErrors = [err5];
+        vErrors = [err2];
       } else {
-        vErrors.push(err5);
+        vErrors.push(err2);
       }
       errors++;
     }
@@ -23393,7 +22832,7 @@ function validate25(
   if (!valid2) {
     const err3 = {};
     if (vErrors === null) {
-      vErrors = [err6];
+      vErrors = [err3];
     } else {
       vErrors.push(err3);
     }
@@ -23552,90 +22991,6 @@ function validate25(
       }
     }
   }
-  const _errs14 = errors;
-  const _errs15 = errors;
-  if (data && typeof data == "object" && !Array.isArray(data)) {
-    let missing3;
-    if (
-      (data.trace_package_id === undefined && (missing3 = "trace_package_id")) ||
-      (data.custom_inputs === undefined && (missing3 = "custom_inputs"))
-    ) {
-      const err9 = {};
-      if (vErrors === null) {
-        vErrors = [err9];
-      } else {
-        vErrors.push(err9);
-      }
-      errors++;
-    }
-  }
-  var valid6 = _errs15 === errors;
-  if (valid6) {
-    const err10 = {
-      instancePath,
-      schemaPath: "#/allOf/3/not",
-      keyword: "not",
-      params: {},
-      message: "must NOT be valid",
-    };
-    if (vErrors === null) {
-      vErrors = [err10];
-    } else {
-      vErrors.push(err10);
-    }
-    errors++;
-  } else {
-    errors = _errs14;
-    if (vErrors !== null) {
-      if (_errs14) {
-        vErrors.length = _errs14;
-      } else {
-        vErrors = null;
-      }
-    }
-  }
-  const _errs17 = errors;
-  const _errs18 = errors;
-  if (data && typeof data == "object" && !Array.isArray(data)) {
-    let missing4;
-    if (
-      (data.trace_package_id === undefined && (missing4 = "trace_package_id")) ||
-      (data.design_space_candidates === undefined && (missing4 = "design_space_candidates"))
-    ) {
-      const err11 = {};
-      if (vErrors === null) {
-        vErrors = [err11];
-      } else {
-        vErrors.push(err11);
-      }
-      errors++;
-    }
-  }
-  var valid7 = _errs18 === errors;
-  if (valid7) {
-    const err12 = {
-      instancePath,
-      schemaPath: "#/allOf/4/not",
-      keyword: "not",
-      params: {},
-      message: "must NOT be valid",
-    };
-    if (vErrors === null) {
-      vErrors = [err12];
-    } else {
-      vErrors.push(err12);
-    }
-    errors++;
-  } else {
-    errors = _errs17;
-    if (vErrors !== null) {
-      if (_errs17) {
-        vErrors.length = _errs17;
-      } else {
-        vErrors = null;
-      }
-    }
-  }
   if (data && typeof data == "object" && !Array.isArray(data)) {
     if (data.tilelang_kernels === undefined) {
       const err11 = {
@@ -23677,9 +23032,9 @@ function validate25(
           message: "must be equal to constant",
         };
         if (vErrors === null) {
-          vErrors = [err18];
+          vErrors = [err13];
         } else {
-          vErrors.push(err18);
+          vErrors.push(err13);
         }
         errors++;
       }
@@ -24175,9 +23530,9 @@ function validate25(
                   message: "must NOT have additional properties",
                 };
                 if (vErrors === null) {
-                  vErrors = [err37];
+                  vErrors = [err39];
                 } else {
-                  vErrors.push(err37);
+                  vErrors.push(err39);
                 }
                 errors++;
               }
@@ -24215,22 +23570,6 @@ function validate25(
                   }
                   errors++;
                 }
-                if (data15 < 0 || isNaN(data15)) {
-                  const err42 = {
-                    instancePath: instancePath + "/overrides/runtime/decode_penalty_per_threshold",
-                    schemaPath:
-                      "run-overrides.schema.json/properties/runtime/properties/decode_penalty_per_threshold/minimum",
-                    keyword: "minimum",
-                    params: { comparison: ">=", limit: 0 },
-                    message: "must be >= 0",
-                  };
-                  if (vErrors === null) {
-                    vErrors = [err42];
-                  } else {
-                    vErrors.push(err42);
-                  }
-                  errors++;
-                }
               } else {
                 const err42 = {
                   instancePath: instancePath + "/kernel_execution/hardware/target_profile_id",
@@ -24240,9 +23579,9 @@ function validate25(
                   message: "must be string",
                 };
                 if (vErrors === null) {
-                  vErrors = [err62];
+                  vErrors = [err42];
                 } else {
-                  vErrors.push(err62);
+                  vErrors.push(err42);
                 }
                 errors++;
               }
@@ -31886,7 +31225,7 @@ function validate20(
                     if (vErrors === null) {
                       vErrors = [err135];
                     } else {
-                      vErrors.push(err155);
+                      vErrors.push(err135);
                     }
                     errors++;
                   }

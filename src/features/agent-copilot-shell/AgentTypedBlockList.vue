@@ -719,10 +719,6 @@ function formatBlockTime(value: string | undefined): string {
   background: color-mix(in srgb, var(--danger-soft) 35%, var(--panel));
 }
 
-.agent-block[data-block-type="formal_error"] {
-  border-color: color-mix(in srgb, var(--danger) 42%, var(--line));
-}
-
 .agent-block__eyebrow {
   margin: 0 0 4px;
   color: var(--accent);

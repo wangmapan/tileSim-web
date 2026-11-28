@@ -2126,7 +2126,7 @@ test("F6B request evidence stays run-bound across peer resources and S7-S9 pages
   await expect(page).toHaveScreenshot(`request-evidence-${testInfo.project.name}.png`, { fullPage: true });
 
   await panel.getByRole("link", { name: "执行过程" }).click();
-  await expect(page).toHaveURL(/\/raw-evidence\?/);
+  await expect(page).toHaveURL(/\/execution\?/);
   expect(new URL(page.url()).searchParams.get("run")).toBe(runId);
   expect(new URL(page.url()).searchParams.get("evidence_request")).toBe(longRequestId);
   await expect(page.getByRole("heading", { name: "请求执行路线" })).toBeVisible();
@@ -3062,161 +3062,6 @@ test("quick-control tab connects, edits and deletes topology links without a JSO
   expect(browserFailures).toEqual([]);
 });
 
-test("quick-control tab hosts the structured editors and swaps the submission channel", async ({ page }) => {
-  const fixture = fixtureCase("synthetic-s1-s6-complete");
-  const browserFailures = await openFixture(page, fixture, "experiment");
-
-  // Quick control is the tab that owns the structured editors; the JSON tab
-  // keeps the shape it has always had (two textareas, runtime first).
-  await expect(page.locator("[data-field-path]")).toHaveCount(13);
-  await expect(page.locator(".structured-entry-button")).toHaveCount(1);
-  await expect(page.locator(".structured-stack")).toHaveCount(0);
-
-  await page.locator(".experiment-request-preview summary").click();
-  const previewRequest = async () =>
-    JSON.parse((await page.locator(".experiment-request-preview pre").textContent()) || "{}");
-  const overridesRequest = await previewRequest();
-  expect(overridesRequest.scenario_id).toBe("s1_des_example");
-  expect(overridesRequest.custom_inputs).toBeUndefined();
-
-  await page.getByRole("button", { name: "JSON 输入" }).click();
-  await expect(page.locator(".json-grid textarea")).toHaveCount(2);
-  await expect(page.locator(".structured-stack")).toHaveCount(0);
-  await expect(page.locator(".structured-entry-button")).toHaveCount(0);
-
-  // Knobs alone keep the overrides channel; the editors are what move it.
-  await page.getByRole("button", { name: "快捷控制" }).click();
-  await page.locator(".structured-entry-button").click();
-  await expect(page.locator(".structured-stack")).toHaveCount(1);
-  await expect(page.locator(".json-grid")).toHaveCount(0);
-  await expect(page.locator(".device-inventory")).toBeVisible();
-  await expect(page.locator(".structured-area .structured-note--info")).toContainText("custom_inputs");
-
-  // The run-policy block carries only the keys the knobs cannot reach, so the
-  // same parameters are never painted twice on one screen.
-  await expect(page.locator(".structured-block--policy")).toContainText("进阶运行策略");
-  await expect(page.locator("[data-input-path='/custom_inputs/runtime_trace/policy/max_batch_size']")).toHaveCount(0);
-  const omittedDelay = page.locator("[data-input-path='/custom_inputs/runtime_trace/policy/pd_handoff_delay_ps']");
-  await expect(omittedDelay).toContainText("后端默认 0 ps（未写入）");
-  await expect(omittedDelay.locator("input")).toHaveAttribute("placeholder", "0");
-
-  const structuredRequest = await previewRequest();
-  expect(structuredRequest.overrides).toBeUndefined();
-  expect(structuredRequest.custom_inputs.runtime_trace.policy).toBeDefined();
-  expect(structuredRequest.custom_inputs.runtime_trace.policy.pd_handoff_delay_ps).toBeUndefined();
-  expect(structuredRequest.custom_inputs.runtime_trace.requests).toHaveLength(1);
-  expect(structuredRequest.custom_inputs.topology.topology.devices).toHaveLength(2);
-
-  // The domain list is the panel's only route to domains[]. A new domain lands in
-  // the submitted document with an empty member list, ticking a card writes it
-  // straight into member_devices, and deleting the domain takes its links away.
-  await expect(page.locator(".domain-inventory-row")).toHaveCount(1);
-  await page.locator(".domain-inventory .structured-block__header .button").click();
-  await expect(page.locator(".domain-inventory-row")).toHaveCount(2);
-  await expect(page.locator(".experiment-request-preview pre")).toContainText("su1");
-  const withDomain = await previewRequest();
-  expect(withDomain.custom_inputs.topology.topology.domains).toHaveLength(2);
-  expect(withDomain.custom_inputs.topology.topology.domains[1]).toMatchObject({
-    domain_id: "su1",
-    domain_type: "scale_up",
-    member_devices: [],
-    module_binding: "su-module",
-  });
-
-  await page.locator(".domain-inventory-row").nth(1).locator(".domain-member-option input").first().check();
-  await expect(page.locator(".experiment-request-preview pre")).toContainText('"gpu0"');
-  const withMember = await previewRequest();
-  expect(withMember.custom_inputs.topology.topology.domains[1].member_devices).toEqual(["gpu0"]);
-
-  await page.locator(".domain-inventory-row").nth(1).locator(".icon-button").click();
-  await expect(page.locator(".domain-inventory-row")).toHaveCount(1);
-  const afterDomainDelete = await previewRequest();
-  expect(afterDomainDelete.custom_inputs.topology.topology.domains).toHaveLength(1);
-
-  const results = await new AxeBuilder({ page }).analyze();
-  expect(results.violations.filter((item) => ["serious", "critical"].includes(item.impact))).toEqual([]);
-  await expectNoUnexpectedTextOverflow(page);
-
-  // Turning the editors off puts the quick-control tab back on overrides.
-  await page.getByRole("button", { name: "停用，回到只用旋钮" }).click();
-  await expect(page.locator(".structured-stack")).toHaveCount(0);
-  const restoredRequest = await previewRequest();
-  expect(restoredRequest.custom_inputs).toBeUndefined();
-
-  expect(browserFailures).toEqual([]);
-});
-
-test("quick-control tab connects, edits and deletes topology links without a JSON box", async ({ page }) => {
-  const fixture = fixtureCase("synthetic-s1-s6-complete");
-  const browserFailures = await openFixture(page, fixture, "experiment");
-
-  // The editors start from the shipped template: two cards, one scale-up domain.
-  await page.locator(".structured-entry-button").click();
-  const editor = page.locator(".structured-stack .topology-editor");
-  await expect(editor).toBeVisible();
-  await expect(editor.locator(".topology-device")).toHaveCount(2);
-  await expect(editor.locator(".topology-domain-node")).toHaveCount(1);
-  // Mouse-only tab: no raw JSON box exists anywhere in it.
-  await expect(page.locator(".structured-stack textarea")).toHaveCount(0);
-  await expect(editor.locator(".topology-editor__json")).toHaveCount(0);
-
-  await page.locator(".experiment-request-preview summary").click();
-  const previewRequest = async () =>
-    JSON.parse((await page.locator(".experiment-request-preview pre").textContent()) || "{}");
-
-  const nodeBy = (id) => editor.locator(".topology-device").filter({ hasText: id });
-  /** Geometry reads are retried: a re-render can detach a node mid-read. */
-  const centerOf = async (locator) => {
-    await locator.scrollIntoViewIfNeeded();
-    let box = null;
-    await expect.poll(async () => (box = await locator.boundingBox())).not.toBeNull();
-    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  };
-
-  // Layout stays local: moving a node must not change the submitted document.
-  const beforeDrag = JSON.stringify(await previewRequest());
-  const dragged = nodeBy("gpu0");
-  const start = await centerOf(dragged);
-  await page.mouse.move(start.x, start.y);
-  await page.mouse.down();
-  await page.mouse.move(start.x + 80, start.y + 30, { steps: 5 });
-  await page.mouse.up();
-  expect(JSON.stringify(await previewRequest())).toBe(beforeDrag);
-
-  // Drag-connect gpu0 -> gpu1 inside the domain the template ships.
-  await editor.getByRole("button", { name: "连接设备", exact: true }).click();
-  await editor.getByRole("combobox", { name: "选择连接 domain" }).selectOption("su0");
-  const source = await centerOf(nodeBy("gpu0"));
-  const target = await centerOf(nodeBy("gpu1"));
-  await page.mouse.move(source.x, source.y);
-  await page.mouse.down();
-  await page.mouse.move(target.x, target.y, { steps: 8 });
-  await page.mouse.up();
-  await expect(editor.locator(".topology-link")).toHaveCount(1);
-  let request = await previewRequest();
-  expect(request.custom_inputs.topology.topology.links).toEqual([
-    { src_device: "gpu0", dst_device: "gpu1", domain_id: "su0" },
-  ]);
-
-  // The link properties write the override keys into the same document.
-  const bandwidth = editor.locator('.topology-link-panel input[type="number"]').first();
-  await bandwidth.fill("400");
-  await expect(page.locator(".experiment-request-preview pre")).toContainText("bandwidth_gbps");
-  request = await previewRequest();
-  expect(request.custom_inputs.topology.topology.links[0]).toMatchObject({ bandwidth_gbps: 400 });
-
-  // Deleting the link takes it out of the submission again.
-  await editor.getByRole("button", { name: "删除连接", exact: true }).click();
-  await expect(editor.locator(".topology-link")).toHaveCount(0);
-  request = await previewRequest();
-  expect(request.custom_inputs.topology.topology.links).toEqual([]);
-
-  const results = await new AxeBuilder({ page }).analyze();
-  expect(results.violations.filter((item) => ["serious", "critical"].includes(item.impact))).toEqual([]);
-  await expectNoUnexpectedTextOverflow(page);
-  expect(browserFailures).toEqual([]);
-});
-
 test("Trace package mode exposes inspected provenance without promoting synthetic evidence", async ({ page }) => {
   const fixture = fixtureCase("synthetic-s1-s6-complete");
   const submittedRequests = [];
@@ -3540,7 +3385,7 @@ test("help documentation is keyboard-complete, bilingual, accessible, and reduce
   await page.keyboard.press("Enter");
   const panel = page.locator("dialog.help-documentation");
   await expect(panel).toBeVisible();
-  await expect(panel.locator("[data-guide-id]")).toHaveCount(12);
+  await expect(panel.locator("[data-guide-id]")).toHaveCount(13);
   await expect(panel.getByRole("button", { name: "关闭帮助" })).toBeFocused();
   expect(await page.evaluate(() => window.__guidedHelpScrollBehaviors)).toEqual([]);
   await expect(page.locator("[data-help-active]")).toHaveCount(0);
@@ -3606,7 +3451,7 @@ test("raw and unsupported evidence guides remain available at fail-closed bounda
   await page.getByRole("button", { name: "原始证据帮助", exact: true }).click();
   await expect(panel.getByRole("heading", { name: "原始证据", exact: true })).toBeVisible();
   await expect(panel).toContainText("uint64");
-  await expect(panel.locator("[data-guide-id]")).toHaveCount(12);
+  await expect(panel.locator("[data-guide-id]")).toHaveCount(13);
   await expect(page.locator("[data-help-active]")).toHaveCount(0);
   await expectNoUnexpectedTextOverflow(page);
   expect(browserFailures).toEqual([]);
