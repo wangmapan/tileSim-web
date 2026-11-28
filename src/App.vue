@@ -3717,6 +3717,723 @@ async function handleAgentStart(task: "capabilities" | "configure" | "analyze"):
   await presentResultAnalysis("（分析实验结果）", result);
 }
 
+/**
+ * Opens one turn of the panel conversation with the user's own sentence.
+ *
+ * The returned number is the turn's identity: every block the answer produces
+ * shares it, so the transcript keeps every turn while two answers of the same
+ * shape can never collide on one block id.
+ */
+function openAgentTurn(instruction: string): number {
+  agentTurnSequence.value += 1;
+  if (!agentContextRevision.value) {
+    agentContextRevision.value = agentContext.value?.context_revision ?? null;
+  }
+  agentSessions.titleFromFirstInstruction(instruction);
+  agentBlocks.value = [
+    ...agentBlocks.value,
+    {
+      block_type: "user_message",
+      block_id: `user-message:${agentTurnSequence.value}`,
+      text: instruction,
+      created_at: agentTimestamp(),
+    },
+  ];
+  return agentTurnSequence.value;
+}
+
+/** Appends the blocks one turn produced, under that turn's identity. */
+function appendAgentAnswerBlocks(turn: number, blocks: readonly AgentTypedBlock[]): void {
+  agentBlocks.value = [
+    ...agentBlocks.value,
+    ...blocks.map((block) => ({
+      ...block,
+      block_id: `${block.block_id}:${turn}`,
+      created_at: block.created_at || agentTimestamp(),
+    })),
+  ];
+}
+
+/** Rewrites the answer block that is currently being written. */
+function updateAgentAnswerBlock(
+  blockId: string,
+  patch: { text?: string; streaming?: boolean; model_id?: string; error?: string },
+): void {
+  agentBlocks.value = agentBlocks.value.map((block) =>
+    block.block_type === "assistant_message" && block.block_id === blockId
+      ? { ...block, ...patch, ...(patch.text === undefined ? {} : { text: clipAgentText(patch.text) }) }
+      : block,
+  );
+}
+
+function clipAgentText(text: string): string {
+  return redactSingleTurnInstruction(text);
+}
+
+/**
+ * Remembers one answered turn so the next sentence can build on it.
+ *
+ * A turn that produced no answer records only the user's half: an empty assistant
+ * message would be replayed on the next request as if the panel had answered.
+ * Oldest turns fall off first; the Bridge refuses an over-long transcript too.
+ */
+function recordAgentTurn(instruction: string, answer: string): void {
+  const turns: AssistantChatMessage[] = [
+    ...agentConversation.value,
+    { role: "user", content: clipAgentText(instruction) },
+  ];
+  const trimmed = answer.trim();
+  if (trimmed) turns.push({ role: "assistant", content: clipAgentText(trimmed) });
+  agentConversation.value = turns.slice(-MAXIMUM_AGENT_TURNS);
+}
+
+/** The transcript replayed with the next sentence, leaving room for that sentence. */
+function agentConversationForModel(): AssistantChatMessage[] {
+  const replay = agentConversation.value.slice(-(MAXIMUM_AGENT_TURNS - 6));
+  const selected: AssistantChatMessage[] = [];
+  let characters = 0;
+  // Leave room in the Bridge's 12,000-character envelope for the live page
+  // catalogue and the new user sentence. Keep the newest turns first, then
+  // restore their original order for the model.
+  for (let index = replay.length - 1; index >= 0; index -= 1) {
+    const turn = replay[index];
+    const next = characters + turn.content.length;
+    if (next > 7_000) break;
+    selected.unshift({ ...turn });
+    characters = next;
+  }
+  return selected;
+}
+
+/**
+ * The panel's current values, keyed the way the parameter catalogue names them.
+ *
+ * The Bridge accepts only short bare names and short values, so anything that does
+ * not fit is left out rather than risking the whole request being refused.
+ */
+function agentPanelValues(): Record<string, string> {
+  const values: Record<string, string> = {};
+  for (const entry of agentParameterCatalog.value) {
+    const key = parameterKeyOf(entry.path);
+    if (key in values || entry.current === null) continue;
+    if (!/^[A-Za-z0-9_]{1,64}$/u.test(key) || entry.current.length > 120) continue;
+    values[key] = entry.current;
+    if (Object.keys(values).length >= 40) break;
+  }
+  return values;
+}
+
+/** The values of a plan, as one replayable line for the next turn's context. */
+function planValueLine(settings: readonly { key: string; value: string }[]): string {
+  return settings.length ? `方案：${settings.map((setting) => `${setting.key} = ${setting.value}`).join("；")}` : "";
+}
+
+/** Stops a streamed answer; the panel keeps whatever prose already arrived. */
+function cancelAgentStream(): void {
+  agentStreamAbort?.abort();
+}
+
+/**
+ * Reads the model channel: first whether this Bridge publishes one, then which identities it serves.
+ *
+ * The descriptor is asked first because it is the published answer to "is there a channel here". A
+ * machine without one is left alone entirely; a machine with one whose list could not be read keeps
+ * the control visible with a way to try again, so a failed read is never mistaken for a missing
+ * feature.
+ */
+async function loadAgentModels(): Promise<void> {
+  if (agentModelPending.value) return;
+  agentModelPending.value = true;
+  const controller = new AbortController();
+  agentModelAbort = controller;
+  try {
+    const descriptor = await fetchAssistantModelDescriptor({ signal: controller.signal });
+    agentModelChannel.value = descriptor !== null;
+    if (!descriptor) {
+      agentModelCatalogue.value = [];
+      agentModelSelected.value = "";
+      return;
+    }
+    agentModelSelected.value = descriptor.provider.model_id;
+    const catalogue = await fetchAssistantModelCatalogue({ signal: controller.signal });
+    agentModelCatalogue.value = catalogue ? catalogue.models : [];
+    if (catalogue?.selected_model) agentModelSelected.value = catalogue.selected_model;
+  } finally {
+    agentModelAbort = null;
+    agentModelPending.value = false;
+  }
+}
+
+/**
+ * Switches the identity this Bridge answers with, for as long as that process stays up.
+ *
+ * The choice is shown at once, and a refused switch puts the previous identity back: a control that
+ * silently kept a value the backend never accepted would be worse than one that never moved.
+ */
+async function switchAgentModel(model: string): Promise<void> {
+  if (!model || model === agentModelSelected.value || agentModelPending.value) return;
+  const previous = agentModelSelected.value;
+  agentModelPending.value = true;
+  agentModelSelected.value = model;
+  try {
+    const selection = await selectAssistantModel(model);
+    if (!selection) {
+      agentModelSelected.value = previous;
+      agentStatus.value = "切换模型没有成功，仍使用原来的模型。";
+      return;
+    }
+    agentModelSelected.value = selection.selected_model;
+    agentStatus.value = `已改用 ${selection.selected_model}（本次运行有效）`;
+  } finally {
+    agentModelPending.value = false;
+  }
+}
+
+// The channel is read the first time the panel is opened rather than on page load, so a page a user
+// never opens the assistant on costs no extra request.
+watch(agentPanelState, (value) => {
+  if (value === "closed" || agentModelChannel.value || agentModelPending.value) return;
+  void loadAgentModels();
+});
+
+onBeforeUnmount(() => {
+  agentModelAbort?.abort();
+});
+
+/**
+ * Asks the configured assistant model to answer this turn, and shows the answer
+ * while it is being written.
+ *
+ * The sentence and the turns already shown travel together, so a follow-up that
+ * only means something with the earlier turns attached - 「再激进一点」, 「为什么
+ * 是 4?」 - is answered in context. Every configuration sentence is sent to
+ * the assistant model; the browser
+ * never turns keywords or field names into a guessed scenario plan.
+ *
+ * When no channel is configured, the Bridge does not publish the route yet, or the
+ * model returns nothing usable, this returns false so the caller can fail
+ * closed without writing a guessed plan.
+ *
+ * The answer is a proposal: the values reach the panel only after 应用到面板, and
+ * nothing here writes a document or creates a run.
+ */
+async function planAgentModelRecommendation(instruction: string, context: PageContextEnvelope): Promise<boolean> {
+  const catalog = agentParameterCatalog.value;
+  if (!catalog.length) return false;
+  const sentence = instruction.trim();
+  if (!sentence) return false;
+  const messages: AssistantChatMessage[] = [
+    ...agentConversationForModel(),
+    // Keep the live page surface in the validated transcript rather than
+    // teaching the model a second, stale parameter schema. The final message
+    // remains the user's exact sentence so provider-side instruction ordering
+    // and existing conversation semantics stay unchanged.
+    { role: "user", content: describeAgentParameterCatalog(catalog) },
+    { role: "user", content: clipAgentText(sentence) },
+  ];
+
+  const turn = openAgentTurn(sentence);
+  const streamSessionId = agentActiveSessionId.value;
+  const streamToken = ++agentStreamToken;
+  const userBlockId = `user-message:${turn}`;
+  const answerBlockId = `assistant-answer:${turn}`;
+  agentBlocks.value = [
+    ...agentBlocks.value,
+    {
+      block_type: "assistant_message",
+      block_id: answerBlockId,
+      text: "",
+      streaming: true,
+      model_id: "",
+      error: "",
+      created_at: agentTimestamp(),
+    },
+  ];
+  agentStatus.value = "模型正在回答…";
+
+  const controller = new AbortController();
+  agentStreamAbort = controller;
+  agentStreamSessionId = streamSessionId;
+  agentStreaming.value = true;
+  let answer = "";
+  const outcome = await streamAssistantChat(
+    { messages, panel_values: agentPanelValues() },
+    {
+      onAnswer: (text) => {
+        if (agentActiveSessionId.value !== streamSessionId || agentStreamToken !== streamToken) return;
+        answer = text;
+        updateAgentAnswerBlock(answerBlockId, { text });
+      },
+      onPlan: (plan) => {
+        if (agentActiveSessionId.value !== streamSessionId || agentStreamToken !== streamToken) return;
+        const served = plan.served_model || plan.model_id;
+        if (served) updateAgentAnswerBlock(answerBlockId, { model_id: served });
+      },
+    },
+    { signal: controller.signal },
+  );
+  const streamStillBelongsToSession =
+    agentActiveSessionId.value === streamSessionId &&
+    agentStreamSessionId === streamSessionId &&
+    agentStreamToken === streamToken;
+  if (streamStillBelongsToSession) {
+    agentStreaming.value = false;
+    agentStreamAbort = null;
+  }
+  if (!streamStillBelongsToSession) return true;
+
+  if (!outcome) {
+    // No channel answered: withdraw the transient turn. Configuration requests
+    // fail closed; no local keyword table is allowed to synthesize a plan.
+    agentBlocks.value = agentBlocks.value.filter(
+      (block) => block.block_id !== userBlockId && block.block_id !== answerBlockId,
+    );
+    return false;
+  }
+  if (outcome.cancelled) {
+    updateAgentAnswerBlock(answerBlockId, { streaming: false, error: "已停止这次回答。" });
+    recordAgentTurn(sentence, answer);
+    agentStatus.value = "回答已停止";
+    return true;
+  }
+
+  const plan = outcome.plan;
+  updateAgentAnswerBlock(answerBlockId, { streaming: false, error: outcome.failure });
+  recordAgentTurn(sentence, answer || planValueLine(plan?.settings ?? []));
+
+  if (plan && plan.answer_state !== "prose_only") {
+    const recommendation = modelScenarioRecommendation(
+      { ...plan, dropped: plan.dropped ?? [], instruction: sentence },
+      catalog,
+    );
+    if (recommendation) {
+      agentEditSequence.value += 1;
+      agentBlocks.value = [
+        ...agentBlocks.value,
+        {
+          block_type: "parameter_edits",
+          block_id: `parameter-edits:${agentEditSequence.value}`,
+          edits: recommendation.plan.items,
+          rejected: recommendation.plan.rejected,
+          unknown: recommendation.plan.unknown,
+          receipts: null,
+          channelMoved: false,
+          note: "",
+          title: recommendation.title,
+          rationale: recommendation.rationale,
+          reasons: recommendation.reasons ?? {},
+          incomplete: recommendation.incomplete ?? [],
+          plan_revision: context.context_revision,
+        },
+      ];
+      agentStatus.value = recommendation.incomplete?.length
+        ? `模型方案有 ${recommendation.incomplete.length} 项缺口，未写入面板`
+        : `模型给了 ${recommendation.plan.items.length} 项建议，尚未写入面板`;
+      return true;
+    }
+    const hasStructuredCollections = catalog.some(
+      (entry) => entry.path === "topology/devices" || entry.path === "runtime_trace/requests",
+    );
+    updateAgentAnswerBlock(answerBlockId, {
+      error: hasStructuredCollections
+        ? "模型没有返回当前目录可验证的完整方案，可以重试或换一种说法。"
+        : "当前页面尚未发布设备、请求和拓扑字段；请先点击“用表单配置全部输入”，再重新提交。此次没有写入面板。",
+    });
+  }
+  agentStatus.value = outcome.failure ? "模型没有答完，可以重试或换个说法" : "回答完成；这次没有要写入的参数改动";
+  return true;
+}
+
+/** Return only the report belonging to the run currently shown by this route. */
+function currentGuidanceBundle(): {
+  bundle: import("./contracts/report-model").ReportBundle;
+  runId: string;
+  artifactManifest: import("./contracts/bridge-api").ArtifactManifestResponse | null;
+  evidenceQueryContext: EvidenceQueryContext;
+} | null {
+  // A matching run/report in a global store is not enough to authorize result
+  // analysis. Configuration and run-preparation routes must stay on their
+  // page explanation / compiler paths even when an older run is still loaded.
+  if (!canUseResultAnalysisRoute(activeRoute.name)) return null;
+  const querySchema = Array.isArray(activeRoute.query.schema_set_revision)
+    ? activeRoute.query.schema_set_revision[0]
+    : activeRoute.query.schema_set_revision;
+  const querySha = Array.isArray(activeRoute.query.artifact_sha256)
+    ? activeRoute.query.artifact_sha256[0]
+    : activeRoute.query.artifact_sha256;
+  if (isLightweightRoute.value) {
+    const runId =
+      lightweightAgentRunId() ||
+      (activeRoute.name === "lightweight_results" ? lightweightStore.run.value?.runId : null);
+    const manifest = lightweightStore.reports.artifactManifest;
+    const manifestRunId = manifest?.run_id;
+    const bundle = lightweightStore.reports.bundle;
+    if (!runId || !bundle || (manifestRunId && manifestRunId !== runId)) return null;
+    if (lightweightStore.run.value && lightweightStore.run.value.runId !== runId) return null;
+    if (querySchema && manifest?.schema_set_revision !== querySchema) return null;
+    if (
+      querySha &&
+      !manifest?.artifacts.some((item) =>
+        [String(item.sha256).toLowerCase(), `sha256:${String(item.sha256).toLowerCase()}`].includes(
+          querySha.toLowerCase(),
+        ),
+      )
+    )
+      return null;
+    const reportIds = [bundle.run?.run_id, bundle.metrics?.run_id].filter(Boolean);
+    if ((!manifestRunId && !reportIds.length) || reportIds.some((value) => value !== runId)) return null;
+    if (
+      manifest?.rejected_artifacts.length ||
+      manifest?.artifacts.some((item) => !["supported", "not_applicable"].includes(item.contract_status))
+    )
+      return null;
+    if (Object.values(bundle.compatibility || {}).some((item) => item && !item.supported)) return null;
+    return { bundle, runId, artifactManifest: manifest, evidenceQueryContext: queryContext() };
+  }
+  const runId = state.runId;
+  const manifestRunId = state.artifactManifest?.run_id;
+  if (!runId || state.isDemo || !state.bundle || (manifestRunId && manifestRunId !== runId)) return null;
+  if (navigationSnapshot().runId && navigationSnapshot().runId !== runId) return null;
+  if (querySchema && state.artifactManifest?.schema_set_revision !== querySchema) return null;
+  if (state.artifactManifest?.rejected_artifacts.length || unsupportedSchemaReports(state.bundle).length) return null;
+  const reportIds = [state.bundle.run?.run_id, state.bundle.metrics?.run_id].filter(Boolean);
+  if ((!manifestRunId && !reportIds.length) || reportIds.some((value) => value !== runId)) return null;
+  const compatibility = Object.values(state.bundle.compatibility || {});
+  if (compatibility.some((item) => item && item.supported === false)) return null;
+  return {
+    bundle: state.bundle,
+    runId,
+    artifactManifest: state.artifactManifest,
+    evidenceQueryContext: queryContext(),
+  };
+}
+
+function appendGuidance(instruction: string, sections: readonly GuidanceSection[]): void {
+  const turn = openAgentTurn(instruction);
+  appendAgentAnswerBlocks(
+    turn,
+    sections.map((section, index) => ({
+      block_type: "explanation" as const,
+      block_id: `agent-guidance:${index}`,
+      title: section.title,
+      body: section.body,
+    })),
+  );
+  recordAgentTurn(instruction, sections.map((section) => `${section.title}：${section.body}`).join("\n"));
+  agentStatus.value = "小拓已整理当前信息";
+}
+
+/** Ask the read-only result-analysis model, falling back without leaving a half turn behind. */
+async function analyzeResultWithModel(
+  instruction: string,
+  result: {
+    bundle: import("./contracts/report-model").ReportBundle;
+    runId: string;
+    artifactManifest: import("./contracts/bridge-api").ArtifactManifestResponse | null;
+    evidenceQueryContext: EvidenceQueryContext;
+  },
+): Promise<boolean> {
+  // Do not fetch every evidence artifact when this Bridge has already told the shell that no
+  // assistant channel is configured. The deterministic local summary is the intended fallback.
+  if (!agentModelChannel.value && !agentModelPending.value) return false;
+  const messages: AssistantChatMessage[] = [
+    ...agentConversationForModel(),
+    { role: "user", content: clipAgentText(instruction) },
+  ];
+  const turn = openAgentTurn(instruction);
+  const streamSessionId = agentActiveSessionId.value;
+  const streamToken = ++agentStreamToken;
+  const userBlockId = `user-message:${turn}`;
+  const answerBlockId = `assistant-result-analysis:${turn}`;
+  agentBlocks.value = [
+    ...agentBlocks.value,
+    {
+      block_type: "assistant_message",
+      block_id: answerBlockId,
+      text: "",
+      streaming: true,
+      model_id: "",
+      error: "",
+      created_at: agentTimestamp(),
+    },
+  ];
+  agentStatus.value = "小拓正在分析当前报告…";
+  const controller = new AbortController();
+  agentStreamAbort = controller;
+  agentStreamSessionId = streamSessionId;
+  agentStreaming.value = true;
+  let answer = "";
+  const artifactTotal = result.artifactManifest?.artifacts.length ?? 0;
+  const announceProgress = (progress: ResultAnalysisProgress): void => {
+    if (progress.stage === "reading_evidence") {
+      agentStatus.value = `正在读取证据 · 已读取 ${progress.completed}/${progress.total} 个 artifact`;
+    } else if (progress.stage === "assembling_context") {
+      agentStatus.value = "正在整理证据上下文";
+    } else if (progress.stage === "waiting_model") {
+      agentStatus.value = "正在等待模型";
+    } else if (progress.stage === "model_output") {
+      agentStatus.value = "模型正在输出";
+    }
+  };
+  if (result.evidenceQueryContext) {
+    announceProgress({ stage: "reading_evidence", completed: 0, total: artifactTotal });
+  } else {
+    announceProgress({ stage: "assembling_context", completed: 0, total: artifactTotal });
+  }
+  let context: Awaited<ReturnType<typeof buildCompleteResultAnalysisContext>>;
+  try {
+    context = await buildCompleteResultAnalysisContext(
+      result.bundle,
+      result.runId,
+      result.artifactManifest,
+      result.evidenceQueryContext,
+      announceProgress,
+    );
+  } catch {
+    if (agentActiveSessionId.value === streamSessionId && agentStreamToken === streamToken) {
+      agentStreaming.value = false;
+      agentStreamAbort = null;
+      agentBlocks.value = agentBlocks.value.filter((block) => block.block_id !== answerBlockId);
+    }
+    resultAnalysisFallbackReason = "证据读取失败";
+    return false;
+  }
+  if (agentActiveSessionId.value !== streamSessionId || agentStreamToken !== streamToken) return true;
+  announceProgress({ stage: "waiting_model", completed: artifactTotal, total: artifactTotal });
+  let outcome: Awaited<ReturnType<typeof streamAssistantResultAnalysis>>;
+  try {
+    outcome = await streamAssistantResultAnalysis(
+      {
+        messages,
+        context,
+      },
+      {
+        onAnswer: (text) => {
+          if (agentActiveSessionId.value !== streamSessionId || agentStreamToken !== streamToken) return;
+          answer = text;
+          announceProgress({ stage: "model_output", completed: artifactTotal, total: artifactTotal });
+          updateAgentAnswerBlock(answerBlockId, { text, model_id: agentModelSelected.value });
+        },
+      },
+      { signal: controller.signal },
+    );
+  } catch {
+    if (agentActiveSessionId.value === streamSessionId && agentStreamToken === streamToken) {
+      agentStreaming.value = false;
+      agentStreamAbort = null;
+      agentBlocks.value = agentBlocks.value.filter((block) => block.block_id !== answerBlockId);
+    }
+    resultAnalysisFallbackReason = "模型请求失败";
+    return false;
+  }
+  const streamStillBelongsToSession =
+    agentActiveSessionId.value === streamSessionId &&
+    agentStreamSessionId === streamSessionId &&
+    agentStreamToken === streamToken;
+  if (streamStillBelongsToSession) {
+    agentStreaming.value = false;
+    agentStreamAbort = null;
+  }
+  if (!streamStillBelongsToSession) return true;
+
+  if (!outcome) {
+    agentBlocks.value = agentBlocks.value.filter(
+      (block) => block.block_id !== userBlockId && block.block_id !== answerBlockId,
+    );
+    return false;
+  }
+  if (outcome.cancelled) {
+    updateAgentAnswerBlock(answerBlockId, { streaming: false, error: "已停止这次回答。" });
+    recordAgentTurn(instruction, answer);
+    agentStatus.value = "回答已停止";
+    return true;
+  }
+  if (outcome.failure || !answer.trim()) {
+    agentBlocks.value = agentBlocks.value.filter(
+      (block) => block.block_id !== userBlockId && block.block_id !== answerBlockId,
+    );
+    if (outcome.failure) resultAnalysisFallbackReason = outcome.failure;
+    return false;
+  }
+  updateAgentAnswerBlock(answerBlockId, {
+    text: answer,
+    streaming: false,
+    model_id: agentModelSelected.value,
+  });
+  recordAgentTurn(instruction, answer);
+  agentStatus.value = "小拓已基于当前报告整理结果";
+  return true;
+}
+
+async function presentResultAnalysis(
+  instruction: string,
+  result: {
+    bundle: import("./contracts/report-model").ReportBundle;
+    runId: string;
+    artifactManifest: import("./contracts/bridge-api").ArtifactManifestResponse | null;
+    evidenceQueryContext: EvidenceQueryContext;
+  } | null,
+): Promise<void> {
+  resultAnalysisFallbackReason = "";
+  let modelAnswered = false;
+  try {
+    modelAnswered = result ? await analyzeResultWithModel(instruction, result) : false;
+  } catch {
+    // Evidence loading and model transport are optional for the panel. A
+    // malformed/partial local artifact must degrade to the deterministic
+    // summary instead of surfacing as `Uncaught (in promise) Object`.
+    resultAnalysisFallbackReason = "模型请求准备失败";
+  }
+  if (modelAnswered) return;
+  appendGuidance(
+    instruction,
+    result
+      ? summarizeRunResult(result.bundle, result.runId)
+      : [
+          {
+            title: "暂时不能分析",
+            body: "当前页面没有与本次 run 身份匹配的已加载报告，或报告仍是示例/过期 schema。请先打开对应运行的结果页并等待报告载入。",
+          },
+        ],
+  );
+  if (result) {
+    agentStatus.value = resultAnalysisFallbackReason
+      ? `${resultAnalysisFallbackReason}；已使用本地证据整理（本地证据兜底），可重试`
+      : "模型暂不可用；已使用本地证据整理（本地证据兜底），可重试";
+  }
+}
+
+function reconcileAgentSessionContext(): void {
+  const currentRevision = agentContext.value?.context_revision;
+  const sessionRevision = agentContextRevision.value;
+  if (!currentRevision || currentRevision === sessionRevision) return;
+  if (sessionRevision && agentBlocks.value.length) {
+    agentBlocks.value = markAgentBlocksStale(agentBlocks.value, currentRevision);
+    agentLastInstruction.value = null;
+    agentCapability.value = null;
+    agentStatus.value = "已恢复会话；其中内容使用旧页面上下文";
+  }
+  // The session remembers the latest context seen by its active turn. Each
+  // persisted draft/block keeps its own revision, so advancing this marker does
+  // not make an older block look fresh; it only lets the next turn bind to the
+  // page that is actually open now.
+  agentContextRevision.value = currentRevision;
+}
+
+function createAgentSession(): void {
+  cancelAgentStream();
+  agentStreaming.value = false;
+  agentStreamAbort = null;
+  agentSessions.createSession();
+  agentStatus.value = "已新建会话";
+}
+
+function selectAgentSession(sessionId: string): void {
+  cancelAgentStream();
+  agentStreaming.value = false;
+  agentStreamAbort = null;
+  if (!agentSessions.selectSession(sessionId)) return;
+  reconcileAgentSessionContext();
+  agentStatus.value = agentBlocks.value.length ? "已恢复会话" : "可以开始";
+}
+
+function deleteAgentSession(sessionId: string): void {
+  cancelAgentStream();
+  agentStreaming.value = false;
+  agentStreamAbort = null;
+  if (!agentSessions.deleteSession(sessionId)) return;
+  reconcileAgentSessionContext();
+  agentStatus.value = agentBlocks.value.length ? "已切换到其他会话" : "已删除会话，可以开始新对话";
+}
+
+function clearAllAgentSessions(): void {
+  cancelAgentStream();
+  agentStreaming.value = false;
+  agentStreamAbort = null;
+  agentSessions.clearAllSessions();
+  agentStatus.value = "已清理全部本地会话";
+}
+
+async function handleAgentStart(task: "configure" | "analyze" | "learn"): Promise<void> {
+  clearPendingResultAnalysis();
+  if (task === "configure") {
+    agentSessions.createSession("实验配置");
+    agentStatus.value = "正在打开实验配置";
+    void router.push({ name: isLightweightRoute.value ? "lightweight_prepare" : "experiment" });
+    return;
+  }
+  if (task === "learn") {
+    const result = currentGuidanceBundle();
+    appendGuidance("（学习怎么看结果）", [
+      teachingForQuestion("怎么读实验结果？", result?.bundle || null) || {
+        title: "三步读懂实验结果",
+        body: "先确认运行状态与报告身份，再看吞吐、TTFT/TPOT P99，最后读后端瓶颈和验证边界。缺失项保持“未报告”，不要当作零。",
+      },
+    ]);
+    return;
+  }
+  const result = currentGuidanceBundle();
+  if (!result && isLightweightRoute.value && activeRoute.name !== "lightweight_results") {
+    const runId = lightweightAgentRunId() || lightweightStore.run.value?.runId;
+    if (runId) {
+      pendingResultAnalysisRunId = runId;
+      agentStatus.value = "正在打开当前运行的结果页…";
+      pendingResultAnalysisTimer = setTimeout(() => {
+        if (pendingResultAnalysisRunId !== runId) return;
+        clearPendingResultAnalysis();
+        appendGuidance("（分析实验结果）", [
+          {
+            title: "报告暂不可用",
+            body: "结果页未能载入当前 run 的可分析报告。请核对结果页的错误状态，稍后重新点击分析。",
+          },
+        ]);
+      }, 15_000);
+      void router.push({ name: "lightweight_results", query: { run: runId } }).catch(() => {
+        clearPendingResultAnalysis();
+        agentStatus.value = "结果页未能打开";
+      });
+      return;
+    }
+  }
+  if (!result) {
+    appendGuidance("（分析实验结果）", [
+      {
+        title: "暂时不能分析",
+        body: "当前页面没有与本次 run 身份匹配的已加载报告，或报告仍是示例/过期 schema。请先打开对应运行的结果页并等待报告载入；小拓不会用旧报告或示例数据代替。",
+      },
+    ]);
+    return;
+  }
+  await presentResultAnalysis("（分析实验结果）", result);
+}
+
+watch(
+  () => [activeRoute.name, lightweightStore.reports.bundle, lightweightStore.reports.artifactManifest] as const,
+  () => {
+    const pendingRunId = pendingResultAnalysisRunId;
+    if (!pendingRunId) return;
+    if (activeRoute.name !== "lightweight_results") {
+      if (activeRoute.name !== "lightweight") clearPendingResultAnalysis();
+      return;
+    }
+    const result = currentGuidanceBundle();
+    if (!result || result.runId !== pendingRunId) {
+      if (lightweightStore.reports.artifactManifest?.run_id === pendingRunId && lightweightStore.reports.bundle) {
+        clearPendingResultAnalysis();
+        appendGuidance("（分析实验结果）", [
+          {
+            title: "暂时不能分析",
+            body: "当前报告的身份、schema 或 artifact 状态不符合分析条件；请在结果页核对报告状态。",
+          },
+        ]);
+      }
+      return;
+    }
+    clearPendingResultAnalysis();
+    observeBackground(presentResultAnalysis("（分析实验结果）", result), "结果分析未完成，请重试");
+  },
+);
+
 async function submitAgentInstruction(payload: AgentCopilotSubmitPayload): Promise<void> {
   // The shell can be opened before the shared bootstrap finishes. Wait for the
   // existing initialization fence once, then read the context again so intent

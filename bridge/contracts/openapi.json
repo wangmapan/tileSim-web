@@ -2529,6 +2529,105 @@
         }
       }
     },
+    "/agent/assistant-model": {
+      "get": {
+        "operationId": "assistantModelDescriptor",
+        "x-client-response-type": "AssistantModelDescriptorResponse",
+        "responses": {
+          "200": { "$ref": "#/components/responses/AssistantModelDescriptor" },
+          "default": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/agent/assistant-model-catalogue": {
+      "get": {
+        "operationId": "assistantModelCatalogue",
+        "x-client-response-type": "AssistantModelCatalogueResponse",
+        "responses": {
+          "200": { "$ref": "#/components/responses/AssistantModelCatalogue" },
+          "503": { "$ref": "#/components/responses/Error" },
+          "default": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/agent/assistant-model-selection": {
+      "post": {
+        "operationId": "selectAssistantModel",
+        "x-client-request-type": "AssistantModelSelectionRequest",
+        "x-client-response-type": "AssistantModelSelectionResponse",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/AssistantModelSelectionRequest" } }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/AssistantModelSelection" },
+          "400": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" },
+          "default": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/agent/scenario-plan": {
+      "post": {
+        "operationId": "planAgentScenario",
+        "x-client-request-type": "AssistantModelPlanRequest",
+        "x-client-response-type": "AssistantModelPlanResponse",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/AssistantModelPlanRequest" } }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/AssistantModelPlan" },
+          "400": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" },
+          "default": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/agent/scenario-chat": {
+      "post": {
+        "operationId": "streamAgentScenarioChat",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/AssistantModelChatRequest" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "One streamed conversation turn: prose events while the answer is written, then one plan event",
+            "content": { "text/event-stream": { "schema": { "type": "string" } } }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" },
+          "default": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/agent/result-analysis": {
+      "post": {
+        "operationId": "streamAgentResultAnalysis",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/AssistantResultAnalysisRequest" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "One streamed, read-only result analysis: prose events while the answer is written, then done",
+            "content": { "text/event-stream": { "schema": { "type": "string" } } }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" },
+          "default": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
     "/agent/evidence-capabilities": {
       "get": {
         "operationId": "evidenceAgentCapabilities",
@@ -5024,6 +5123,30 @@
               "$ref": "#/components/schemas/AssistantModelSelectionResponse"
             }
           }
+        }
+      },
+      "AssistantModelDescriptor": {
+        "description": "Optional assistant model channel state; the credential is never included",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/AssistantModelDescriptorResponse" } }
+        }
+      },
+      "AssistantModelPlan": {
+        "description": "One validated scenario plan proposal; applying it stays a client-side action",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/AssistantModelPlanResponse" } }
+        }
+      },
+      "AssistantModelCatalogue": {
+        "description": "The model identities the configured service publishes; read with the channel credential, which never leaves the Bridge",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/AssistantModelCatalogueResponse" } }
+        }
+      },
+      "AssistantModelSelection": {
+        "description": "The identity now in force for this Bridge process; nothing was persisted and no run was created",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/AssistantModelSelectionResponse" } }
         }
       },
       "EvidenceAgentDescriptor": {
