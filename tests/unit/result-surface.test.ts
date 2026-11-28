@@ -27,11 +27,15 @@ describe("result page access", () => {
     const access = resultPageAccess({
       isDemo: false,
       hasRun: true,
-      operator: false,
-      runtimeEventCount: 137,
-      fabricRecordCount: 1164,
-      hasTailAttribution: true,
-      designSpaceApplicable: true,
+      hasMetrics: true,
+      hasValidation: true,
+      hasRawEvidence: true,
+      hasExecutionEvidence: true,
+      hasReplayEvidence: true,
+      hasFabricEvidence: true,
+      hasAttribution: true,
+      hasDesignSpace: true,
+      hasEvidenceLab: true,
     });
     expect(access.metrics.enabled).toBe(true);
     expect(access.fabric.enabled).toBe(true);
@@ -39,21 +43,50 @@ describe("result page access", () => {
     expect(access.design_space.enabled).toBe(true);
   });
 
-  it("closes pages that have nothing to show for a single kernel", () => {
+  it("keeps reported shared results available for a replacement run", () => {
     const access = resultPageAccess({
       isDemo: false,
       hasRun: true,
-      operator: true,
-      runtimeEventCount: 5,
-      fabricRecordCount: 0,
-      hasTailAttribution: false,
-      designSpaceApplicable: false,
+      hasMetrics: true,
+      hasValidation: true,
+      hasRawEvidence: true,
+      hasExecutionEvidence: true,
+      hasReplayEvidence: true,
+      hasFabricEvidence: false,
+      hasAttribution: true,
+      hasDesignSpace: false,
+      hasEvidenceLab: false,
     });
     expect(access.overview.enabled).toBe(true);
     expect(access.execution.enabled).toBe(true);
     expect(access.replay.enabled).toBe(true);
     expect(access.validation.enabled).toBe(true);
+    expect(access.metrics.enabled).toBe(true);
+    expect(access.fabric.enabled).toBe(false);
+    expect(access.attribution.enabled).toBe(true);
+    expect(access.design_space.enabled).toBe(false);
+    expect(access.evidence_lab.enabled).toBe(false);
+  });
+
+  it("disables run pages whose reports contain no information", () => {
+    const access = resultPageAccess({
+      isDemo: false,
+      hasRun: true,
+      hasMetrics: false,
+      hasValidation: false,
+      hasRawEvidence: false,
+      hasExecutionEvidence: false,
+      hasReplayEvidence: false,
+      hasFabricEvidence: false,
+      hasAttribution: false,
+      hasDesignSpace: false,
+      hasEvidenceLab: false,
+    });
     expect(access.metrics.enabled).toBe(false);
+    expect(access.validation.enabled).toBe(false);
+    expect(access.raw_evidence.enabled).toBe(false);
+    expect(access.execution.enabled).toBe(false);
+    expect(access.replay.enabled).toBe(false);
     expect(access.fabric.enabled).toBe(false);
     expect(access.attribution.enabled).toBe(false);
     expect(access.design_space.enabled).toBe(false);
@@ -64,11 +97,15 @@ describe("result page access", () => {
     const access = resultPageAccess({
       isDemo: true,
       hasRun: false,
-      operator: false,
-      runtimeEventCount: 0,
-      fabricRecordCount: 0,
-      hasTailAttribution: false,
-      designSpaceApplicable: false,
+      hasMetrics: false,
+      hasValidation: false,
+      hasRawEvidence: false,
+      hasExecutionEvidence: false,
+      hasReplayEvidence: false,
+      hasFabricEvidence: false,
+      hasAttribution: false,
+      hasDesignSpace: false,
+      hasEvidenceLab: false,
     });
     expect(Object.values(access).every((page) => page.enabled)).toBe(true);
   });

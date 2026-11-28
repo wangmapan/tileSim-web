@@ -3695,8 +3695,12 @@ def _batch_worker(batch_id: str) -> None:
             if attempted >= batch["budget"]["max_runs"] or time.monotonic() >= deadline:
                 reason = "run_budget_exhausted" if attempted >= batch["budget"]["max_runs"] else "time_budget_exhausted"
                 detail = "The bounded run budget was exhausted." if reason == "run_budget_exhausted" else "The bounded batch time budget was exhausted."
-                batch_store.transition(batch_id, "completed", expected={"running"})
+                # Persist the terminal reason before publishing the terminal
+                # lifecycle state.  Readers stop polling as soon as they see
+                # `completed`, so reversing this order can expose a completed
+                # batch with a transiently empty stop_reason.
                 batch_store.set_summary(batch_id, batch_store.summary(batch_id), stop_reason=_batch_stop_reason(batch_id, reason, detail))
+                batch_store.transition(batch_id, "completed", expected={"running"})
                 return
             if candidate.get("status") in {"completed", "cancelled", "recovery_required", "manual_intervention_required"}:
                 continue
@@ -3707,8 +3711,8 @@ def _batch_worker(batch_id: str) -> None:
                 failures += 1
                 batch_store.set_runtime_metadata(batch_id, failure_count=failures)
                 if batch.get("stop_policy", {}).get("on_failure") == "stop" or failures >= batch["budget"]["max_failures"]:
-                    batch_store.transition(batch_id, "failed", expected={"running"}, error={"code": "failure_budget_exhausted"})
                     batch_store.set_summary(batch_id, batch_store.summary(batch_id), stop_reason=_batch_stop_reason(batch_id, "failure_budget", "The bounded failure budget was exhausted."))
+                    batch_store.transition(batch_id, "failed", expected={"running"}, error={"code": "failure_budget_exhausted"})
                     return
                 continue
             candidate_for_execution = {**candidate, "session_id": batch_id}
@@ -3793,16 +3797,16 @@ def _batch_worker(batch_id: str) -> None:
                 no_improvement = 0
             batch_store.set_progress(batch_id, best_candidate_id=best_id, best_value=best_value, no_improvement_count=no_improvement, evaluated_count=evaluated_count)
             if no_improvement >= batch["budget"]["max_no_improvement"] and batch.get("stop_policy", {}).get("on_no_improvement") == "stop":
-                batch_store.transition(batch_id, "completed", expected={"running"})
                 batch_store.set_summary(batch_id, batch_store.summary(batch_id), stop_reason=_batch_stop_reason(batch_id, "no_improvement", "The bounded no-improvement budget was exhausted."), best_candidate_id=best_id)
+                batch_store.transition(batch_id, "completed", expected={"running"})
                 return
             if failures >= batch["budget"]["max_failures"] or (failures > 0 and batch.get("stop_policy", {}).get("on_failure") == "stop"):
-                batch_store.transition(batch_id, "failed", expected={"running"}, error={"code": "failure_budget_exhausted"})
                 batch_store.set_summary(batch_id, batch_store.summary(batch_id), stop_reason=_batch_stop_reason(batch_id, "failure_budget", "The bounded failure budget was exhausted."))
+                batch_store.transition(batch_id, "failed", expected={"running"}, error={"code": "failure_budget_exhausted"})
                 return
-        batch_store.transition(batch_id, "completed", expected={"running"})
         best_id, _best_value, _evaluated_count = _batch_best(batch_store.get(batch_id) or batch, batch_store.candidates(batch_id))
         batch_store.set_summary(batch_id, batch_store.summary(batch_id), stop_reason=_batch_stop_reason(batch_id, "candidate_set_exhausted", "All bounded candidate slots reached a terminal state."), best_candidate_id=best_id)
+        batch_store.transition(batch_id, "completed", expected={"running"})
     except BatchError as error:
         try:
             batch_store.transition(batch_id, "recovery_required" if error.unknown_outcome else "failed", expected={"queued", "running"}, error={"code": error.code, "retryable": error.retryable, "unknown_outcome": error.unknown_outcome})

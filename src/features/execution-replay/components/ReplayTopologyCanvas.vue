@@ -42,7 +42,6 @@ const selectedRouteIndex = computed(() =>
 const routeById = computed(() => new Map(props.document.routes.map((route) => [route.routeId, route])));
 const fabricEventById = computed(() => new Map(props.document.fabricEvents.map((event) => [event.eventId, event])));
 const collectiveStepById = computed(() => new Map(props.document.collective.steps.map((step) => [step.stepId, step])));
-const hasReportedPath = computed(() => displayRoutes.value.some(hasPhysicalPathEvidence));
 const NODE_HALF_WIDTH = 46;
 const NODE_HALF_HEIGHT = 22;
 const MAX_VISIBLE_FLOW_TOKENS = 6;
@@ -422,7 +421,9 @@ function tokensForCursor(cursor: string | null, motionNow?: number): ReplayFlowT
       ? props.document.collective.steps.filter((step) => timingActive(step.timing, cursor))
       : [];
   const collectiveRouteIds = new Set(
-    collectiveSteps.map((step) => routeForPhase(step.phaseId)?.routeId).filter((routeId): routeId is string => Boolean(routeId)),
+    collectiveSteps
+      .map((step) => routeForPhase(step.phaseId)?.routeId)
+      .filter((routeId): routeId is string => Boolean(routeId)),
   );
   for (const route of layerVisible("fabric") ? props.document.routes.filter(networkRouteRenderable) : []) {
     if (!route.timing || !isRouteActive(route, cursor) || collectiveRouteIds.has(route.routeId)) continue;
@@ -633,12 +634,7 @@ watch(
 </script>
 
 <template>
-  <section
-    ref="topologyRoot"
-    class="replay-topology"
-    aria-label="设备与链路回放"
-    data-help-anchor="replay-evidence"
-  >
+  <section ref="topologyRoot" class="replay-topology" aria-label="设备与链路回放" data-help-anchor="replay-evidence">
     <header class="replay-topology__header">
       <div>
         <span class="section-kicker">{{ topologyHeading.kicker }}</span>

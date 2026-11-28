@@ -155,6 +155,7 @@ export const structuredInputEnglishCatalog: Readonly<Record<string, string>> = {
   "开局 KV 占用": "Initial KV tokens",
   长上下文阈值: "Long-context threshold",
   每档解码减速: "Decode penalty per threshold",
+  "单步 token 预算": "Per-iteration token budget",
   "prefill 饿死阈值": "Prefill starvation threshold",
   "PD 交接延迟": "PD handoff delay",
   "PD 交接队列服务时间": "PD handoff queue service time",

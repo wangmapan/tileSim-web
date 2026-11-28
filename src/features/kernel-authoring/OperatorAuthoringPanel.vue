@@ -7,7 +7,13 @@ import type { CreateRunRequest } from "../../contracts/bridge-api";
 import { ExecutionPartitionEditor, partitionPreview } from "../execution-partition-editor";
 import StructuredFields from "../../components/ExecutionInputFields.vue";
 import SelectMenu from "../../components/SelectMenu.vue";
-import { fieldLabel, optionLabel, statusText, displayValue, hiddenAuthoringFields } from "../../components/execution-field-labels";
+import {
+  fieldLabel,
+  optionLabel,
+  statusText,
+  displayValue,
+  hiddenAuthoringFields,
+} from "../../components/execution-field-labels";
 import {
   cloneDocument,
   escapePointer,
@@ -21,6 +27,9 @@ import {
   alignExecutionDense,
   bindExecutionDocument,
   denseStructureSummary,
+  authoringForRuntime,
+  alignTilelangSourceArguments,
+  examplesForRuntime,
   readDenseExecution,
   type AuthoringCatalog,
   type InferenceStep,
@@ -80,20 +89,20 @@ const query = useQuery(
   queryClient,
 );
 const authoring = computed<AuthoringCatalog | null>(() => {
-  const value = query.data.value?.authoring;
-  return value && value.status === "available" ? value : null;
+  return authoringForRuntime(query.data.value, props.runtimeJson);
 });
 const lockedMode = computed<ReplacementMode | "">(() => {
   const matches = Object.entries(authoring.value?.scenario_qualification || {})
     .filter(
       ([, qualification]) =>
-        qualification.status === "available" &&
-        qualification.scenarios.includes(props.scenarioId || ""),
+        qualification.status === "available" && qualification.scenarios.includes(props.scenarioId || ""),
     )
     .map(([mode]) => mode as ReplacementMode);
   return matches.length === 1 ? matches[0] : "";
 });
-const replaceableOperations = computed(() => authoring.value?.replaceable_operations.map((item) => item.operation) || []);
+const replaceableOperations = computed(
+  () => authoring.value?.replaceable_operations.map((item) => item.operation) || [],
+);
 const document = ref<Document | null>(null),
   selected = ref(""),
   json = ref(""),
@@ -152,8 +161,14 @@ function readableIssuePath(path: string) {
 const issues = computed(() => {
   if (!document.value) return [];
   try {
+    const validationDocument = tilelangDocumentForSubmission(document.value);
+    if (!validationDocument) {
+      return mode.value === "tilelang_source"
+        ? [{ path: "/tilelang_kernels", message: "至少填写一段 TileLang 源码后才能校验。" }]
+        : [];
+    }
     const issues = [
-      ...validateExecution(document.value),
+      ...validateExecution(validationDocument),
       ...Object.entries(fieldErrors.value).map(([path, message]) => ({ path: "/execution_input" + path, message })),
     ];
     return issues.length || mode.value !== "execution_partition"
@@ -171,6 +186,7 @@ function rowStatus(key: string) {
 const requestText = computed(() => JSON.stringify(props.request));
 const ready = computed(() => {
   if (mode.value === "default") return true;
+  if (mode.value === "tilelang_source" && !tilelangDocumentForSubmission(document.value)) return false;
   if (!authoringReady.value) return false;
   const status = currentStatus.value;
   if (
@@ -183,13 +199,16 @@ const ready = computed(() => {
   return !query.error.value && !jsonError.value && !issues.value.length && !validationError.value;
 });
 function tilelangSubmissionPayload(): CreateRunRequest["execution_input"] | null {
-  if (!document.value) return null;
-  const kernels = (document.value.tilelang_kernels || []).filter((kernel: Document) => {
+  return tilelangDocumentForSubmission(document.value) as CreateRunRequest["execution_input"] | null;
+}
+function tilelangDocumentForSubmission(value: Document | null): Document | null {
+  if (!value) return null;
+  if (value.mode !== "tilelang_source") return value;
+  const kernels = (value.tilelang_kernels || []).filter((kernel: Document) => {
     const text = kernel?.source?.source_text;
     return typeof text === "string" && text.trim().length > 0;
   });
-  if (!kernels.length) return null;
-  return { ...document.value, tilelang_kernels: kernels } as CreateRunRequest["execution_input"];
+  return kernels.length ? { ...value, tilelang_kernels: kernels } : null;
 }
 watch(
   [document, ready, mode],
@@ -254,7 +273,8 @@ function capabilityErrorText(message: string) {
   return statusText(message);
 }
 function withExperimentModel(next: Document) {
-  return alignExecutionDense(next, props.runtimeJson);
+  const aligned = alignExecutionDense(next, props.runtimeJson);
+  return mode.value === "tilelang_source" ? alignTilelangSourceArguments(aligned, props.runtimeJson) : aligned;
 }
 const denseSummary = computed(() =>
   denseStructureSummary(
@@ -282,12 +302,15 @@ function choose(next: SourceMode) {
     document.value = null;
     return;
   }
-  const example = query.data.value?.examples?.[next];
+  const example = examplesForRuntime(query.data.value, props.runtimeJson)?.[next];
   document.value = example
     ? props.embedded || lockedMode.value
       ? cloneDocument(example)
       : withExperimentModel(cloneDocument(example))
     : null;
+  if (document.value && next === "tilelang_source") {
+    document.value = alignTilelangSourceArguments(document.value, props.runtimeJson);
+  }
   json.value = JSON.stringify(document.value, null, 2);
   applyBoundSteps();
 }
@@ -295,12 +318,19 @@ function patch(path: string, value: unknown) {
   delete fieldErrors.value[path];
   if (document.value) document.value = patchExecution(document.value, path, value);
 }
+function clearDenseField(key: string) {
+  if (!document.value?.dense_execution) return;
+  const dense = { ...document.value.dense_execution };
+  delete dense[key];
+  document.value = { ...document.value, dense_execution: dense };
+}
 function jsonChange(text: string) {
   json.value = text;
   try {
     const next = parseExecution(text);
     if (next.mode !== mode.value) throw new Error("配置 JSON 的来源必须与当前选择一致");
-    const invalid = validateExecution(next);
+    const invalidDocument = tilelangDocumentForSubmission(next);
+    const invalid = invalidDocument ? validateExecution(invalidDocument) : [];
     if (invalid.length) throw new Error(invalid.map((i) => `${i.path} · ${i.message}`).join("\n"));
     editingJson = true;
     document.value = next;
@@ -332,7 +362,7 @@ function renameSelector(phase: string, operation: string) {
   selected.value = next;
   document.value = copy;
 }
-function addStrategy(copy = false) {
+function addStrategy() {
   if (!document.value) return;
   const source = selectedStrategy.value || strategyRows.value[0]?.[1];
   const selector = ["prefill", "decode"]
@@ -381,15 +411,24 @@ function validationFailureText(error: unknown) {
   return fieldPath ? `${fieldPath} · ${text}` : text;
 }
 async function validate() {
-  if (!props.request || issues.value.length || jsonError.value) return;
-  const text = requestText.value;
+  const executionInput = mode.value === "tilelang_source" ? tilelangSubmissionPayload() : document.value;
+  if (!props.request || !executionInput || issues.value.length || jsonError.value) return;
+  const requestForValidation = {
+    ...props.request,
+    execution_input: executionInput as CreateRunRequest["execution_input"],
+  };
+  const text = JSON.stringify(requestForValidation);
   const identity = props.backendIdentity,
     revision = props.revision;
   validating.value = true;
   validationError.value = "";
   try {
-    const result = await bridgeApi.validateOperatorExecution(props.request);
-    if (text === requestText.value && identity === props.backendIdentity && revision === props.revision) {
+    const result = await bridgeApi.validateOperatorExecution(requestForValidation);
+    const latestExecutionInput = mode.value === "tilelang_source" ? tilelangSubmissionPayload() : document.value;
+    const latestRequestText = latestExecutionInput
+      ? JSON.stringify({ ...props.request, execution_input: latestExecutionInput })
+      : "";
+    if (text === latestRequestText && identity === props.backendIdentity && revision === props.revision) {
       validation.value = result;
       validatedRequest.value = text;
     }
@@ -402,7 +441,7 @@ async function validate() {
 const sourceIndex = ref(0);
 function applyBoundSteps() {
   if (!props.embedded || !props.forcedMode || !props.boundSteps?.length || !document.value) return;
-  const example = query.data.value?.examples?.[props.forcedMode] as Document | undefined;
+  const example = examplesForRuntime(query.data.value, props.runtimeJson)?.[props.forcedMode] as Document | undefined;
   const bound = bindExecutionDocument(
     document.value,
     props.forcedMode,
@@ -518,12 +557,152 @@ function instanceText(id: string) {
           <p class="operator-dense-summary" title="结构来自 dense_execution 声明，不按模型名推断">
             {{ denseSummary }}
           </p>
+          <details v-if="!concise" open>
+            <summary>Dense 运行选项</summary>
+            <p class="structured-note">
+              TP AllReduce 与 Attention 窗口写入
+              <code>execution_input.dense_execution</code>，不会进入 runtime_trace。
+            </p>
+            <div class="operator-toolbar operator-dense-runtime">
+              <label>
+                TP AllReduce 算法
+                <SelectMenu
+                  :model-value="String(document.dense_execution?.tp_allreduce_algorithm || 'ring')"
+                  :options="[
+                    { value: 'ring', label: 'Ring（环）' },
+                    { value: 'tree', label: 'Tree（树）' },
+                  ]"
+                  @change="patch('/dense_execution/tp_allreduce_algorithm', ($event.target as HTMLSelectElement).value)"
+                />
+              </label>
+              <label>
+                Attention 窗口 token
+                <input
+                  type="number"
+                  min="0"
+                  :value="
+                    document.dense_execution?.attention_window_tokens === undefined
+                      ? ''
+                      : document.dense_execution.attention_window_tokens
+                  "
+                  placeholder="省略=完整历史"
+                  @change="
+                    (($event) => {
+                      const raw = ($event.target as HTMLInputElement).value.trim();
+                      if (raw === '') {
+                        clearDenseField('attention_window_tokens');
+                        return;
+                      }
+                      const value = Number(raw);
+                      if (!Number.isInteger(value) || value < 0) return;
+                      patch('/dense_execution/attention_window_tokens', value);
+                    })($event)
+                  "
+                />
+              </label>
+            </div>
+            <p class="structured-note">
+              设备命令程序与主机提交成本只服务受限本地 Dense 回放（vLLM + recorded replay + TP=1）。 当前 Kernel /
+              TileLang / 执行划分来源会在 Bridge
+              准入时拒绝它们；草稿仅用于核对契约结构。它们是声明模型成本，不是设备实测时间。
+            </p>
+            <details>
+              <summary>受限高级输入 · device_command_program / logical_host_work</summary>
+              <StructuredFields
+                v-if="document.dense_execution?.device_command_program || document.dense_execution?.logical_host_work"
+                :value="{
+                  ...(document.dense_execution.device_command_program
+                    ? { device_command_program: document.dense_execution.device_command_program }
+                    : {}),
+                  ...(document.dense_execution.logical_host_work
+                    ? { logical_host_work: document.dense_execution.logical_host_work }
+                    : {}),
+                }"
+                path="/dense_execution"
+                :omit-keys="hiddenAuthoringFields"
+                @change="patch"
+                @invalid="fieldInvalid"
+              />
+              <div class="operator-toolbar">
+                <button
+                  type="button"
+                  :disabled="!!document.dense_execution?.device_command_program"
+                  @click="
+                    patch('/dense_execution/device_command_program', {
+                      schema_version: 'tilesim.device_command_program.v1',
+                      source_id: 'synthetic://device-command-draft',
+                      source_mode: 'synthetic_trace',
+                      cost_boundary: 'matrix_kernel_only',
+                      rules: [
+                        {
+                          phase: 'prefill',
+                          operation: 'attention_output',
+                          m: 16,
+                          n: 64,
+                          k: 64,
+                          setup_bytes: [4096],
+                          kernel_commands: 1,
+                          split_k_parts: 1,
+                          implementation: 'draft',
+                        },
+                      ],
+                    })
+                  "
+                >
+                  启用设备命令程序草稿
+                </button>
+                <button
+                  type="button"
+                  :disabled="!!document.dense_execution?.logical_host_work"
+                  @click="
+                    patch('/dense_execution/logical_host_work', {
+                      schema_version: 'tilesim.logical_host_work.v1',
+                      source_id: 'synthetic://host-submission-draft',
+                      scope: 'restricted local dense replay',
+                      phases: {
+                        prefill: {
+                          logical_dispatch_ps: 0,
+                          command_submit_ps: 0,
+                          prepare_base_ps: 0,
+                          prepare_per_member_ps: 0,
+                          return_base_ps: 0,
+                          return_per_member_ps: 0,
+                        },
+                      },
+                    })
+                  "
+                >
+                  启用主机提交成本草稿
+                </button>
+                <button
+                  v-if="document.dense_execution?.device_command_program"
+                  type="button"
+                  @click="clearDenseField('device_command_program')"
+                >
+                  移除设备命令程序
+                </button>
+                <button
+                  v-if="document.dense_execution?.logical_host_work"
+                  type="button"
+                  @click="clearDenseField('logical_host_work')"
+                >
+                  移除主机提交成本
+                </button>
+              </div>
+            </details>
+          </details>
           <details v-if="!concise">
             <summary>模型、设备与效率</summary>
             <StructuredFields
               :value="document.dense_execution"
               path="/dense_execution"
-              :omit-keys="hiddenAuthoringFields"
+              :omit-keys="[
+                ...hiddenAuthoringFields,
+                'tp_allreduce_algorithm',
+                'attention_window_tokens',
+                'device_command_program',
+                'logical_host_work',
+              ]"
               @change="patch"
               @invalid="fieldInvalid"
             />
@@ -533,23 +712,23 @@ function instanceText(id: string) {
               <strong>Kernel 策略表</strong>
               <template v-if="!embedded">
                 <button type="button" @click="addStrategy()">新增策略</button
-                ><button type="button" @click="addStrategy(true)">复制策略</button
+                ><button type="button" @click="addStrategy()">复制策略</button
                 ><button
-                type="button"
-                :disabled="!selected || strategyRows.length <= 1"
-                @click="
-                  document = {
-                    ...document,
-                    kernel_execution: {
-                      ...document.kernel_execution,
-                      operations: Object.fromEntries(strategyRows.filter(([key]) => key !== selected)),
-                    },
-                  };
-                  selected = '';
-                "
-              >
-                删除策略
-              </button>
+                  type="button"
+                  :disabled="!selected || strategyRows.length <= 1"
+                  @click="
+                    document = {
+                      ...document,
+                      kernel_execution: {
+                        ...document.kernel_execution,
+                        operations: Object.fromEntries(strategyRows.filter(([key]) => key !== selected)),
+                      },
+                    };
+                    selected = '';
+                  "
+                >
+                  删除策略
+                </button>
               </template>
             </div>
             <div v-if="!concise" class="operator-scroll">
@@ -573,7 +752,11 @@ function instanceText(id: string) {
                     @click="selected = key"
                   >
                     <td>
-                      <button type="button" :aria-current="selected === key ? 'true' : undefined" @click="selected = key">
+                      <button
+                        type="button"
+                        :aria-current="selected === key ? 'true' : undefined"
+                        @click="selected = key"
+                      >
                         {{ selectorText(key) }}
                       </button>
                     </td>
@@ -585,7 +768,8 @@ function instanceText(id: string) {
                     </td>
                     <td>{{ s.strategy.pipeline_stages }} / {{ optionLabel(s.strategy.memory_policy) }}</td>
                     <td>
-                      {{ optionLabel(s.strategy.source) }}<template v-if="rowStatus(key)"> / {{ rowStatus(key) }}</template>
+                      {{ optionLabel(s.strategy.source)
+                      }}<template v-if="rowStatus(key)"> / {{ rowStatus(key) }}</template>
                     </td>
                   </tr>
                 </tbody>
@@ -613,16 +797,14 @@ function instanceText(id: string) {
                       { value: 'decode', label: optionLabel('decode') },
                     ]"
                     @change="renameSelector(($event.target as HTMLSelectElement).value, selected.split('/')[1])"
-                  /></label
-                >
+                /></label>
                 <label
                   >算子<SelectMenu
                     aria-label="算子"
                     :model-value="selected.split('/')[1]"
                     :options="replaceableOperations.map((op) => ({ value: op, label: optionLabel(op) }))"
                     @change="renameSelector(selected.split('/')[0], ($event.target as HTMLSelectElement).value)"
-                  /></label
-                >
+                /></label>
               </div>
               <StructuredFields
                 :value="selectedStrategy"
@@ -706,7 +888,9 @@ function instanceText(id: string) {
                 删除源码选择
               </button>
             </div>
-            <h3 v-if="!concise">正在编辑 · {{ selectionNames[sourceSelection.selection_id] || sourceSelection.selection_id }}</h3>
+            <h3 v-if="!concise">
+              正在编辑 · {{ selectionNames[sourceSelection.selection_id] || sourceSelection.selection_id }}
+            </h3>
 
             <div class="operator-uploads">
               <label class="operator-file">
@@ -764,7 +948,8 @@ function instanceText(id: string) {
                       }
                     }
                   "
-              /></label>
+                />
+              </label>
             </details>
             <h3 v-if="!concise">算子绑定与输出策略</h3>
             <fieldset class="operator-instances" :data-concise="concise ? 'true' : undefined">
@@ -818,8 +1003,7 @@ function instanceText(id: string) {
                   { value: 'materialized', label: optionLabel('materialized') },
                 ]"
                 @change="patch(`${sourcePath}/source/payload_mode`, ($event.target as HTMLSelectElement).value)"
-              /></label
-            >
+            /></label>
             <details v-if="!concise">
               <summary>Rank、代价与输出准入</summary>
               <StructuredFields
@@ -893,14 +1077,15 @@ function instanceText(id: string) {
               {{ validating ? "等待中 · 命令行校验中" : "运行前校验" }}</button
             ><template v-if="!concise"
               ><span>{{
-              validating
-                ? "等待中 · 命令行校验中"
-                : validationError
-                  ? "校验未通过"
-                  : ready && validation
-                    ? "当前可用 · 当前请求已验证"
-                    : "可以执行模拟。运行前校验会再检查这条执行来源。"
-            }}</span></template>
+                validating
+                  ? "等待中 · 命令行校验中"
+                  : validationError
+                    ? "校验未通过"
+                    : ready && validation
+                      ? "当前可用 · 当前请求已验证"
+                      : "可以执行模拟。运行前校验会再检查这条执行来源。"
+              }}</span></template
+            >
           </div>
           <pre v-if="validationError" role="alert">{{ validationError }}</pre>
           <button v-if="String(validationError).includes('动态请求')" type="button" @click="emit('alignRequests')">

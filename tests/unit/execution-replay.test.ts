@@ -1102,6 +1102,55 @@ describe("execution replay model", () => {
     expect(normalized.collective.steps[0].dependencies).toBeNull();
   });
 
+  it("surfaces reported collective algorithms from Fabric timeline evidence", () => {
+    const normalized = normalizeReplayDocument({
+      runId: executionReplayFixtureRunId,
+      fabricRoutes: {
+        value: {
+          schema_version: "tilesim.execution_replay.v1",
+          run_id: executionReplayFixtureRunId,
+          fabric: executionReplayFabricRouteFixture.evidence.fabric,
+          collective_steps: [],
+        },
+        artifactId: "execution-replay",
+        sha256: "x",
+        schemaIdentity: "tilesim.execution_replay.v1",
+        availability: "available",
+      },
+      collectiveSteps: {
+        value: {
+          schema_version: "tilesim.execution_replay.v1",
+          run_id: executionReplayFixtureRunId,
+          collective_steps: [
+            {
+              step_id: "collective-step-0",
+              collective_id: "collective-0",
+              phase_id: "phase-0",
+              round: 0,
+              chunk: 0,
+              start_time_ps: 10,
+              end_time_ps: 20,
+              source_device: "gpu-0",
+              destination_device: "gpu-1",
+              bytes: 128,
+              dependencies: [],
+            },
+          ],
+        },
+        artifactId: "execution-replay",
+        sha256: "x",
+        schemaIdentity: "tilesim.execution_replay.v1",
+        availability: "available",
+      },
+    });
+    expect(normalized.routes[0]?.collectiveAlgorithm).toBe("ring");
+    expect(normalized.collective.algorithms?.[0]).toMatchObject({
+      collectiveId: "collective-0",
+      reportedAlgorithm: "ring",
+    });
+    expect(normalized.collective.steps[0]?.collectiveAlgorithm).toBe("ring");
+  });
+
   it("localizes reported collective phase labels while retaining the technical phase id", () => {
     const normalized = normalizeReplayDocument({
       runId: executionReplayFixtureRunId,
@@ -1136,6 +1185,39 @@ describe("execution replay model", () => {
       phaseId: "phase-0",
       phaseLabel: "AllGather（全收集）",
     });
+  });
+
+  it("localizes tree collective phase labels", () => {
+    const normalized = normalizeReplayDocument({
+      runId: executionReplayFixtureRunId,
+      collectiveSteps: {
+        value: {
+          schema_version: "tilesim.execution_replay.v1",
+          run_id: executionReplayFixtureRunId,
+          collective_steps: [
+            {
+              step_id: "tree-reduce",
+              collective_id: "collective-0",
+              phase_id: "phase-tree-reduce",
+              phase: "tree_reduce",
+              round: 0,
+              chunk: 0,
+              start_time_ps: 10,
+              end_time_ps: 20,
+              source_device: "gpu-0",
+              destination_device: "gpu-1",
+              bytes: 128,
+              dependencies: [],
+            },
+          ],
+        },
+        artifactId: "execution-replay",
+        sha256: "x",
+        schemaIdentity: "tilesim.execution_replay.v1",
+        availability: "available",
+      },
+    });
+    expect(normalized.collective.steps[0]?.phaseLabel).toBe("Tree Reduce（树形归约）");
   });
 
   it("does not crash when an envelope contains malformed stage entries", () => {

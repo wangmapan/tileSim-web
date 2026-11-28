@@ -3385,7 +3385,7 @@ test("help documentation is keyboard-complete, bilingual, accessible, and reduce
   await page.keyboard.press("Enter");
   const panel = page.locator("dialog.help-documentation");
   await expect(panel).toBeVisible();
-  await expect(panel.locator("[data-guide-id]")).toHaveCount(12);
+  await expect(panel.locator("[data-guide-id]")).toHaveCount(13);
   await expect(panel.getByRole("button", { name: "关闭帮助" })).toBeFocused();
   expect(await page.evaluate(() => window.__guidedHelpScrollBehaviors)).toEqual([]);
   await expect(page.locator("[data-help-active]")).toHaveCount(0);
@@ -3451,7 +3451,7 @@ test("raw and unsupported evidence guides remain available at fail-closed bounda
   await page.getByRole("button", { name: "原始证据帮助", exact: true }).click();
   await expect(panel.getByRole("heading", { name: "原始证据", exact: true })).toBeVisible();
   await expect(panel).toContainText("uint64");
-  await expect(panel.locator("[data-guide-id]")).toHaveCount(12);
+  await expect(panel.locator("[data-guide-id]")).toHaveCount(13);
   await expect(page.locator("[data-help-active]")).toHaveCount(0);
   await expectNoUnexpectedTextOverflow(page);
   expect(browserFailures).toEqual([]);

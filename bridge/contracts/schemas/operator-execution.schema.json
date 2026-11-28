@@ -4,7 +4,16 @@
   "title": "OperatorExecutionDescriptor",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "schema_set_revision", "backend_identity", "modes", "examples", "custom_inputs", "authoring"],
+  "required": [
+    "schema_version",
+    "schema_set_revision",
+    "backend_identity",
+    "modes",
+    "examples",
+    "custom_inputs",
+    "authoring",
+    "model_catalog"
+  ],
   "properties": {
     "schema_version": {
       "const": "tilesim.bridge.operator_execution.v1"
@@ -176,7 +185,10 @@
                   "operation": { "type": "string", "minLength": 1 },
                   "role": { "const": "replaceable" },
                   "label_key": { "type": "string", "minLength": 1 },
-                  "modes": { "type": "array", "items": { "enum": ["kernel_strategy", "tilelang_source", "execution_partition"] } }
+                  "modes": {
+                    "type": "array",
+                    "items": { "enum": ["kernel_strategy", "tilelang_source", "execution_partition"] }
+                  }
                 }
               }
             },
@@ -236,6 +248,34 @@
           }
         }
       ]
+    },
+    "model_catalog": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "reason", "dense_execution", "examples", "custom_inputs", "authoring"],
+        "properties": {
+          "status": {
+            "enum": ["available", "unavailable", "not_covered", "unsupported_schema"]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "dense_execution": {
+            "anyOf": [{ "type": "null" }, { "$ref": "execution-input.schema.json#/$defs/dense" }]
+          },
+          "examples": {
+            "$ref": "#/properties/examples"
+          },
+          "custom_inputs": {
+            "$ref": "#/properties/custom_inputs"
+          },
+          "authoring": {
+            "$ref": "#/properties/authoring"
+          }
+        }
+      }
     }
   }
 }

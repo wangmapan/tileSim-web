@@ -1,0 +1,930 @@
+$ vitest run
+
+ RUN  v2.1.9 D:/tileSim-web
+
+ ✓ tests/unit/phase0-capability-oracle.test.mjs (5 tests | 1 skipped) 37ms
+ ✓ tests/unit/phase0c-f8-dual-version-compatibility.test.mjs (28 tests | 6 skipped) 7ms
+ ✓ tests/unit/phase0b-runtime-capability-oracle.test.mjs (41 tests | 1 skipped) 33ms
+ ✓ tests/unit/agent-clarification-binding.test.ts (16 tests) 26ms
+ ✓ tests/unit/structured-input.test.ts (71 tests) 35ms
+ ✓ tests/unit/agent-harness-api.test.ts (18 tests) 16ms
+ ✓ tests/unit/f7-analysis.test.ts (14 tests) 9ms
+ ✓ tests/unit/agent-optimization-api.test.ts (21 tests) 27ms
+ ✓ tests/unit/agent-flow-app-integration.test.ts (45 tests) 19ms
+ ✓ tests/unit/agent-flow-api.test.ts (33 tests) 164ms
+ ✓ tests/unit/execution-replay-query.test.ts (11 tests) 841ms
+ ✓ src/lib/api.test.js (23 tests) 40ms
+ ✓ tests/unit/phase2a-contract-proposal.test.ts (7 tests) 164ms
+ ✓ tests/unit/agent-intent-api.test.ts (17 tests) 14ms
+ ✓ tests/unit/agent-result-guidance.test.ts (10 tests) 28ms
+ ✓ tests/unit/agent-harness-wpb-api.test.ts (9 tests) 15ms
+ ✓ tests/unit/input-schema-meta.test.ts (16 tests) 12ms
+ ✓ tests/unit/agent-orchestration-capabilities.test.ts (2 tests) 22ms
+ ✓ tests/unit/report-coverage.test.ts (39 tests) 22ms
+ ✓ tests/unit/structured-report.test.ts (13 tests) 113ms
+ ✓ tests/unit/agent-copilot-integration.test.ts (7 tests) 8ms
+ ✓ tests/unit/experiment-schema.test.ts (12 tests) 25ms
+ ✓ tests/unit/phase1-draft-eval.test.ts (17 tests) 20ms
+ ✓ tests/unit/scenario-recommendation.test.ts (21 tests) 45ms
+ ✓ tests/unit/parameter-edit.test.ts (49 tests) 59ms
+ ✓ tests/unit/agent-intent-compiler.test.ts (24 tests) 68ms
+ ✓ tests/unit/agent-harness-stage3b-api.test.ts (4 tests) 17ms
+ ✓ tests/unit/agent-flow-navigation.test.ts (11 tests) 28ms
+ ✓ tests/unit/agent-parameter-plan-applicability.test.ts (12 tests) 7ms
+ ✓ tests/unit/agent-harness-contracts.test.ts (8 tests) 13ms
+ ✓ tests/unit/topology-layout.test.ts (9 tests) 17ms
+ ✓ tests/unit/agent-batch-api.test.ts (8 tests) 15ms
+ ✓ tests/unit/agent-context-revision.test.ts (12 tests) 3ms
+ ✓ tests/unit/analysis-visualizations.test.ts (9 tests) 10ms
+ ✓ tests/unit/user-run-interpretation.test.ts (9 tests) 37ms
+ ✓ tests/unit/execution-replay.test.ts (39 tests) 15ms
+ ✓ tests/unit/release-snapshot.test.js (3 tests) 260ms
+ ✓ tests/unit/agent-command-registry.test.ts (8 tests) 6ms
+warning: in the working copy of 'evidence.cpp', LF will be replaced by CRLF the next time Git touches it
+ ✓ tests/unit/agent-flow-presentation.test.ts (8 tests) 5ms
+ ✓ tests/unit/fabric-routes.test.ts (3 tests) 4ms
+ ✓ tests/unit/execution-visualizations.test.ts (11 tests) 9ms
+ ✓ tests/unit/topology-graph.test.ts (17 tests) 6ms
+ ✓ tests/unit/i18n-model-coverage.test.js (22 tests) 17ms
+ ✓ tests/unit/f9-evaluation-catalog.test.js (3 tests) 8ms
+ ✓ tests/unit/structured-input-channel.test.ts (10 tests) 19ms
+ ✓ src/lib/execution.test.js (6 tests) 12ms
+ ✓ tests/unit/fixture-contracts.test.js (10 tests) 8ms
+ ❯ tests/unit/structured-input-i18n.test.js (13 tests | 1 failed) 18ms
+   × structured input English coverage > translates every Chinese literal in src/features/run-experiment/TopologyGraphEditor.vue 9ms
+     → expected [ '拓扑输入' ] to deeply equal []
+ ✓ src/lib/reports.test.js (7 tests) 6ms
+ ✓ tests/unit/dashboard-view-model.test.ts (6 tests) 4ms
+ ✓ tests/unit/artifact-index.test.ts (4 tests) 11ms
+ ✓ tests/unit/release-identity.test.js (3 tests) 5ms
+ ✓ tests/unit/evidence-agent-descriptor-adapter.test.ts (3 tests) 6ms
+ ✓ tests/unit/week7-evidence.test.ts (2 tests) 4ms
+ ✓ tests/unit/exploration-lock.test.ts (14 tests) 4ms
+ ✓ tests/unit/semantic-glossary.test.ts (26 tests) 9ms
+ ✓ tests/unit/artifact-worker-contract.test.ts (3 tests) 3ms
+ ✓ tests/unit/trace-package-experiment.test.ts (3 tests) 15ms
+ ✓ tests/unit/release-traceability.test.js (3 tests) 160ms
+ ✓ src/theme/color.test.ts (3 tests) 213ms
+ ✓ tests/unit/template-hydration.test.ts (8 tests) 4ms
+ ✓ tests/unit/exploration-planning.test.ts (3 tests) 2ms
+ ✓ tests/unit/agent-harness-task-center.test.ts (3 tests) 2ms
+ ✓ tests/unit/bridge-status.test.ts (3 tests) 2ms
+ ✓ tests/unit/agent-intent-model-policy.test.ts (2 tests) 2ms
+ ✓ tests/unit/agent-harness-proposal-schema.test.ts (1 test) 106ms
+ ✓ tests/unit/artifact-evidence-link.test.ts (2 tests) 4ms
+ ✓ src/contracts/lossless-json.test.ts (3 tests) 4ms
+ ✓ tests/unit/execution-replay-speed.test.ts (2 tests) 3ms
+ ✓ tests/unit/execution-replay-layers.test.ts (3 tests) 9ms
+ ✓ tests/unit/agent-execution-intent.test.ts (10 tests) 4ms
+ ✓ src/i18n/index.test.ts (3 tests) 2ms
+warning: in the working copy of 'evidence.cpp', LF will be replaced by CRLF the next time Git touches it
+ ✓ tests/unit/comparison-math.test.ts (3 tests) 16ms
+ ✓ tests/unit/execution-evidence-pointers.test.ts (2 tests) 3ms
+ ✓ tests/unit/execution-aggregations.test.ts (2 tests) 2ms
+ ✓ tests/unit/large-artifact-fixture.test.js (2 tests) 1537ms
+   ✓ F5A deterministic artifact fixtures > keeps the canonical corpus at 10 MiB and builds its complete Worker index 1524ms
+ ✓ tests/unit/network-intervals.test.ts (2 tests) 2ms
+ ✓ src/lib/format.test.js (2 tests) 16ms
+ ✓ tests/unit/assistant-model-chat.test.ts (20 tests) 13ms
+ ✓ tests/unit/assistant-model-api.test.ts (37 tests) 14ms
+warning: in the working copy of 'evidence.cpp', LF will be replaced by CRLF the next time Git touches it
+ ✓ tests/unit/guided-help.test.ts (5 tests) 55ms
+ ✓ tests/components/agent-copilot-shell.test.ts (35 tests) 385ms
+ ✓ tests/unit/dashboard-navigation-race.test.ts (14 tests) 10ms
+ ✓ tests/unit/run-bound-evidence.test.ts (10 tests) 14ms
+ ✓ tests/components/topology-graph-editor.test.ts (31 tests) 2174ms
+   ✓ TopologyGraphEditor > supports English labels 657ms
+ ✓ tests/components/structured-input-panel.test.ts (36 tests) 3067ms
+   ✓ structured input panel > can preserve the previous TP while keeping participants valid 409ms
+ ✓ tests/unit/evidence-agent.test.ts (45 tests) 273ms
+ ✓ tests/components/week56-integration.test.ts (7 tests) 723ms
+ ✓ tests/unit/evidence-agent-api.test.ts (15 tests) 18ms
+ ✓ tests/components/evidence-agent.test.ts (20 tests) 1057ms
+ ✓ tests/components/agent-parameter-edit-block.test.ts (14 tests) 120ms
+ ✓ tests/components/execution-visualization.test.ts (7 tests) 249ms
+ ✓ tests/unit/agent-sessions.test.ts (12 tests) 572ms
+   ✓ agent session persistence > bounds session count and serialized cache size 306ms
+stderr | tests/components/execution-replay.test.ts > ReplayControls > does not offer playback when all reported rows lack valid timing
+[Vue warn]: injection "Symbol(route location)" not found. 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ null ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= { runtime_trace: null, topology: null }  ... > 
+  at <VTUROOT>
+[Vue warn]: injection "Symbol(route location)" not found. 
+  at <OperatorEvidencePanel run-id="run-execution-replay-fixture" backend-identity="fixture-backend" schema-set-revision="fixture-schema"  ... > 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ null ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= { runtime_trace: null, topology: null }  ... > 
+  at <VTUROOT>
+[Vue warn]: injection "VUE_QUERY_CLIENT" not found. 
+  at <OperatorEvidencePanel run-id="run-execution-replay-fixture" backend-identity="fixture-backend" schema-set-revision="fixture-schema"  ... > 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ null ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= { runtime_trace: null, topology: null }  ... > 
+  at <VTUROOT>
+
+stderr | tests/components/execution-replay.test.ts > ReplayControls > keeps the selected slow rate when the parent handles the namespaced update event
+[Vue warn]: injection "Symbol(route location)" not found. 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= { runtime_trace: null, topology: null }  ... > 
+  at <VTUROOT>
+[Vue warn]: injection "Symbol(route location)" not found. 
+  at <OperatorEvidencePanel run-id="run-execution-replay-fixture" backend-identity="fixture-backend" schema-set-revision="fixture-schema"  ... > 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= { runtime_trace: null, topology: null }  ... > 
+  at <VTUROOT>
+[Vue warn]: injection "VUE_QUERY_CLIENT" not found. 
+  at <OperatorEvidencePanel run-id="run-execution-replay-fixture" backend-identity="fixture-backend" schema-set-revision="fixture-schema"  ... > 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= { runtime_trace: null, topology: null }  ... > 
+  at <VTUROOT>
+
+stderr | tests/components/execution-replay.test.ts > ReplayControls > does not start playback when a disclosure summary receives the Space key
+[Vue warn]: injection "Symbol(route location)" not found. 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= { runtime_trace: null, topology: null }  ... > 
+  at <VTUROOT>
+[Vue warn]: injection "Symbol(route location)" not found. 
+  at <OperatorEvidencePanel run-id="run-execution-replay-fixture" backend-identity="fixture-backend" schema-set-revision="fixture-schema"  ... > 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= { runtime_trace: null, topology: null }  ... > 
+  at <VTUROOT>
+[Vue warn]: injection "VUE_QUERY_CLIENT" not found. 
+  at <OperatorEvidencePanel run-id="run-execution-replay-fixture" backend-identity="fixture-backend" schema-set-revision="fixture-schema"  ... > 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= { runtime_trace: null, topology: null }  ... > 
+  at <VTUROOT>
+
+stderr | tests/components/execution-replay.test.ts > ReplayControls > advances the cursor with next-step and supports keyboard navigation
+[Vue warn]: injection "Symbol(route location)" not found. 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= {
+  runtime_trace: {
+    events: [
+      [Object], [Object],
+      [Object], [Object],
+      [Object], [Object],
+      [Object], [Object],
+      [Object]
+    ]
+  },
+  topology: null
+}  ... > 
+  at <VTUROOT>
+[Vue warn]: injection "Symbol(route location)" not found. 
+  at <OperatorEvidencePanel run-id="run-execution-replay-fixture" backend-identity="fixture-backend" schema-set-revision="fixture-schema"  ... > 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= {
+  runtime_trace: {
+    events: [
+      [Object], [Object],
+      [Object], [Object],
+      [Object], [Object],
+      [Object], [Object],
+      [Object]
+    ]
+  },
+  topology: null
+}  ... > 
+  at <VTUROOT>
+[Vue warn]: injection "VUE_QUERY_CLIENT" not found. 
+  at <OperatorEvidencePanel run-id="run-execution-replay-fixture" backend-identity="fixture-backend" schema-set-revision="fixture-schema"  ... > 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= {
+  runtime_trace: {
+    events: [
+      [Object], [Object],
+      [Object], [Object],
+      [Object], [Object],
+      [Object], [Object],
+      [Object]
+    ]
+  },
+  topology: null
+}  ... > 
+  at <VTUROOT>
+
+stderr | tests/components/execution-replay.test.ts > ReplayControls > restarts from the beginning when playback is started at the end
+[Vue warn]: injection "Symbol(route location)" not found. 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= { runtime_trace: null, topology: null }  ... > 
+  at <VTUROOT>
+[Vue warn]: injection "Symbol(route location)" not found. 
+  at <OperatorEvidencePanel run-id="run-execution-replay-fixture" backend-identity="fixture-backend" schema-set-revision="fixture-schema"  ... > 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= { runtime_trace: null, topology: null }  ... > 
+  at <VTUROOT>
+[Vue warn]: injection "VUE_QUERY_CLIENT" not found. 
+  at <OperatorEvidencePanel run-id="run-execution-replay-fixture" backend-identity="fixture-backend" schema-set-revision="fixture-schema"  ... > 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= { runtime_trace: null, topology: null }  ... > 
+  at <VTUROOT>
+
+stderr | tests/components/execution-replay.test.ts > ReplayControls > accumulates fractional frame time instead of stalling at slow speed
+[Vue warn]: injection "Symbol(route location)" not found. 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= { runtime_trace: null, topology: null }  ... > 
+  at <VTUROOT>
+[Vue warn]: injection "Symbol(route location)" not found. 
+  at <OperatorEvidencePanel run-id="run-execution-replay-fixture" backend-identity="fixture-backend" schema-set-revision="fixture-schema"  ... > 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= { runtime_trace: null, topology: null }  ... > 
+  at <VTUROOT>
+[Vue warn]: injection "VUE_QUERY_CLIENT" not found. 
+  at <OperatorEvidencePanel run-id="run-execution-replay-fixture" backend-identity="fixture-backend" schema-set-revision="fixture-schema"  ... > 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= { runtime_trace: null, topology: null }  ... > 
+  at <VTUROOT>
+
+stderr | tests/components/execution-replay.test.ts > ExecutionReplayPanel layout > places the topology above the timeline and keeps evidence details collapsed
+[Vue warn]: injection "Symbol(route location)" not found. 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= {
+  runtime_trace: null,
+  topology: {
+    schema_version: 'tilesim.s6_topology_input.v1',
+    run_id: 'run-execution-replay-fixture',
+    topology: { devices: [Array], domains: [Array], links: [] }
+  }
+}  ... > 
+  at <VTUROOT>
+[Vue warn]: injection "Symbol(route location)" not found. 
+  at <OperatorEvidencePanel run-id="run-execution-replay-fixture" backend-identity="fixture-backend" schema-set-revision="fixture-schema"  ... > 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= {
+  runtime_trace: null,
+  topology: {
+    schema_version: 'tilesim.s6_topology_input.v1',
+    run_id: 'run-execution-replay-fixture',
+    topology: { devices: [Array], domains: [Array], links: [] }
+  }
+}  ... > 
+  at <VTUROOT>
+[Vue warn]: injection "VUE_QUERY_CLIENT" not found. 
+  at <OperatorEvidencePanel run-id="run-execution-replay-fixture" backend-identity="fixture-backend" schema-set-revision="fixture-schema"  ... > 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= {
+  runtime_trace: null,
+  topology: {
+    schema_version: 'tilesim.s6_topology_input.v1',
+    run_id: 'run-execution-replay-fixture',
+    topology: { devices: [Array], domains: [Array], links: [] }
+  }
+}  ... > 
+  at <VTUROOT>
+
+stderr | tests/components/execution-replay.test.ts > ExecutionReplayPanel layout > lets the user hide a reported layer without changing replay evidence
+[Vue warn]: injection "Symbol(route location)" not found. 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= {
+  runtime_trace: null,
+  topology: {
+    schema_version: 'tilesim.s6_topology_input.v1',
+    run_id: 'run-execution-replay-fixture',
+    topology: { devices: [Array], domains: [Array], links: [] }
+  }
+}  ... > 
+  at <VTUROOT>
+[Vue warn]: injection "Symbol(route location)" not found. 
+  at <OperatorEvidencePanel run-id="run-execution-replay-fixture" backend-identity="fixture-backend" schema-set-revision="fixture-schema"  ... > 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= {
+  runtime_trace: null,
+  topology: {
+    schema_version: 'tilesim.s6_topology_input.v1',
+    run_id: 'run-execution-replay-fixture',
+    topology: { devices: [Array], domains: [Array], links: [] }
+  }
+}  ... > 
+  at <VTUROOT>
+[Vue warn]: injection "VUE_QUERY_CLIENT" not found. 
+  at <OperatorEvidencePanel run-id="run-execution-replay-fixture" backend-identity="fixture-backend" schema-set-revision="fixture-schema"  ... > 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= {
+  runtime_trace: null,
+  topology: {
+    schema_version: 'tilesim.s6_topology_input.v1',
+    run_id: 'run-execution-replay-fixture',
+    topology: { devices: [Array], domains: [Array], links: [] }
+  }
+}  ... > 
+  at <VTUROOT>
+
+ ❯ tests/components/execution-replay.test.ts (25 tests | 8 failed) 555ms
+   × ReplayControls > does not offer playback when all reported rows lack valid timing 73ms
+     → Cannot read properties of undefined (reading 'query')
+   × ReplayControls > keeps the selected slow rate when the parent handles the namespaced update event 39ms
+     → Cannot read properties of undefined (reading 'query')
+   × ReplayControls > does not start playback when a disclosure summary receives the Space key 26ms
+     → Cannot read properties of undefined (reading 'query')
+   × ReplayControls > advances the cursor with next-step and supports keyboard navigation 21ms
+     → Cannot read properties of undefined (reading 'query')
+   × ReplayControls > restarts from the beginning when playback is started at the end 32ms
+     → Cannot read properties of undefined (reading 'query')
+   × ReplayControls > accumulates fractional frame time instead of stalling at slow speed 25ms
+     → Cannot read properties of undefined (reading 'query')
+   × ExecutionReplayPanel layout > places the topology above the timeline and keeps evidence details collapsed 22ms
+     → Cannot read properties of undefined (reading 'query')
+   × ExecutionReplayPanel layout > lets the user hide a reported layer without changing replay evidence 20ms
+     → Cannot read properties of undefined (reading 'query')
+ ✓ tests/components/agent-clarification-roundtrip.test.ts (4 tests) 184ms
+ ✓ tests/components/metrics-sample-validity.test.ts (7 tests) 301ms
+ ✓ tests/components/domain-inventory-form.test.ts (13 tests) 227ms
+ ✓ tests/unit/runtime-engine.test.ts (10 tests) 83ms
+ ✓ tests/components/runtime-evidence-panel.test.ts (4 tests) 84ms
+ ✓ tests/components/request-attribution-error.test.ts (8 tests) 82ms
+ ✓ tests/components/agent-flow-block.test.ts (9 tests) 67ms
+ ✓ tests/components/agent-harness-components.test.ts (7 tests) 83ms
+ ✓ tests/components/agent-harness-wpb-components.test.ts (5 tests) 53ms
+ ✓ tests/components/trace-package-input.test.ts (3 tests) 64ms
+ ✓ tests/components/guided-help.test.ts (5 tests) 158ms
+ ✓ tests/components/agent-exploration-components.test.ts (14 tests) 51ms
+ ✓ tests/unit/assistant-result-analysis.test.ts (4 tests) 7ms
+ ✓ tests/components/execution-chart-lifecycle.test.ts (3 tests) 15ms
+ ✓ tests/components/attribution-review.test.js (3 tests) 343ms
+ ✓ tests/components/percentile-subjects.test.ts (8 tests) 149ms
+ ✓ tests/components/agent-harness-batch-components.test.ts (3 tests) 26ms
+ ✓ tests/components/fabric-review.test.js (3 tests) 239ms
+ ✓ tests/components/history-workflow.test.js (6 tests) 443ms
+ ✓ tests/components/workbench-review.test.js (16 tests) 444ms
+ ✓ src/theme/index.test.ts (4 tests) 10ms
+ ✓ tests/components/evidence-node.test.ts (12 tests) 138ms
+ ✓ tests/components/execution-replay-workspace.test.ts (3 tests) 230ms
+ ✓ tests/unit/launcher-config.test.js (5 tests) 25253ms
+   ✓ desktop launcher model settings > stores the API key with DPAPI and supports safe settings updates 8282ms
+   ✓ desktop launcher model settings > rejects non-loopback plaintext HTTP model endpoints 3179ms
+   ✓ desktop launcher model settings > can replace an invalid local config when a new key is supplied 4973ms
+   ✓ desktop launcher model catalogue > offers the model identities the service reports 6309ms
+   ✓ desktop launcher model catalogue > reports a rejected catalogue request without failing the launcher 2509ms
+ ✓ tests/components/replay-virtual-list.test.ts (3 tests) 178ms
+ ✓ tests/components/agent-harness-stage3b-components.test.ts (2 tests) 45ms
+ ✓ tests/components/theme-color.test.ts (3 tests) 87ms
+ ✓ tests/components/layer-record-table.test.ts (3 tests) 84ms
+ ✓ tests/unit/exploration-events.test.ts (2 tests) 8ms
+ ✓ tests/unit/agent-copilot-shell-accessibility.test.ts (2 tests) 103ms
+ ✓ tests/components/agent-parameter-plan-visibility.test.ts (2 tests) 56ms
+stderr | tests/components/experiment-idempotency.test.ts > experiment idempotency state > keeps the key after a retryable or ambiguous server response
+[Vue warn]: injection "VUE_QUERY_CLIENT" not found. 
+  at <OperatorAuthoringPanel backend-identity="backend-unavailable" revision="" request= {
+  scenario_id: 's1_des_example',
+  fidelity_policy: 'des',
+  gpu_participation_mode: 'gpu_free',
+  overrides: {
+    workload: { message_size_multiplier: 1 },
+    runtime: {
+      batch_scheduler: 'decode_priority',
+      max_batch_size: 2,
+      kv_capacity_tokens: 4096,
+      max_active_requests: 4,
+      initial_kv_tokens: 0,
+      kv_admission_watermark: 1,
+      long_context_threshold_tokens: 2048,
+      decode_penalty_per_threshold: 0.1
+    },
+    fabric: {
+      scale_up_bandwidth_gbps: 450,
+      scale_up_latency_us: 0.8,
+      scale_out_bandwidth_gbps: 200,
+      scale_out_latency_us: 4
+    }
+  }
+}  ... > 
+  at <ExperimentView ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/components/experiment-idempotency.test.ts > experiment idempotency state > clears the key after a definitive validation response
+[Vue warn]: injection "VUE_QUERY_CLIENT" not found. 
+  at <OperatorAuthoringPanel backend-identity="backend-unavailable" revision="" request= {
+  scenario_id: 's1_des_example',
+  fidelity_policy: 'des',
+  gpu_participation_mode: 'gpu_free',
+  overrides: {
+    workload: { message_size_multiplier: 1 },
+    runtime: {
+      batch_scheduler: 'decode_priority',
+      max_batch_size: 2,
+      kv_capacity_tokens: 4096,
+      max_active_requests: 4,
+      initial_kv_tokens: 0,
+      kv_admission_watermark: 1,
+      long_context_threshold_tokens: 2048,
+      decode_penalty_per_threshold: 0.1
+    },
+    fabric: {
+      scale_up_bandwidth_gbps: 450,
+      scale_up_latency_us: 0.8,
+      scale_out_bandwidth_gbps: 200,
+      scale_out_latency_us: 4
+    }
+  }
+}  ... > 
+  at <ExperimentView ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/components/experiment-idempotency.test.ts > experiment idempotency state > labels Trace-package inspect rejection as intake rejection without a run
+[Vue warn]: injection "VUE_QUERY_CLIENT" not found. 
+  at <OperatorAuthoringPanel backend-identity="backend-unavailable" revision="" request= {
+  scenario_id: 's1_des_example',
+  fidelity_policy: 'des',
+  gpu_participation_mode: 'gpu_free',
+  overrides: {
+    workload: { message_size_multiplier: 1 },
+    runtime: {
+      batch_scheduler: 'decode_priority',
+      max_batch_size: 2,
+      kv_capacity_tokens: 4096,
+      max_active_requests: 4,
+      initial_kv_tokens: 0,
+      kv_admission_watermark: 1,
+      long_context_threshold_tokens: 2048,
+      decode_penalty_per_threshold: 0.1
+    },
+    fabric: {
+      scale_up_bandwidth_gbps: 450,
+      scale_up_latency_us: 0.8,
+      scale_out_bandwidth_gbps: 200,
+      scale_out_latency_us: 4
+    }
+  }
+}  ... > 
+  at <ExperimentView ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+ ❯ tests/components/experiment-idempotency.test.ts (3 tests | 3 failed) 231ms
+   × experiment idempotency state > keeps the key after a retryable or ambiguous server response 128ms
+     → No 'queryClient' found in Vue context, use 'VueQueryPlugin' to properly initialize the library.
+   × experiment idempotency state > clears the key after a definitive validation response 57ms
+     → No 'queryClient' found in Vue context, use 'VueQueryPlugin' to properly initialize the library.
+   × experiment idempotency state > labels Trace-package inspect rejection as intake rejection without a run 44ms
+     → No 'queryClient' found in Vue context, use 'VueQueryPlugin' to properly initialize the library.
+ ✓ tests/unit/structured-input-draft.test.ts (3 tests) 6ms
+ ✓ tests/components/inline-help.test.ts (4 tests) 50ms
+ ✓ tests/components/report-boundaries.test.js (2 tests) 121ms
+ ✓ tests/components/run-bound-evidence.test.ts (1 test) 74ms
+ ✓ tests/components/artifact-virtual-viewer.test.ts (1 test) 44ms
+ ✓ tests/components/appearance-toggle.test.ts (1 test) 25ms
+ ✓ tests/unit/replay-navigation.test.ts (2 tests) 3ms
+stderr | tests/unit/router-professional-only.test.ts > professional-only routing > keeps replay as a first-class run-bound route
+Not implemented: Window's scrollTo() method
+
+stderr | tests/unit/router-professional-only.test.ts > professional-only routing > redirects the root to the professional overview
+Not implemented: Window's scrollTo() method
+
+stderr | tests/unit/router-professional-only.test.ts > professional-only routing > redirects removed lightweight deep links to the professional overview (/lightweight)
+Not implemented: Window's scrollTo() method
+
+stderr | tests/unit/router-professional-only.test.ts > professional-only routing > redirects removed lightweight deep links to the professional overview (/lightweight/prepare)
+Not implemented: Window's scrollTo() method
+
+stderr | tests/unit/router-professional-only.test.ts > professional-only routing > redirects removed lightweight deep links to the professional overview (/lightweight/runs/run-legacy)
+Not implemented: Window's scrollTo() method
+
+ ✓ tests/unit/router-professional-only.test.ts (6 tests) 912ms
+   ✓ professional-only routing > keeps replay as a first-class run-bound route 897ms
+ ✓ tests/unit/experiment-submission.test.ts (1 test) 633ms
+   ✓ experiment submission recovery > restores an ambiguous POST key and payload after a module reload 632ms
+ ✓ tests/unit/deployment-portability.test.js (8 tests) 43719ms
+   ✓ deployment portability > parses every PowerShell deployment entry point 36547ms
+   ✓ deployment portability > derives repository defaults from the Web checkout 1894ms
+   ✓ deployment portability > isolates WSL build caches by deployment source path 1615ms
+   ✓ deployment portability > accepts an explicit launcher-provided Node runtime without relying on PATH 1594ms
+   ✓ deployment portability > fails before deployment when a catalog evidence revision is unavailable 2056ms
+ ✓ tests/unit/phase0d-evidence-reproducibility-oracle.test.mjs (5 tests) 45944ms
+   ✓ fails closed for unknown repository, revision, path, and test case 4216ms
+   ✓ rejects a test case that exists only in the dirty worktree 3693ms
+   ✓ synthetic execution cannot upgrade calibration, held-out validation, or claim scope 2518ms
+   ✓ current catalog reports only the three known dirty-only 09c22c0 references, or fully closes after rebinding 14749ms
+   ✓ committed release closure uses UTF-8 for cross-runtime digest checks 20767ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 12 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/components/execution-replay.test.ts > ReplayControls > does not offer playback when all reported rows lack valid timing
+ FAIL  tests/components/execution-replay.test.ts > ReplayControls > keeps the selected slow rate when the parent handles the namespaced update event
+ FAIL  tests/components/execution-replay.test.ts > ReplayControls > does not start playback when a disclosure summary receives the Space key
+ FAIL  tests/components/execution-replay.test.ts > ReplayControls > advances the cursor with next-step and supports keyboard navigation
+ FAIL  tests/components/execution-replay.test.ts > ReplayControls > restarts from the beginning when playback is started at the end
+ FAIL  tests/components/execution-replay.test.ts > ReplayControls > accumulates fractional frame time instead of stalling at slow speed
+ FAIL  tests/components/execution-replay.test.ts > ExecutionReplayPanel layout > places the topology above the timeline and keeps evidence details collapsed
+ FAIL  tests/components/execution-replay.test.ts > ExecutionReplayPanel layout > lets the user hide a reported layer without changing replay evidence
+TypeError: Cannot read properties of undefined (reading 'query')
+ ❯ watch.value src/features/execution-replay/components/ExecutionReplayPanel.vue:34:20
+
+ ❯ callWithErrorHandling node_modules/.pnpm/@vue+runtime-core@3.5.41/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:200:33
+ ❯ callWithAsyncErrorHandling node_modules/.pnpm/@vue+runtime-core@3.5.41/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:207:17
+ ❯ baseWatchOptions.call node_modules/.pnpm/@vue+runtime-core@3.5.41/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:890:47
+ ❯ ReactiveEffect.getter [as fn] node_modules/.pnpm/@vue+reactivity@3.5.41/node_modules/@vue/reactivity/dist/reactivity.cjs.js:1863:29
+ ❯ ReactiveEffect.run node_modules/.pnpm/@vue+reactivity@3.5.41/node_modules/@vue/reactivity/dist/reactivity.cjs.js:268:19
+ ❯ Object.watch node_modules/.pnpm/@vue+reactivity@3.5.41/node_modules/@vue/reactivity/dist/reactivity.cjs.js:1965:25
+ ❯ doWatch node_modules/.pnpm/@vue+runtime-core@3.5.41/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:918:34
+ ❯ Module.watch node_modules/.pnpm/@vue+runtime-core@3.5.41/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:851:10
+ ❯ setup src/features/execution-replay/components/ExecutionReplayPanel.vue:34:1
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/12]⎯
+
+ FAIL  tests/components/experiment-idempotency.test.ts > experiment idempotency state > keeps the key after a retryable or ambiguous server response
+ FAIL  tests/components/experiment-idempotency.test.ts > experiment idempotency state > clears the key after a definitive validation response
+ FAIL  tests/components/experiment-idempotency.test.ts > experiment idempotency state > labels Trace-package inspect rejection as intake rejection without a run
+Error: No 'queryClient' found in Vue context, use 'VueQueryPlugin' to properly initialize the library.
+ ❯ useQueryClient node_modules/.pnpm/@tanstack+vue-query@5.87.1_vue@3.5.41_typescript@5.9.3_/node_modules/@tanstack/vue-query/src/useQueryClient.ts:18:11
+ ❯ useBaseQuery node_modules/.pnpm/@tanstack+vue-query@5.87.1_vue@3.5.41_typescript@5.9.3_/node_modules/@tanstack/vue-query/src/useBaseQuery.ts:79:33
+ ❯ Module.useQuery node_modules/.pnpm/@tanstack+vue-query@5.87.1_vue@3.5.41_typescript@5.9.3_/node_modules/@tanstack/vue-query/src/useQuery.ts:144:10
+ ❯ setup src/features/kernel-authoring/OperatorAuthoringPanel.vue:29:15
+     27|   example: [custom: Document];
+     28| }>();
+     29| const query = useQuery({
+       |               ^
+     30|   queryKey: computed(() => ["operator-execution", props.backendIdentit…
+     31|   queryFn: () => bridgeApi.operatorExecution(),
+ ❯ callWithErrorHandling node_modules/.pnpm/@vue+runtime-core@3.5.41/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:200:19
+ ❯ setupStatefulComponent node_modules/.pnpm/@vue+runtime-core@3.5.41/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:8198:25
+ ❯ setupComponent node_modules/.pnpm/@vue+runtime-core@3.5.41/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:8160:36
+ ❯ mountComponent node_modules/.pnpm/@vue+runtime-core@3.5.41/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:6055:7
+ ❯ processComponent node_modules/.pnpm/@vue+runtime-core@3.5.41/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:6021:9
+ ❯ patch node_modules/.pnpm/@vue+runtime-core@3.5.41/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:5526:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/12]⎯
+
+ FAIL  tests/unit/structured-input-i18n.test.js > structured input English coverage > translates every Chinese literal in src/features/run-experiment/TopologyGraphEditor.vue
+AssertionError: expected [ '拓扑输入' ] to deeply equal []
+
+- Expected
++ Received
+
+- Array []
++ Array [
++   "拓扑输入",
++ ]
+
+ ❯ tests/unit/structured-input-i18n.test.js:28:21
+     26|     );
+     27|     const missing = [...new Set(literals)].filter((value) => !hasEngli…
+     28|     expect(missing).toEqual([]);
+       |                     ^
+     29|   });
+     30| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/12]⎯
+
+ Test Files  3 failed | 134 passed (137)
+      Tests  12 failed | 1463 passed | 8 skipped (1483)
+   Start at  00:57:23
+   Duration  51.47s (transform 32.74s, setup 0ms, collect 153.31s, tests 134.93s, environment 113.41s, prepare 29.97s)
+
+[ELIFECYCLE] Test failed. See above for more details.

@@ -182,6 +182,27 @@ describe("operator authoring modes", () => {
     expect(w.emitted("change")?.at(-1)?.[0]).toBeTruthy();
     w.unmount();
   });
+  it("keeps an empty TileLang draft out of validation and submission", async () => {
+    const w = await panel();
+    await chooseMode(w, "tilelang_source");
+    const request = {
+      scenario_id: "s1_des_example",
+      fidelity_policy: "des",
+      custom_inputs: fixture.custom_inputs,
+      execution_input: fixture.examples.tilelang_source,
+    };
+    await w.setProps({ request: request as never });
+    const validate = vi.spyOn(bridgeApi, "validateOperatorExecution");
+    const empty = structuredClone(fixture.examples.tilelang_source);
+    empty.tilelang_kernels[0].source.source_text = "";
+    await w.get('textarea[aria-label="执行输入 JSON"]').setValue(JSON.stringify(empty));
+    expect(w.text()).toContain("至少填写一段 TileLang 源码后才能校验");
+    expect(w.emitted("change")?.at(-1)?.[0]).toBeNull();
+    expect(w.emitted("change")?.at(-1)?.[1]).toBe(false);
+    expect(w.get("button.is-primary").attributes("disabled")).toBeDefined();
+    expect(validate).not.toHaveBeenCalled();
+    w.unmount();
+  });
   it("invalid arguments JSON closes submission while retaining the last good structured document", async () => {
     const w = await panel();
     await chooseMode(w, "tilelang_source");

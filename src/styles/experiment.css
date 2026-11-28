@@ -2410,6 +2410,12 @@
   border-left: 1px solid var(--line);
 }
 .trace-integrity-scope {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
   margin: 10px 0 0;
   color: var(--muted);
   font-size: var(--text-xs);

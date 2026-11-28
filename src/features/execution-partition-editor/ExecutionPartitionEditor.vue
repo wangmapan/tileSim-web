@@ -128,6 +128,83 @@ function addWindow() {
 </script>
 <template>
   <section class="partition-editor" aria-label="执行划分编辑器">
+    <details open class="partition-runtime-options">
+      <summary>划分运行选项</summary>
+      <p class="structured-note">
+        <code>network_proxy_progress</code> 是声明式网络进度模型，不能展示或理解成实测网络时延。
+      </p>
+      <div class="operator-toolbar">
+        <button
+          type="button"
+          :disabled="!!program.device_compute_lanes"
+          @click="
+            emit('change', {
+              ...program,
+              device_compute_lanes: Object.fromEntries((deviceIds.length ? deviceIds : ['gpu0']).map((id) => [id, 1])),
+            })
+          "
+        >
+          启用设备计算通道
+        </button>
+        <button
+          type="button"
+          :disabled="!!program.network_proxy_progress"
+          @click="
+            emit('change', {
+              ...program,
+              network_proxy_progress: {
+                profile_id: 'synthetic-proxy',
+                domain_id: 'domain0',
+                communicator_id: 'comm0',
+                post_service_ps: 0,
+                completion_service_ps: 0,
+                channel_credits: 1,
+                channels: { default: 0 },
+              },
+            })
+          "
+        >
+          启用声明式网络进度模型
+        </button>
+        <button
+          v-if="program.device_compute_lanes"
+          type="button"
+          @click="
+            (() => {
+              const next = { ...program };
+              delete next.device_compute_lanes;
+              emit('change', next);
+            })()
+          "
+        >
+          移除设备计算通道
+        </button>
+        <button
+          v-if="program.network_proxy_progress"
+          type="button"
+          @click="
+            (() => {
+              const next = { ...program };
+              delete next.network_proxy_progress;
+              emit('change', next);
+            })()
+          "
+        >
+          移除网络进度模型
+        </button>
+      </div>
+      <StructuredFields
+        v-if="program.device_compute_lanes || program.network_proxy_progress"
+        :value="{
+          ...(program.device_compute_lanes ? { device_compute_lanes: program.device_compute_lanes } : {}),
+          ...(program.network_proxy_progress ? { network_proxy_progress: program.network_proxy_progress } : {}),
+        }"
+        path=""
+        :omit-keys="hiddenAuthoringFields"
+        @change="patch"
+        @invalid="(path, message) => emit('invalid', path, message)"
+      />
+    </details>
     <div class="operator-toolbar">
       <label>新节点 ID<input v-model="nodeId" aria-label="新节点 ID" /></label
       ><button type="button" @click="addNode">添加节点与资源需求</button>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import ArtifactEvidenceLink from "../../../components/ArtifactEvidenceLink.vue";
+import { reportedCollectiveAlgorithmLabel } from "../../../lib/dense-reporting";
 import type { ReplayCollectiveModel } from "../model/types";
 import ReplayVirtualList from "./ReplayVirtualList.vue";
 
@@ -34,6 +35,15 @@ const emptyText = computed(() =>
     ? "后端已验证当前运行没有集合步骤。"
     : props.collective.reason || "当前没有可显示的集合步骤。",
 );
+const algorithmLabel = (value: string | undefined) => reportedCollectiveAlgorithmLabel(value);
+const stepAlgorithmText = (step: ReplayCollectiveModel["steps"][number]) => {
+  const reported = algorithmLabel(step.collectiveAlgorithm);
+  if (!reported && !step.requestedCollectiveAlgorithm) return null;
+  const requested = algorithmLabel(step.requestedCollectiveAlgorithm);
+  if (requested && reported) return `请求 ${requested} · 后端报告 ${reported}`;
+  if (reported) return `后端报告 / 实际算法 ${reported}`;
+  return `请求 ${requested}`;
+};
 
 const selectedIndex = computed(() => props.collective.steps.findIndex((step) => step.stepId === props.selectedStepId));
 
@@ -97,6 +107,21 @@ watch(
     <p v-if="!collective.steps.length" class="replay-collective__empty">
       {{ emptyText }}
     </p>
+    <ul v-if="(collective.algorithms || []).length" class="replay-collective__algorithms" aria-label="集合通信算法证据">
+      <li
+        v-for="entry in collective.algorithms || []"
+        :key="`${entry.collectiveId}-${entry.phaseId || 'any'}-${entry.reportedAlgorithm || ''}`"
+      >
+        <code>{{ entry.collectiveId }}</code>
+        <span v-if="entry.phaseId">{{ entry.phaseId }}</span>
+        <span v-if="entry.requestedAlgorithm && entry.reportedAlgorithm">
+          请求 {{ algorithmLabel(entry.requestedAlgorithm) }} · 后端报告
+          {{ algorithmLabel(entry.reportedAlgorithm) }}
+        </span>
+        <span v-else-if="entry.reportedAlgorithm"> 后端报告 / 实际算法 {{ algorithmLabel(entry.reportedAlgorithm) }} </span>
+        <ArtifactEvidenceLink :source-path="entry.sourcePath" label="证据" />
+      </li>
+    </ul>
     <div v-if="displayedSteps.length" class="replay-collective__table-wrap">
       <ReplayVirtualList
         v-slot="{ startIndex, topSpacerHeight, bottomSpacerHeight }"
@@ -111,6 +136,7 @@ watch(
           <thead>
             <tr>
               <th scope="col">集合 / 阶段</th>
+              <th scope="col">算法</th>
               <th scope="col">round / chunk</th>
               <th scope="col">时间 (ps)</th>
               <th scope="col">source → destination</th>
@@ -121,7 +147,7 @@ watch(
           </thead>
           <tbody>
             <tr v-if="topSpacerHeight" class="replay-collective__virtual-spacer" aria-hidden="true">
-              <td colspan="7" :style="{ height: `${topSpacerHeight}px` }"></td>
+              <td colspan="8" :style="{ height: `${topSpacerHeight}px` }"></td>
             </tr>
             <tr
               v-for="(step, index) in displayedSteps"
@@ -144,6 +170,13 @@ watch(
                   <code>{{ step.collectiveId }}</code>
                   <span :title="step.phaseId">{{ step.phaseLabel || step.phaseId }}</span>
                 </button>
+              </td>
+              <td
+                data-label="算法"
+                :aria-label="`算法：${stepAlgorithmText(step) || '未报告'}`"
+              >
+                <span v-if="stepAlgorithmText(step)">{{ stepAlgorithmText(step) }}</span>
+                <span v-else class="replay-collective__muted">未报告</span>
               </td>
               <td data-label="round / chunk" :aria-label="`round / chunk：${step.round} / ${step.chunk}`">
                 <code>{{ step.round }} / {{ step.chunk }}</code>
@@ -177,7 +210,7 @@ watch(
               </td>
             </tr>
             <tr v-if="bottomSpacerHeight" class="replay-collective__virtual-spacer" aria-hidden="true">
-              <td colspan="7" :style="{ height: `${bottomSpacerHeight}px` }"></td>
+              <td colspan="8" :style="{ height: `${bottomSpacerHeight}px` }"></td>
             </tr>
           </tbody>
         </table>
@@ -238,6 +271,22 @@ watch(
   color: var(--muted);
   font-size: var(--text-xs);
 }
+.replay-collective__algorithms {
+  margin: 0 0 12px;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.replay-collective__algorithms li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: baseline;
+  margin: 4px 0;
+}
+.replay-collective__muted {
+  color: var(--muted);
+}
 .replay-collective__availability[data-status="available"] {
   color: var(--positive-ink);
 }
@@ -255,7 +304,7 @@ watch(
 }
 .replay-collective__table {
   width: 100%;
-  min-width: 760px;
+  min-width: 860px;
   table-layout: fixed;
   border-collapse: collapse;
   font-size: var(--text-xs);

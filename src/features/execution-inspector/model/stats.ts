@@ -5,6 +5,7 @@ import type {
   ReportBundle,
   RunInputs,
 } from "../../../contracts/report-model";
+import { attentionWindowPresentation } from "../../../lib/dense-reporting";
 import { list, max, stat, sum, uniqueBy } from "./aggregations";
 import type { ExecutionRecord, ExecutionStat, LayerId } from "./types";
 
@@ -26,10 +27,15 @@ export function statsFor(id: LayerId, context: StatsContext): ExecutionStat[] {
   const convergence = metrics?.resource_convergence;
   const provenance = bundle.validation?.trace_provenance || metrics?.trace_provenance;
   const policy = inputs.runtime_trace?.policy;
+  const denseAttentionWindow =
+    (inputs.runtime_trace as { dense_execution?: { attention_window_tokens?: unknown } } | null)?.dense_execution
+      ?.attention_window_tokens ??
+  (inputs.runtime_trace as { attention_window_tokens?: unknown } | null)?.attention_window_tokens;
 
   if (id === "S0")
     return [
       stat("执行边界", run?.range_label || "—"),
+      stat("注意力窗口", attentionWindowPresentation(denseAttentionWindow).headline),
       stat("来源模式", provenance?.source_mode || "unknown"),
       stat("校准级别", provenance?.calibration_level || "unknown"),
       stat("允许声明", provenance?.allowed_claim_scope || "unknown"),

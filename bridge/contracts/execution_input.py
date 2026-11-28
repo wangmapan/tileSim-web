@@ -124,8 +124,33 @@ def validate_execution_input(value, custom_inputs, *, scenario_id, fidelity_poli
             raise RequestValidationError("Dense execution requires dynamic request rows (phase=request).", f"/custom_inputs/runtime_trace/requests/{i}/phase")
         if request.get("model_id") != value["dense_execution"]["model_id"]:
             raise RequestValidationError("Request model_id must match the dense model.", f"/custom_inputs/runtime_trace/requests/{i}/model_id")
+    dense = clean["dense_execution"]
+    has_restricted_runtime_work = "device_command_program" in dense or "logical_host_work" in dense
+    if has_restricted_runtime_work:
+        conflict = None
+        if clean["mode"] == "execution_partition" or "execution_partition_program" in clean:
+            conflict = "/execution_input/execution_partition_program"
+        elif clean["mode"] == "tilelang_source" or dense.get("tilelang_kernels") or clean.get("tilelang_kernels"):
+            conflict = "/execution_input/tilelang_kernels"
+        elif clean["mode"] == "kernel_strategy" or dense.get("kernel_execution") or clean.get("kernel_execution"):
+            conflict = "/execution_input/kernel_execution"
+        if conflict:
+            raise RequestValidationError(
+                "device_command_program and logical_host_work are restricted to local Dense replay and cannot combine with Kernel, TileLang, or execution-partition overlays.",
+                "/execution_input/dense_execution/device_command_program"
+                if "device_command_program" in dense
+                else "/execution_input/dense_execution/logical_host_work",
+            )
+        for i, request in enumerate(requests):
+            participants = request.get("participants") or []
+            tp_degree = request.get("tp_degree", len(participants) if participants else 0)
+            if tp_degree != 1 or len(participants) != 1:
+                raise RequestValidationError(
+                    "Restricted Dense replay host/device work requires TP degree 1 with a single participant.",
+                    f"/custom_inputs/runtime_trace/requests/{i}/tp_degree",
+                )
     if clean["mode"] == "kernel_strategy":
-        dense, kernel = clean["dense_execution"], clean["kernel_execution"]
+        kernel = clean["kernel_execution"]
         hw = kernel["hardware"]
         if "kernel_efficiency" not in dense or hw["target_profile_id"] != dense["device_profile_id"] or hw["compute_units"] != dense["kernel_efficiency"]["compute_units"]:
             raise RequestValidationError("Hardware identity/compute units must match dense kernel_efficiency.", "/execution_input/kernel_execution/hardware")

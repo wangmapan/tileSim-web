@@ -13,6 +13,7 @@ export default [
       "coverage/**",
       "test-results/**",
       "output/**",
+      "tmp/**",
       ".workbuddy/**",
       "tools/workbench-launcher/dist/**",
       "tools/workbench-launcher/src-tauri/target/**",

@@ -95,6 +95,7 @@ const envelope = ref<Record<string, unknown> | null>(parsed.value.envelope);
 const selectedLink = ref<number | null>(null);
 const selectedDeviceId = ref<string | null>(null);
 const pendingConnection = ref<string | null>(null);
+const pendingTargetId = ref<string | null>(null);
 const drag = ref<{
   id: string;
   pointerId: number;
@@ -105,6 +106,7 @@ const drag = ref<{
   startX: number;
   startY: number;
   moved: boolean;
+  targetId: string | null;
 } | null>(null);
 const positions = ref<Record<string, { x: number; y: number }>>({});
 const arrangementApplied = ref(false);
@@ -152,7 +154,9 @@ const links = computed(() => graph.value?.links || []);
 const domains = computed(() => graph.value?.domains || []);
 const devices = computed(() => graph.value?.devices || []);
 const hasGraph = computed(() => Boolean(graph.value));
-const editableEmptyGraph = computed(() => props.showGraph && !props.readOnly && !props.modelValue.trim() && !parsed.value.error);
+const editableEmptyGraph = computed(
+  () => props.showGraph && !props.readOnly && !props.modelValue.trim() && !parsed.value.error,
+);
 const showGraphWorkspace = computed(() => props.showGraph && (hasGraph.value || editableEmptyGraph.value));
 const emptyWorkbenchDocument = JSON.stringify({
   topology: { devices: [], module_bindings: [], domains: [], links: [] },
@@ -535,6 +539,29 @@ function deviceAtPoint(event: PointerEvent, excludeId = "") {
     return position && Math.abs(p.x - position.x) <= NODE_HALF_WIDTH && Math.abs(p.y - position.y) <= NODE_HALF_HEIGHT;
   });
 }
+function deviceAtClientPoint(event: PointerEvent, excludeId = "") {
+  const nodes = [...(editorRegion.value?.querySelectorAll<SVGRectElement>(".topology-device__hit-area") || [])];
+  const entries = nodes
+    .map((node, index) => ({ node, device: devices.value[index] }))
+    .filter(({ device }) => device && device.device_id !== excludeId)
+    .map(({ node, device }) => {
+      const box = node.getBoundingClientRect();
+      return {
+        device,
+        box,
+        distance: Math.hypot(event.clientX - (box.left + box.width / 2), event.clientY - (box.top + box.height / 2)),
+      };
+    })
+    .sort((left, right) => left.distance - right.distance);
+  const nearest = entries[0];
+  if (!nearest) return undefined;
+  const inside =
+    event.clientX >= nearest.box.left - 8 &&
+    event.clientX <= nearest.box.right + 8 &&
+    event.clientY >= nearest.box.top - 8 &&
+    event.clientY <= nearest.box.bottom + 8;
+  return inside || nearest.distance < 90 ? nearest.device : undefined;
+}
 function svgForEvent(event: PointerEvent) {
   const current = event.currentTarget as SVGElement | null;
   const target = event.target as SVGElement | null;
@@ -567,6 +594,7 @@ function startNode(event: PointerEvent, device: TopologyDevice) {
   const p = graphPoint(event);
   const position = positions.value[device.device_id] || p;
   if (!pendingConnection.value) pendingConnection.value = device.device_id;
+  pendingTargetId.value = null;
   drag.value = {
     id: device.device_id,
     pointerId: event.pointerId,
@@ -577,6 +605,7 @@ function startNode(event: PointerEvent, device: TopologyDevice) {
     startX: p.x,
     startY: p.y,
     moved: false,
+    targetId: null,
   };
   captureDragPointer(event);
 }
@@ -593,14 +622,18 @@ function moveNode(event: PointerEvent) {
   if (!drag.value) return;
   if (drag.value.pointerId !== event.pointerId) return;
   const p = graphPoint(event);
-  const target = deviceAtPoint(event, drag.value.id);
+  const target = deviceAtPoint(event, drag.value.id) || deviceAtClientPoint(event, drag.value.id);
   if (target) {
+    drag.value.targetId = target.device_id;
+    pendingTargetId.value = target.device_id;
     positions.value = {
       ...positions.value,
       [drag.value.id]: { x: drag.value.originX, y: drag.value.originY },
     };
     return;
   }
+  drag.value.targetId = null;
+  pendingTargetId.value = null;
   if (!drag.value.moved && Math.hypot(p.x - drag.value.startX, p.y - drag.value.startY) < 5) return;
   drag.value.moved = true;
   positions.value = {
@@ -635,6 +668,16 @@ function endNode(event: PointerEvent, target: TopologyDevice) {
   }
   if (drag.value && drag.value.pointerId !== event.pointerId) return;
   const source = pendingConnection.value || drag.value?.id;
+  const pointerTarget = deviceAtClientPoint(event, source)?.device_id || null;
+  const capturedTarget =
+    (pendingTargetId.value && pendingTargetId.value !== source ? pendingTargetId.value : null) || pointerTarget;
+  if (source && capturedTarget && drag.value?.moved) {
+    completeConnection(source, capturedTarget);
+    releaseDragPointer(event);
+    drag.value = null;
+    pendingTargetId.value = null;
+    return;
+  }
   if (source && source !== target.device_id) {
     if (drag.value?.moved) {
       positions.value = {
@@ -643,7 +686,7 @@ function endNode(event: PointerEvent, target: TopologyDevice) {
       };
     }
     completeConnection(source, target.device_id);
-  } else if (drag.value?.moved || source === target.device_id) pendingConnection.value = null;
+  } else if (!drag.value?.moved && source === target.device_id) pendingConnection.value = null;
   releaseDragPointer(event);
   drag.value = null;
 }
@@ -656,7 +699,10 @@ function endCanvasPointer(event: PointerEvent) {
   }
   if (drag.value && drag.value.pointerId !== event.pointerId) return;
   const source = pendingConnection.value || drag.value?.id;
-  const target = deviceAtPoint(event, drag.value?.id);
+  const targetId = drag.value?.targetId || pendingTargetId.value;
+  const target = targetId
+    ? devices.value.find((device) => device.device_id === targetId)
+    : deviceAtPoint(event, drag.value?.id) || deviceAtClientPoint(event, drag.value?.id);
   if (source && target && source !== target.device_id) {
     if (drag.value?.moved) {
       positions.value = {
@@ -668,6 +714,7 @@ function endCanvasPointer(event: PointerEvent) {
   } else if (drag.value?.moved || !drag.value) pendingConnection.value = null;
   releaseDragPointer(event);
   drag.value = null;
+  pendingTargetId.value = null;
 }
 function cancelDrag(event: PointerEvent) {
   if (panDrag.value && panDrag.value.pointerId === event.pointerId) {
@@ -681,6 +728,7 @@ function cancelDrag(event: PointerEvent) {
     [drag.value.id]: { x: drag.value.originX, y: drag.value.originY },
   };
   pendingConnection.value = null;
+  pendingTargetId.value = null;
   releaseDragPointer(event);
   drag.value = null;
 }
@@ -718,6 +766,13 @@ function selectConnectionDevice(device: TopologyDevice) {
   if (props.readOnly) return;
   if (!pendingConnection.value) pendingConnection.value = device.device_id;
   else completeConnection(pendingConnection.value, device.device_id);
+}
+function clickDevice(device: TopologyDevice) {
+  if (!props.readOnly && pendingConnection.value && pendingConnection.value !== device.device_id) {
+    completeConnection(pendingConnection.value, device.device_id);
+    return;
+  }
+  selectDevice(device);
 }
 function selectLink(index: number) {
   selectedLink.value = index;
@@ -1311,7 +1366,7 @@ function dropModule(index: number) {
             class="button button--secondary button--small topology-arrange-button"
             @click="arrangeByDomain"
           >
-            <LayoutGrid :size="14" />{{ t("自动排布") }}
+            <LayoutGrid :size="14" />{{ t("按域一键排布") }}
           </button>
           <button
             v-if="!isFullscreen && !readOnly && hasGraph"
@@ -1566,7 +1621,7 @@ function dropModule(index: number) {
                 @keydown="nodeKeydown($event, device)"
                 @pointerdown.stop="startNode($event, device)"
                 @pointerup.stop="endNode($event, device)"
-                @click.stop="selectDevice(device)"
+                @click.stop="clickDevice(device)"
               >
                 <title>{{ deviceTitle(device) }}</title>
                 <image

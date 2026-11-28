@@ -342,6 +342,12 @@ async function load() {
                   >
                 </div>
                 <dl class="fabric-route-facts">
+                  <div v-if="route.collective_algorithm">
+                    <dt>{{ t("集合算法（后端报告）") }}</dt>
+                    <dd>
+                      <code>{{ label(route.collective_algorithm) }}</code>
+                    </dd>
+                  </div>
                   <div>
                     <dt>{{ t("实际路径") }}</dt>
                     <dd>

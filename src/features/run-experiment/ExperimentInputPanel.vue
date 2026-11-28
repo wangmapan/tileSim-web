@@ -430,12 +430,8 @@ function setExperimentModel(event) {
 </script>
 
 <template>
-  <article class="panel form-section" :aria-readonly="props.readOnly" @input="$emit('input-mutation')">
+  <article class="panel form-section experiment-input-panel" @input="$emit('input-mutation')">
     <fieldset :disabled="props.readOnly" class="experiment-input-panel__fieldset">
-      <header class="form-section-title">
-        <span>02</span>
-        <h2>{{ t("输入方式") }}</h2>
-      </header>
       <label class="field experiment-model-field">
         <span>{{ t("模型") }}</span>
         <SelectMenu

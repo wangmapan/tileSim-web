@@ -135,7 +135,7 @@ function moduleBinding(value: string | undefined) {
       </article>
     </section>
 
-    <details class="panel fabric-visualization-disclosure">
+    <details class="panel fabric-visualization-disclosure" open>
       <summary class="panel-header">
         <h2>{{ t("通信时间构成") }}</h2>
         <ChevronDown :size="17" />
@@ -321,7 +321,7 @@ function moduleBinding(value: string | undefined) {
       <RecordPager v-model:page="domainPage" :pages="domainPages" :label="t('通信范围明细分页')" />
     </article>
 
-    <details class="panel fabric-request-disclosure" data-help-anchor="fabric-requests">
+    <details class="panel fabric-request-disclosure" data-help-anchor="fabric-requests" open>
       <summary class="panel-header panel-header--row">
         <div>
           <h2>{{ t("请求级通信贡献") }}</h2>

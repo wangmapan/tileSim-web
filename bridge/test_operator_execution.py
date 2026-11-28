@@ -129,6 +129,31 @@ class OperatorContractTest(unittest.TestCase):
             operators._cache.clear()
             operators._inflight.clear()
 
+    def test_descriptor_publishes_model_bound_execution_catalog(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cli = Path(tmp) / "cli"
+            cli.write_bytes(b"x")
+            with mock.patch.object(operators, "preflight", return_value={"status": "available"}):
+                response = operators.descriptor(
+                    cli=cli,
+                    root=ROOT,
+                    identity={"versions_match": True},
+                    revision="model-catalog",
+                )
+        qwen = response["model_catalog"]["qwen2.5-math-7b-instruct"]
+        self.assertEqual(qwen["status"], "available")
+        self.assertEqual(qwen["dense_execution"]["model_id"], "qwen2.5-math-7b-instruct")
+        self.assertEqual(qwen["examples"]["kernel_strategy"]["dense_execution"]["model_id"], "qwen2.5-math-7b-instruct")
+        self.assertEqual(qwen["custom_inputs"]["runtime_trace"]["requests"][0]["model_id"], "qwen2.5-math-7b-instruct")
+        self.assertIn("attention_output", [item["operation"] for item in qwen["authoring"]["replaceable_operations"]])
+        self.assertIn("attention_q_rms_norm", [item["operation"] for item in operators.build_model_catalog(ROOT)["qwen3-0.6b"]["authoring"]["flow"]["tracks"][0]["segments"][1]["nodes"]])
+        hosted = response["model_catalog"]["hosted-model"]
+        self.assertEqual(hosted["status"], "available")
+        self.assertEqual(hosted["dense_execution"]["model_id"], "hosted-model")
+        self.assertIsNone(hosted["dense_execution"].get("layers"))
+        self.assertEqual(hosted["custom_inputs"]["runtime_trace"]["requests"][0]["model_id"], "hosted-model")
+        self.assertEqual(len(hosted["authoring"]["flow"]["tracks"]), 4)
+
     def test_closed_sources_and_resource_contract(self):
         value = copy.deepcopy(self.examples["kernel_strategy"])
         value["execution_partition_program"] = self.examples["execution_partition"]["execution_partition_program"]

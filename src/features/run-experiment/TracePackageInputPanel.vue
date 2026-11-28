@@ -161,6 +161,7 @@ const selectedPackage = computed(
               · entry={{ selectedPackage.artifact_integrity.entry_trace_verified }}
             </small>
           </p>
+          <span class="trace-integrity-scope">{{ t("完整性检查不代表校准或验证通过。") }}</span>
         </div>
         <ul
           v-if="selectedPackage.artifact_integrity.semantic_roles.length"

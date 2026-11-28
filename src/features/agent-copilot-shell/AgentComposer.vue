@@ -62,6 +62,7 @@ defineExpose({ focus, value: instruction });
         rows="3"
         :maxlength="maxLength"
         :disabled="disabled"
+        aria-label="描述要理解或调整的内容"
         placeholder="例如：帮我准备一个低延迟场景，或把最大 batch 调整为 32"
         @compositionstart="composing = true"
         @compositionend="composing = false"

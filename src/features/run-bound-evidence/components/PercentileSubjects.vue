@@ -55,6 +55,7 @@ function requestLabel(index: number) {
                   <button
                     v-if="canNavigate(subject, member)"
                     type="button"
+                    :aria-label="member"
                     :aria-current="member === selectedRequestId ? 'true' : undefined"
                     @click="emit('requestSelected', member)"
                   >

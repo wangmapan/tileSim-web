@@ -3,9 +3,11 @@ import { listExplorations } from "./api";
 import type { AgentHarnessExplorationSession } from "../../contracts/generated/agent-harness";
 import { isExplorationActiveState } from "./types";
 const activeExplorationId = ref<string | null>(null);
+const cancelledExplorationId = ref<string | null>(null);
 const locked = ref(false);
 const binding = ref<{ contextRevision: string | null; runId: string | null } | null>(null);
 const expired = ref(false);
+let restoreGeneration = 0;
 const STORAGE_KEY = "tilesim.agent-exploration-lock";
 export function shouldUnlockAfterCancel(state: unknown): boolean {
   return state === "cancelled";
@@ -22,6 +24,8 @@ export function useExplorationLock() {
     binding: computed(() => binding.value),
     expired: computed(() => expired.value),
     lock: (id: string, session?: Partial<Pick<AgentHarnessExplorationSession, "context_revision" | "run_id">>) => {
+      if (cancelledExplorationId.value === id) return;
+      cancelledExplorationId.value = null;
       activeExplorationId.value = id;
       locked.value = true;
       binding.value = { contextRevision: session?.context_revision || null, runId: session?.run_id || null };
@@ -29,6 +33,8 @@ export function useExplorationLock() {
       persist();
     },
     unlock: () => {
+      restoreGeneration += 1;
+      cancelledExplorationId.value = activeExplorationId.value;
       activeExplorationId.value = null;
       locked.value = false;
       binding.value = null;
@@ -36,6 +42,7 @@ export function useExplorationLock() {
       persist();
     },
     restore: async (): Promise<AgentHarnessExplorationSession | null> => {
+      const requestedGeneration = restoreGeneration;
       let listed: Awaited<ReturnType<typeof listExplorations>>;
       try {
         listed = await listExplorations();
@@ -49,9 +56,11 @@ export function useExplorationLock() {
         persist();
         return null;
       }
+      if (requestedGeneration !== restoreGeneration) return null;
       const candidate = listed.sessions.find(
         (session) => isExplorationActiveState(session.state) && Boolean(session.authorization_id),
       );
+      if (candidate && cancelledExplorationId.value === candidate.session_id) return null;
       // An authorization can complete while the initial list request is still
       // in flight. Keep the lock established by that authorization when the
       // older response still reports waiting_authorization (or omits the
@@ -61,9 +70,7 @@ export function useExplorationLock() {
         activeExplorationId.value &&
         locked.value &&
         listed.sessions.every(
-          (session) =>
-            session.session_id !== activeExplorationId.value ||
-            session.state === "waiting_authorization",
+          (session) => session.session_id !== activeExplorationId.value || session.state === "waiting_authorization",
         )
       ) {
         return null;
@@ -84,7 +91,11 @@ export function useExplorationLock() {
       return candidate;
     },
     checkContext: (contextRevision: string | null, runId: string | null) => {
-      const mismatch = Boolean(binding.value && ((binding.value.contextRevision && binding.value.contextRevision !== contextRevision) || (binding.value.runId && binding.value.runId !== runId)));
+      const mismatch = Boolean(
+        binding.value &&
+        ((binding.value.contextRevision && binding.value.contextRevision !== contextRevision) ||
+          (binding.value.runId && binding.value.runId !== runId)),
+      );
       expired.value = mismatch;
       return !mismatch;
     },

@@ -1,0 +1,239 @@
+{
+  "schema_identity": "tilesim.agent_harness.stage5_external_provider_acceptance_manifest.v1",
+  "manifest_revision": "2026-11-05.stage5.external-provider.v1",
+  "acceptance_kind": "external_online_provider_acceptance",
+  "status": "blocked",
+  "scope": [
+    "local_dev",
+    "synthetic_trace",
+    "exploratory",
+    "not_for_production"
+  ],
+  "started_at": "2026-11-04T17:52:08.717345Z",
+  "bridge": {
+    "base_url": "http://127.0.0.1:5173",
+    "left_running": true,
+    "release_identity": "tilesim.web.release_snapshot.v1",
+    "release_digest": "2ce1b49439e7389b386016aef19d8a7a851008f139601f556b60294321f14916",
+    "backend_revision": "7535781e938a60b0050d925c1a574b4770702979",
+    "schema_set_revision": "sha256:09279a1e159907caae262557d70ed7ffa6d809b43c5dd55d1f176ced68d65ec3",
+    "deployment_mode": "local_worktree_snapshot"
+  },
+  "provider": {
+    "configured": true,
+    "provider_id": "tilesim_assistant_openai_v1",
+    "model_id": "gpt-6-luna",
+    "model_revision": "gpt-6-luna",
+    "authentication": "passed",
+    "structured_output_probe": "passed",
+    "probe_endpoint": "POST /api/agent/intent",
+    "candidate_provider_calls": 0,
+    "assistant_model_probe_calls": 1
+  },
+  "model_candidate_mode": {
+    "enabled": true,
+    "environment_switch": "TILESIM_EXPLORATION_MODEL_CANDIDATES=on",
+    "deterministic_fallback_available": true,
+    "candidate_generation_status": "blocked"
+  },
+  "capability_snapshot": {
+    "schema_identity": "tilesim.bridge.agent_orchestration_capability_snapshot.v1",
+    "snapshot_revision": "sha256:e87dcfd1ab2e044ade3a695ac60dbd22e24df85996fd4beae10ef0ab2d4e1a10",
+    "catalog_revision": "sha256:726e59ba8b38adc7441b945a0faf47ab5d6f4ab244f76d7fe98b87005fa6aa7b",
+    "published_executable_deployment_candidates": 0,
+    "profile_families": [
+      {
+        "family": "model",
+        "actual_profile_count": 0,
+        "runtime_availability": "unavailable",
+        "reason_codes": [
+          "profile_missing"
+        ]
+      },
+      {
+        "family": "engine",
+        "actual_profile_count": 0,
+        "runtime_availability": "unavailable",
+        "reason_codes": [
+          "profile_missing",
+          "minimal_engine_profiles_not_catalog_published",
+          "create_run_engine_selection_not_exposed"
+        ]
+      },
+      {
+        "family": "device",
+        "actual_profile_count": 0,
+        "runtime_availability": "unavailable",
+        "reason_codes": [
+          "profile_missing",
+          "calibration_missing"
+        ]
+      },
+      {
+        "family": "topology",
+        "actual_profile_count": 0,
+        "runtime_availability": "unavailable",
+        "reason_codes": [
+          "profile_missing",
+          "calibration_missing"
+        ]
+      },
+      {
+        "family": "workload",
+        "actual_profile_count": 0,
+        "runtime_availability": "unavailable",
+        "reason_codes": [
+          "profile_missing"
+        ]
+      }
+    ],
+    "authorized_parameter_field_ids": [
+      "s0.workload.message_size_multiplier",
+      "s1.runtime.batch_scheduler",
+      "s1.runtime.max_batch_size",
+      "s1.runtime.kv_capacity_tokens",
+      "s6.fabric.scale_up_bandwidth_gbps",
+      "s6.fabric.scale_up_latency_us",
+      "s6.fabric.scale_out_bandwidth_gbps",
+      "s6.fabric.scale_out_latency_us"
+    ],
+    "not_exposed_capabilities": [
+      {
+        "capability_id": "model_selection",
+        "state": "not_exposed",
+        "reason_code": "not_exposed_to_agent"
+      },
+      {
+        "capability_id": "device_selection",
+        "state": "not_exposed",
+        "reason_code": "not_exposed_to_agent"
+      },
+      {
+        "capability_id": "engine_selection",
+        "state": "not_exposed",
+        "reason_code": "not_exposed_to_agent"
+      },
+      {
+        "capability_id": "tensor_parallel_degree",
+        "state": "not_exposed",
+        "reason_code": "not_exposed_to_agent"
+      },
+      {
+        "capability_id": "pipeline_parallel_degree",
+        "state": "not_exposed",
+        "reason_code": "not_exposed_to_agent"
+      },
+      {
+        "capability_id": "expert_parallel_degree",
+        "state": "not_exposed",
+        "reason_code": "not_exposed_to_agent"
+      },
+      {
+        "capability_id": "physical_kv_policy",
+        "state": "not_exposed",
+        "reason_code": "not_exposed_to_agent"
+      },
+      {
+        "capability_id": "collective_algorithm",
+        "state": "not_exposed",
+        "reason_code": "not_exposed_to_agent"
+      },
+      {
+        "capability_id": "slo",
+        "state": "not_exposed",
+        "reason_code": "not_exposed_to_agent"
+      }
+    ]
+  },
+  "model_context_summary": {
+    "state": "not_generated",
+    "reason": "no_published_executable_deployment_candidate",
+    "fixed_resources": "not_confirmed_for_execution",
+    "published_executable_deployment_candidates": 0,
+    "authorized_parameter_count": 8,
+    "executed_candidate_count": 0,
+    "scenario_count": 0,
+    "candidate_evaluation_count": 0,
+    "current_best": null,
+    "pareto_candidate_count": 0,
+    "remaining_budget": {
+      "rounds": 0,
+      "runs": 0,
+      "model_calls": 0,
+      "tool_calls_this_round": 0
+    },
+    "context_digest": "sha256:504eda64aef913e533586eb8857934e62288a90adf7b0cfb6fd518f651bede71"
+  },
+  "candidate": {
+    "generated": false,
+    "candidate_id": null,
+    "candidate_summary": null,
+    "candidate_digest": null,
+    "reason": "no_published_executable_deployment_candidate"
+  },
+  "runs": {
+    "count": 0,
+    "run_ids": [],
+    "per_scenario": [],
+    "single_worker": true,
+    "single_experiment_slot": true,
+    "serial": true
+  },
+  "failure_paths": {
+    "provider_timeout": "not_run",
+    "provider_invalid_structure": "not_run",
+    "provider_unavailable": "not_run",
+    "no_deterministic_fallback_candidate": "not_run",
+    "primary_block": "no_published_executable_deployment_candidate"
+  },
+  "termination": {
+    "reason": "no_published_executable_deployment_candidate",
+    "manual_intervention_required": false,
+    "no_run_created": true,
+    "slot_claimed": false
+  },
+  "evidence": [
+    {
+      "kind": "provider_structured_probe",
+      "path": "tmp/stage5-intent-acceptance-redacted.json",
+      "digest": "sha256:b7a18494ac675f05cc1a9c99fc27f90d043500d2ac248fa54f0759662173e78d",
+      "summary": "脱敏结构化助手模型意图探测通过；未保留原始响应。"
+    },
+    {
+      "kind": "capability_snapshot",
+      "path": "tmp/stage5-orchestration-capabilities-redacted.json",
+      "digest": "sha256:02194c657af8adf6fa7c65b0c2f3474bc5ea70e87f2af1e25e60a72579b98382",
+      "summary": "能力目录已发布，但五类 Profile 实例均为 0，部署候选数为 0。"
+    },
+    {
+      "kind": "deployment_manifest",
+      "path": "runtime/backend-current.json",
+      "digest": "sha256:d595fa782fe9d7ea3e50e2d95450a19bcd1cdf7fb4e2fb75842f7572dabef174",
+      "summary": "5173 当前 immutable release 与 schema-set 绑定。"
+    }
+  ],
+  "retention": {
+    "credential_persisted": false,
+    "raw_provider_response_persisted": false,
+    "hidden_reasoning_persisted": false,
+    "full_model_text_persisted": false
+  },
+  "verification": {
+    "provider_acceptance_controlled_tests": "passed (9/9)",
+    "candidate_generator_stage5_tests": "passed (13/13)",
+    "langgraph_runtime_tests": "passed (24/24)",
+    "bridge_server_tests": "passed (197/197)",
+    "frontend_targeted_tests": "passed (94/94)",
+    "frontend_full_vitest": "passed (1466/1466; 8 skipped)",
+    "contracts_check": "passed",
+    "docs_check": "passed",
+    "typecheck": "passed",
+    "build": "passed",
+    "eslint_src_scripts": "passed",
+    "py_compile": "passed",
+    "git_diff_check": "passed",
+    "full_lint": "failed_existing_tmp_files",
+    "format_check": "failed_existing_worktree_format_drift"
+  },
+  "manifest_digest": "sha256:a75e03f5ef7a5468c534a7f99c945690ac8bb21a3f0654cb1b8b6e71cb3e4c0a"
+}

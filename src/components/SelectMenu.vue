@@ -49,7 +49,13 @@ function place() {
 function openMenu() {
   if (props.disabled || selectEl.value?.disabled) return;
   const current = props.options.findIndex((option) => option.value === props.modelValue && !option.disabled);
-  activeIndex.value = current >= 0 ? current : Math.max(0, props.options.findIndex((option) => !option.disabled));
+  activeIndex.value =
+    current >= 0
+      ? current
+      : Math.max(
+          0,
+          props.options.findIndex((option) => !option.disabled),
+        );
   place();
   open.value = true;
 }
@@ -269,10 +275,14 @@ onBeforeUnmount(() => {
   opacity: 0.62;
 }
 .select-menu__value {
+  display: block;
+  width: 0;
+  flex: 1 1 0;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .select-menu__value.is-placeholder {
   color: var(--muted);

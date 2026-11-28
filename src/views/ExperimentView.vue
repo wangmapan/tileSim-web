@@ -28,6 +28,7 @@ import {
   inspectTracePackage,
   tracePackageBackendIdentity,
   topologyNodeTypesFromCapabilities,
+  alignRuntimeForDenseExecution,
 } from "../features/run-experiment";
 import { UNPUBLISHED_CONTEXT_REVISION, createPageContextRevisionKeeper } from "../entities/agent-context";
 import { useDashboard } from "../store/dashboard";
@@ -71,6 +72,18 @@ function applyVerifiedWorkload(custom) {
   runtimeJson.value = JSON.stringify(custom.runtime_trace, null, 2);
   topologyJson.value = JSON.stringify(custom.topology, null, 2);
   if (form.fidelity_policy !== "des") form.fidelity_policy = "des";
+}
+function alignExecutionRequests() {
+  try {
+    const runtime = JSON.parse(runtimeJson.value);
+    const topology = topologyJson.value.trim() ? JSON.parse(topologyJson.value) : undefined;
+    const modelId = runtime.requests?.find((row) => row && typeof row.model_id === "string")?.model_id;
+    fenceTemplateForUserInput();
+    alignRuntimeForDenseExecution(runtime, topology, modelId);
+    runtimeJson.value = JSON.stringify(runtime, null, 2);
+  } catch {
+    // The structured input surface will expose the existing JSON error.
+  }
 }
 /** The experiment page opens with the complete structured input surface. */
 const structuredInput = ref(true);
@@ -397,6 +410,12 @@ async function requestExperimentTemplate(explicit) {
         if (template.execution_input) {
           executionInput.value = template.execution_input;
           executionReady.value = true;
+        } else {
+          // Standard scenarios do not carry an operator execution source.
+          // Clear a source selected in a previous scenario before building the
+          // next request, otherwise a stale TileLang selection can reach the CLI.
+          executionInput.value = null;
+          executionReady.value = true;
         }
       } finally {
         applyingTemplate = false;
@@ -463,6 +482,8 @@ watch(
   () => form.scenario_id,
   (next, previous) => {
     if (next === previous) return;
+    executionInput.value = null;
+    executionReady.value = true;
     agentTemplateLoadKey = "";
     invalidateTemplateRequest();
     void requestExperimentTemplate(true).catch((error) => {
@@ -729,7 +750,11 @@ async function submit() {
     const failureMessage =
       error.message === "Dense execution requires dynamic request rows (phase=request)."
         ? "算子执行需要阶段为 request 的动态请求。当前请求是按 Prefill 或 Decode 分行的。"
-        : error.message;
+        : error.message.includes("DENSE_EVENT_BUDGET_EXCEEDED: pressure callbacks included")
+          ? t(
+              "稠密 DES 事件预算超限：网络反压回调预留已超过 1000 万事件。请减少并行卡数、层数、请求或 token 数，并检查所选网络域的反压区间上限。",
+            )
+          : error.message;
     runStatus.value = intakeRejection.value
       ? t("输入在 intake 阶段被拒绝，尚未创建 run")
       : t("运行失败：{message}{fieldPath}", { message: failureMessage, fieldPath: fieldPathLabel });
@@ -827,35 +852,37 @@ async function loadBundle(event) {
         自动探索正在运行，实验配置已锁定；点击助手面板中的“停止”后恢复编辑。
       </p>
       <fieldset :disabled="props.explorationLocked" class="experiment-page-lock">
-        <ExperimentIdentityPanel
-          :form="form"
-          :surface="surface"
-          :field-path="displayFieldPath"
-          data-help-anchor="experiment-identity"
-        />
-        <ExperimentInputPanel
-          v-model:mode="mode"
-          v-model:runtime-json="runtimeJson"
-          v-model:topology-json="topologyJson"
-          v-model:structured-input="structuredInput"
-          v-model:pairing-pending="pairingPending"
-          data-help-anchor="experiment-inputs"
-          :form="form"
-          :surface="surface"
-          :control-groups="surface.controlGroups"
-          :model-ids="state.catalog?.model_ids || []"
-          :field-path="inputFieldPath"
-          :error-message="inputErrorMessage"
-          :draft-stale="inputDraftStale"
-          :draft-stale-revision="inputDraftStaleRevision"
-          :read-only="props.explorationLocked"
-          :topology-node-types="topologyNodeTypes"
-          @reset-controls="resetControls"
-          @load-template="loadTemplate"
-          @load-bundle="loadBundle"
-          @load-json-file="loadJsonFile"
-          @input-mutation="fenceTemplateForUserInput"
-        />
+        <section class="experiment-setup" aria-label="实验配置">
+          <ExperimentIdentityPanel
+            :form="form"
+            :surface="surface"
+            :field-path="displayFieldPath"
+            data-help-anchor="experiment-identity"
+          />
+          <ExperimentInputPanel
+            v-model:mode="mode"
+            v-model:runtime-json="runtimeJson"
+            v-model:topology-json="topologyJson"
+            v-model:structured-input="structuredInput"
+            v-model:pairing-pending="pairingPending"
+            data-help-anchor="experiment-inputs"
+            :form="form"
+            :surface="surface"
+            :control-groups="surface.controlGroups"
+            :model-ids="state.catalog?.model_ids || []"
+            :field-path="inputFieldPath"
+            :error-message="inputErrorMessage"
+            :draft-stale="inputDraftStale"
+            :draft-stale-revision="inputDraftStaleRevision"
+            :read-only="props.explorationLocked"
+            :topology-node-types="topologyNodeTypes"
+            @reset-controls="resetControls"
+            @load-template="loadTemplate"
+            @load-bundle="loadBundle"
+            @load-json-file="loadJsonFile"
+            @input-mutation="fenceTemplateForUserInput"
+          />
+        </section>
         <TracePackageInputPanel
           v-if="mode === 'trace_package'"
           :catalog="tracePackageCatalog"
@@ -880,6 +907,7 @@ async function loadBundle(event) {
           :fidelity="form.fidelity_policy"
           @change="executionChanged"
           @apply-example="applyVerifiedWorkload"
+          @align-requests="alignExecutionRequests"
         />
         <DesignSpaceInputPanel
           v-if="mode !== 'trace_package'"

@@ -67,6 +67,14 @@ html[data-appearance="dark"] {
   --editor-text: #dceaf2;
 }
 
+/* Keep secondary labels readable while dark-theme transitions and overlays
+   are sampled by accessibility tooling. */
+html[data-appearance="dark"] {
+  --muted: #c3c5c9;
+  --ink-soft: #d0d3d7;
+  --blue: #9bc9e3;
+}
+
 :root[data-appearance="dark"][data-theme] {
   --canvas: #191a1c;
   --panel: #191a1c;

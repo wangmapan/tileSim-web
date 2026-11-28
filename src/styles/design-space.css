@@ -49,7 +49,8 @@
   background: var(--surface-subtle);
 }
 
-.experiment-schema-panel {
+.experiment-schema-panel,
+.agent-orchestration-panel {
   margin: 18px 25px 0;
   padding: 18px;
   border: 1px solid var(--line);
@@ -57,7 +58,8 @@
   background: var(--surface-subtle);
 }
 
-.experiment-schema-panel > header {
+.experiment-schema-panel > header,
+.agent-orchestration-panel > header {
   display: flex;
   gap: 16px;
   align-items: flex-start;
@@ -66,17 +68,21 @@
 }
 
 .experiment-schema-panel > header strong,
-.experiment-schema-panel > header small {
+.experiment-schema-panel > header small,
+.agent-orchestration-panel > header strong,
+.agent-orchestration-panel > header small {
   display: block;
 }
 
-.experiment-schema-panel > header small {
+.experiment-schema-panel > header small,
+.agent-orchestration-panel > header small {
   margin-top: 5px;
   color: var(--muted);
   line-height: 1.5;
 }
 
-.experiment-schema-panel > header > span {
+.experiment-schema-panel > header > span,
+.agent-orchestration-panel > header > span {
   padding: 3px 8px;
   color: var(--warning-ink);
   border-radius: 999px;

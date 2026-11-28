@@ -1,0 +1,383 @@
+{
+  "session": {
+    "schema_identity": "tilesim.agent_harness.exploration_session.v2",
+    "contract_revision": "2026-10-29.wpg.v2",
+    "session_id": "exploration-5ba432dd3bbe4deabdc9fa0565b6c1c5",
+    "task_type": "explore_experiment",
+    "principal": "local-user",
+    "workspace_id": "explore-smoke-5174",
+    "run_id": null,
+    "context_revision": "explore-ctx-5174-1",
+    "run_context_revision": null,
+    "input_snapshot_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "schema_set_revision": "sha256:a76a7321d09cc6dd929616c8ef9874207da3fa15653be65095856f2608c07991",
+    "backend_identity": {
+      "source_state_digest": "",
+      "backend_branch": "main",
+      "build_state_digest": "",
+      "source_revision": "7535781e938a60b0050d925c1a574b4770702979",
+      "deployed_at": "unknown",
+      "versions_match": false,
+      "deployment_mode": "unmanaged",
+      "state_digests_match": true,
+      "backend_revision": "7535781e938a60b0050d925c1a574b4770702979",
+      "deployment_ref": "unknown",
+      "build_revision": "unknown"
+    },
+    "parameter_catalog_revision": "sha256:726e59ba8b38adc7441b945a0faf47ab5d6f4ab244f76d7fe98b87005fa6aa7b",
+    "policy_revision": "tilesim.agent_harness.serial_exploration.policy.v2",
+    "objective": {
+      "metric_path": "/summary/throughput_requests_per_second",
+      "direction": "maximize",
+      "minimum_improvement": 0.0,
+      "plateau_rounds": 3
+    },
+    "parameter_grants": [
+      {
+        "pointer": "/overrides/runtime/max_batch_size",
+        "min": 1,
+        "max": 4,
+        "step": 1,
+        "kind": "number"
+      }
+    ],
+    "budget": {
+      "max_rounds": 1,
+      "max_runs": 1,
+      "max_concurrency": 1,
+      "max_no_improvement": 3,
+      "max_failures": 2,
+      "max_execution_time_ms": 900000,
+      "max_model_calls": 24,
+      "max_tool_calls_per_round": 4
+    },
+    "base_config": {
+      "overrides": {
+        "runtime": {
+          "max_batch_size": 4
+        }
+      }
+    },
+    "allowed_pages": [
+      "experiment",
+      "execution",
+      "metrics"
+    ],
+    "allowed_actions": [
+      "navigate",
+      "analyze",
+      "execute",
+      "report"
+    ],
+    "state": "recovery_required",
+    "current_round": 0,
+    "run_count": 0,
+    "failure_count": 0,
+    "no_improvement_count": 0,
+    "active_run_id": null,
+    "best_candidate_id": null,
+    "authorization_id": "explore-authz-78007034dfa04d25abd91e6e7786141c",
+    "authorization_digest": "sha256:9a3bd15d1ee73d6770370383e403e8448e06e0d4c4dd005634a24a821960bc06",
+    "current_page_id": "experiment",
+    "context_lock": {
+      "page_ids": [
+        "experiment",
+        "execution",
+        "metrics"
+      ],
+      "context_revision": "explore-ctx-5174-1",
+      "input_snapshot_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "locked": true
+    },
+    "local_dev": true,
+    "automatic_submission": true,
+    "provenance": {
+      "deployment_mode": "local_dev",
+      "source_mode": "synthetic_trace",
+      "claim_scope": "exploratory",
+      "production_status": "not_for_production"
+    },
+    "stop_reason": {
+      "schema_identity": "tilesim.agent_harness.exploration_stop_reason.v2",
+      "contract_revision": "2026-10-29.wpg.v2",
+      "reason": "recovery_required",
+      "detail": "RunExecutorUnavailable",
+      "unknown_outcome": true,
+      "provenance": {
+        "deployment_mode": "local_dev",
+        "source_mode": "synthetic_trace",
+        "claim_scope": "exploratory",
+        "production_status": "not_for_production"
+      }
+    },
+    "created_at": "2026-10-31T20:30:03.237341+08:00",
+    "updated_at": "2026-10-31T20:30:03.953063+08:00"
+  },
+  "detail": {
+    "session": {
+      "schema_identity": "tilesim.agent_harness.exploration_session.v2",
+      "contract_revision": "2026-10-29.wpg.v2",
+      "session_id": "exploration-5ba432dd3bbe4deabdc9fa0565b6c1c5",
+      "task_type": "explore_experiment",
+      "principal": "local-user",
+      "workspace_id": "explore-smoke-5174",
+      "run_id": null,
+      "context_revision": "explore-ctx-5174-1",
+      "run_context_revision": null,
+      "input_snapshot_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "schema_set_revision": "sha256:a76a7321d09cc6dd929616c8ef9874207da3fa15653be65095856f2608c07991",
+      "backend_identity": {
+        "source_state_digest": "",
+        "backend_branch": "main",
+        "build_state_digest": "",
+        "source_revision": "7535781e938a60b0050d925c1a574b4770702979",
+        "deployed_at": "unknown",
+        "versions_match": false,
+        "deployment_mode": "unmanaged",
+        "state_digests_match": true,
+        "backend_revision": "7535781e938a60b0050d925c1a574b4770702979",
+        "deployment_ref": "unknown",
+        "build_revision": "unknown"
+      },
+      "parameter_catalog_revision": "sha256:726e59ba8b38adc7441b945a0faf47ab5d6f4ab244f76d7fe98b87005fa6aa7b",
+      "policy_revision": "tilesim.agent_harness.serial_exploration.policy.v2",
+      "objective": {
+        "metric_path": "/summary/throughput_requests_per_second",
+        "direction": "maximize",
+        "minimum_improvement": 0.0,
+        "plateau_rounds": 3
+      },
+      "parameter_grants": [
+        {
+          "pointer": "/overrides/runtime/max_batch_size",
+          "min": 1,
+          "max": 4,
+          "step": 1,
+          "kind": "number"
+        }
+      ],
+      "budget": {
+        "max_rounds": 1,
+        "max_runs": 1,
+        "max_concurrency": 1,
+        "max_no_improvement": 3,
+        "max_failures": 2,
+        "max_execution_time_ms": 900000,
+        "max_model_calls": 24,
+        "max_tool_calls_per_round": 4
+      },
+      "base_config": {
+        "overrides": {
+          "runtime": {
+            "max_batch_size": 4
+          }
+        }
+      },
+      "allowed_pages": [
+        "experiment",
+        "execution",
+        "metrics"
+      ],
+      "allowed_actions": [
+        "navigate",
+        "analyze",
+        "execute",
+        "report"
+      ],
+      "state": "recovery_required",
+      "current_round": 0,
+      "run_count": 0,
+      "failure_count": 0,
+      "no_improvement_count": 0,
+      "active_run_id": null,
+      "best_candidate_id": null,
+      "authorization_id": "explore-authz-78007034dfa04d25abd91e6e7786141c",
+      "authorization_digest": "sha256:9a3bd15d1ee73d6770370383e403e8448e06e0d4c4dd005634a24a821960bc06",
+      "current_page_id": "experiment",
+      "context_lock": {
+        "page_ids": [
+          "experiment",
+          "execution",
+          "metrics"
+        ],
+        "context_revision": "explore-ctx-5174-1",
+        "input_snapshot_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "locked": true
+      },
+      "local_dev": true,
+      "automatic_submission": true,
+      "provenance": {
+        "deployment_mode": "local_dev",
+        "source_mode": "synthetic_trace",
+        "claim_scope": "exploratory",
+        "production_status": "not_for_production"
+      },
+      "stop_reason": {
+        "schema_identity": "tilesim.agent_harness.exploration_stop_reason.v2",
+        "contract_revision": "2026-10-29.wpg.v2",
+        "reason": "recovery_required",
+        "detail": "RunExecutorUnavailable",
+        "unknown_outcome": true,
+        "provenance": {
+          "deployment_mode": "local_dev",
+          "source_mode": "synthetic_trace",
+          "claim_scope": "exploratory",
+          "production_status": "not_for_production"
+        }
+      },
+      "created_at": "2026-10-31T20:30:03.237341+08:00",
+      "updated_at": "2026-10-31T20:30:03.953063+08:00"
+    },
+    "candidate": {
+      "schema_identity": "tilesim.agent_harness.exploration_candidate.v2",
+      "contract_revision": "2026-10-29.wpg.v2",
+      "candidate_id": "explore-candidate-a0e9df426d47c978",
+      "session_id": "exploration-5ba432dd3bbe4deabdc9fa0565b6c1c5",
+      "sequence": 1,
+      "parent_candidate_id": null,
+      "candidate_digest": "sha256:a0e9df426d47c978a2479242afd4a5526f4b5ed715c2772e61021ccd7155f34f",
+      "config": {
+        "overrides": {
+          "runtime": {
+            "max_batch_size": 1
+          }
+        }
+      },
+      "changed_fields": [
+        "/overrides/runtime/max_batch_size"
+      ],
+      "origin": "rule",
+      "reason": "在全部已授权参数范围内按确定性顺序扫描",
+      "status": "validated",
+      "authorization_id": "explore-authz-78007034dfa04d25abd91e6e7786141c",
+      "run_id": null,
+      "run_idempotency_key": "exploration:exploration-5ba432dd3bbe4deabdc9fa0565b6c1c5:sha256:a0e9df426d47c978a2479242afd4a5526f4b5ed715c2772e61021ccd7155f34f",
+      "metric_value": null,
+      "metric_verified": false,
+      "provenance": {
+        "deployment_mode": "local_dev",
+        "source_mode": "synthetic_trace",
+        "claim_scope": "exploratory",
+        "production_status": "not_for_production"
+      }
+    },
+    "evaluation": null,
+    "summary": null,
+    "events": [
+      {
+        "schema_identity": "tilesim.agent_harness.exploration_event.v2",
+        "contract_revision": "2026-10-29.wpg.v2",
+        "event_id": "explore-event-exploration-5ba432dd3bbe4deabdc9fa0565b6c1c5-1",
+        "session_id": "exploration-5ba432dd3bbe4deabdc9fa0565b6c1c5",
+        "sequence": 1,
+        "event_type": "created",
+        "node": "prepare_exploration",
+        "state": "waiting_authorization",
+        "payload_digest": "sha256:d4ce7761ec93f04622fa40fde3a1a5e6e43fe56b45b51ed12f6208a6275206be",
+        "created_at": "2026-10-31T20:30:03.237341+08:00",
+        "provenance": {
+          "deployment_mode": "local_dev",
+          "source_mode": "synthetic_trace",
+          "claim_scope": "exploratory",
+          "production_status": "not_for_production"
+        }
+      },
+      {
+        "schema_identity": "tilesim.agent_harness.exploration_event.v2",
+        "contract_revision": "2026-10-29.wpg.v2",
+        "event_id": "explore-event-exploration-5ba432dd3bbe4deabdc9fa0565b6c1c5-2",
+        "session_id": "exploration-5ba432dd3bbe4deabdc9fa0565b6c1c5",
+        "sequence": 2,
+        "event_type": "authorized",
+        "node": "prepare_exploration",
+        "state": "exploring",
+        "payload_digest": "sha256:7accbae4a45a6faaa3c2d524255d9249576d98d43802e59bb69065dd6a60c53e",
+        "created_at": "2026-10-31T20:30:03.255621+08:00",
+        "provenance": {
+          "deployment_mode": "local_dev",
+          "source_mode": "synthetic_trace",
+          "claim_scope": "exploratory",
+          "production_status": "not_for_production"
+        }
+      },
+      {
+        "schema_identity": "tilesim.agent_harness.exploration_event.v2",
+        "contract_revision": "2026-10-29.wpg.v2",
+        "event_id": "explore-event-exploration-5ba432dd3bbe4deabdc9fa0565b6c1c5-3",
+        "session_id": "exploration-5ba432dd3bbe4deabdc9fa0565b6c1c5",
+        "sequence": 3,
+        "event_type": "context_snapshot",
+        "node": "snapshot_context",
+        "state": "exploring",
+        "payload_digest": "sha256:98eeeb3f091081e2230679326fbb9a08481395e3886cc15b613623c5a456fdd2",
+        "created_at": "2026-10-31T20:30:03.286204+08:00",
+        "provenance": {
+          "deployment_mode": "local_dev",
+          "source_mode": "synthetic_trace",
+          "claim_scope": "exploratory",
+          "production_status": "not_for_production"
+        }
+      },
+      {
+        "schema_identity": "tilesim.agent_harness.exploration_event.v2",
+        "contract_revision": "2026-10-29.wpg.v2",
+        "event_id": "explore-event-exploration-5ba432dd3bbe4deabdc9fa0565b6c1c5-4",
+        "session_id": "exploration-5ba432dd3bbe4deabdc9fa0565b6c1c5",
+        "sequence": 4,
+        "event_type": "candidate_generated",
+        "node": "generate_candidate",
+        "state": "exploring",
+        "payload_digest": "sha256:b971a1709a593929e408d0e98d8311bf7f1a143098c1d6e7838d7a54bc62dbb1",
+        "created_at": "2026-10-31T20:30:03.287204+08:00",
+        "provenance": {
+          "deployment_mode": "local_dev",
+          "source_mode": "synthetic_trace",
+          "claim_scope": "exploratory",
+          "production_status": "not_for_production"
+        }
+      },
+      {
+        "schema_identity": "tilesim.agent_harness.exploration_event.v2",
+        "contract_revision": "2026-10-29.wpg.v2",
+        "event_id": "explore-event-exploration-5ba432dd3bbe4deabdc9fa0565b6c1c5-5",
+        "session_id": "exploration-5ba432dd3bbe4deabdc9fa0565b6c1c5",
+        "sequence": 5,
+        "event_type": "candidate_validated",
+        "node": "validate_candidate",
+        "state": "exploring",
+        "payload_digest": "sha256:31bc2cf21b894926a6fe183d92be4bbdab5c32cabda55e2bfea23613f3698a30",
+        "created_at": "2026-10-31T20:30:03.289204+08:00",
+        "provenance": {
+          "deployment_mode": "local_dev",
+          "source_mode": "synthetic_trace",
+          "claim_scope": "exploratory",
+          "production_status": "not_for_production"
+        }
+      },
+      {
+        "schema_identity": "tilesim.agent_harness.exploration_event.v2",
+        "contract_revision": "2026-10-29.wpg.v2",
+        "event_id": "explore-event-exploration-5ba432dd3bbe4deabdc9fa0565b6c1c5-6",
+        "session_id": "exploration-5ba432dd3bbe4deabdc9fa0565b6c1c5",
+        "sequence": 6,
+        "event_type": "stopped",
+        "node": "should_continue",
+        "state": "recovery_required",
+        "payload_digest": "sha256:d01c43ccbabe6c2fce32ce43431e65fc81b639aa380c313e0e0f9461b20f238a",
+        "created_at": "2026-10-31T20:30:03.953063+08:00",
+        "provenance": {
+          "deployment_mode": "local_dev",
+          "source_mode": "synthetic_trace",
+          "claim_scope": "exploratory",
+          "production_status": "not_for_production"
+        }
+      }
+    ]
+  },
+  "provenance": {
+    "deployment_mode": "local_dev",
+    "source_mode": "synthetic_trace",
+    "claim_scope": "exploratory",
+    "production_status": "not_for_production"
+  }
+}

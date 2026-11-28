@@ -13,10 +13,6 @@ const { t } = useI18n();
 
 <template>
   <article class="panel form-section experiment-identity-panel">
-    <header class="form-section-title">
-      <span>01</span>
-      <h2>{{ t("实验身份") }}</h2>
-    </header>
     <div class="form-grid form-grid--identity">
       <label class="field field--wide">
         <span

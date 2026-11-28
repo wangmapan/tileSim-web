@@ -15,6 +15,21 @@ export interface ResultRunRecord {
   };
 }
 
+export interface ResultSurfaceState {
+  isDemo: boolean;
+  runId: string | null;
+  history: { runs: Array<ResultRunRecord & { run_id: string }> };
+  bundle: {
+    design_space?: { candidate_count?: unknown; manifest_validation_status?: string } | null;
+    run?: { summary?: { runtime_event_count?: unknown; fabric_record_count?: unknown } } | null;
+    execution_envelope?: { stages?: unknown[] } | null;
+    tail?: { attribution_ranking?: unknown[]; cause_chain?: unknown[]; attribution_audit?: unknown } | null;
+    metrics?: unknown;
+    validation?: unknown;
+  };
+  artifactManifest?: { artifacts?: Array<{ artifact_id?: string }> } | null;
+}
+
 export interface ResultPageAccess {
   enabled: boolean;
   reason: string;
@@ -34,21 +49,18 @@ export function operatorSources(run: ResultRunRecord | null | undefined): Operat
   return Array.isArray(sources) ? sources.filter((item) => item && typeof item === "object") : [];
 }
 
-function countOf(value: unknown): number {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value === "bigint") return Number(value);
-  if (typeof value === "string" && /^-?\d+$/.test(value)) return Number(value);
-  return 0;
-}
-
 export function resultPageAccess(options: {
   isDemo: boolean;
   hasRun: boolean;
-  operator: boolean;
-  runtimeEventCount: unknown;
-  fabricRecordCount: unknown;
-  hasTailAttribution: boolean;
-  designSpaceApplicable: boolean;
+  hasMetrics: boolean;
+  hasValidation: boolean;
+  hasRawEvidence: boolean;
+  hasExecutionEvidence: boolean;
+  hasReplayEvidence: boolean;
+  hasFabricEvidence: boolean;
+  hasAttribution: boolean;
+  hasDesignSpace: boolean;
+  hasEvidenceLab: boolean;
 }): Record<string, ResultPageAccess> {
   const open = { enabled: true, reason: "" };
   if (options.isDemo || !options.hasRun) {
@@ -66,22 +78,18 @@ export function resultPageAccess(options: {
       evidence_lab: open,
     };
   }
-  const events = countOf(options.runtimeEventCount);
-  const fabric = countOf(options.fabricRecordCount);
   const closed = (reason: string): ResultPageAccess => ({ enabled: false, reason });
   return {
     overview: open,
     history: open,
-    validation: open,
-    raw_evidence: open,
-    execution:
-      options.operator || events > 0 ? open : closed("这次运行没有可展示的执行过程"),
-    replay: events > 0 ? open : closed("这次运行没有可回放的调度事件"),
-    metrics: options.operator ? closed("替换执行的指标不在本页报告") : open,
-    fabric: fabric > 0 ? open : closed("这次运行没有网络通信记录"),
-    attribution:
-      options.hasTailAttribution && !options.operator ? open : closed("这次运行没有可展示的慢请求归因"),
-    design_space: options.designSpaceApplicable && !options.operator ? open : closed("这次运行没有可展示的方案对比"),
-    evidence_lab: options.operator ? closed("这次运行没有校准记录") : open,
+    execution: options.hasExecutionEvidence ? open : closed("这次运行没有可展示的执行过程"),
+    replay: options.hasReplayEvidence ? open : closed("这次运行没有可回放的调度事件"),
+    metrics: options.hasMetrics ? open : closed("这次运行没有性能指标"),
+    fabric: options.hasFabricEvidence ? open : closed("这次运行没有网络通信记录"),
+    attribution: options.hasAttribution ? open : closed("这次运行没有可展示的慢请求归因"),
+    validation: options.hasValidation ? open : closed("这次运行没有可信度信息"),
+    raw_evidence: options.hasRawEvidence ? open : closed("这次运行没有可检索的原始证据"),
+    design_space: options.hasDesignSpace ? open : closed("这次运行没有可展示的方案对比"),
+    evidence_lab: options.hasEvidenceLab ? open : closed("这次运行没有校准与追踪信息"),
   };
 }

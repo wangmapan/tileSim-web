@@ -1,0 +1,257 @@
+$ vitest run "--" "--reporter=dot"
+
+ RUN  v2.1.9 D:/tileSim-web
+
+ ✓ tests/unit/phase0b-runtime-capability-oracle.test.mjs (41 tests | 1 skipped) 20ms
+ ✓ tests/unit/phase0c-f8-dual-version-compatibility.test.mjs (28 tests | 6 skipped) 14ms
+ ✓ tests/unit/phase0-capability-oracle.test.mjs (5 tests | 1 skipped) 37ms
+ ✓ tests/unit/structured-input.test.ts (71 tests) 84ms
+ ✓ tests/unit/phase2a-contract-proposal.test.ts (7 tests) 566ms
+   ✓ Phase 2A contract proposal > strictly validates every positive and negative Schema fixture 478ms
+ ✓ tests/unit/agent-clarification-binding.test.ts (16 tests) 202ms
+ ✓ tests/unit/f7-analysis.test.ts (14 tests) 35ms
+ ✓ tests/unit/agent-harness-api.test.ts (18 tests) 62ms
+ ✓ tests/unit/execution-replay-query.test.ts (11 tests) 915ms
+ ✓ tests/unit/agent-optimization-api.test.ts (21 tests) 97ms
+ ✓ tests/unit/agent-flow-app-integration.test.ts (44 tests) 62ms
+ ✓ tests/unit/agent-flow-api.test.ts (33 tests) 558ms
+   ✓ LangGraph flow API contract boundaries > invokes the generated validator through Node's native ESM loader 307ms
+ ✓ tests/unit/agent-harness-wpb-api.test.ts (9 tests) 33ms
+ ✓ tests/unit/agent-intent-api.test.ts (17 tests) 48ms
+ ✓ tests/unit/input-schema-meta.test.ts (16 tests) 21ms
+ ✓ tests/unit/agent-result-guidance.test.ts (10 tests) 37ms
+ ✓ src/lib/api.test.js (23 tests) 337ms
+ ✓ tests/unit/agent-orchestration-capabilities.test.ts (2 tests) 16ms
+ ✓ tests/unit/agent-harness-stage3b-api.test.ts (4 tests) 14ms
+ ✓ tests/unit/agent-parameter-plan-applicability.test.ts (12 tests) 5ms
+ ✓ tests/unit/agent-flow-navigation.test.ts (11 tests) 25ms
+ ✓ tests/unit/report-coverage.test.ts (39 tests) 36ms
+ ✓ tests/unit/structured-report.test.ts (13 tests) 251ms
+warning: in the working copy of 'evidence.cpp', LF will be replaced by CRLF the next time Git touches it
+ ✓ tests/unit/experiment-schema.test.ts (12 tests) 45ms
+ ✓ tests/unit/agent-copilot-integration.test.ts (7 tests) 52ms
+ ✓ tests/unit/scenario-recommendation.test.ts (21 tests) 114ms
+ ✓ tests/unit/phase1-draft-eval.test.ts (17 tests) 99ms
+ ✓ tests/unit/execution-replay.test.ts (38 tests) 123ms
+ ✓ tests/unit/agent-intent-compiler.test.ts (24 tests) 318ms
+ ✓ tests/unit/parameter-edit.test.ts (49 tests) 378ms
+ ✓ tests/unit/analysis-visualizations.test.ts (9 tests) 20ms
+ ✓ tests/unit/structured-input-channel.test.ts (10 tests) 31ms
+ ✓ tests/unit/execution-visualizations.test.ts (11 tests) 36ms
+ ✓ tests/unit/user-run-interpretation.test.ts (9 tests) 71ms
+ ✓ tests/unit/agent-harness-contracts.test.ts (8 tests) 17ms
+ ✓ tests/unit/agent-batch-api.test.ts (8 tests) 29ms
+ ✓ tests/unit/agent-command-registry.test.ts (8 tests) 5ms
+ ✓ tests/unit/agent-context-revision.test.ts (11 tests) 4ms
+ ✓ tests/unit/agent-flow-presentation.test.ts (8 tests) 4ms
+ ✓ tests/unit/i18n-model-coverage.test.js (22 tests) 28ms
+ ✓ tests/unit/fabric-routes.test.ts (3 tests) 3ms
+ ✓ tests/unit/topology-graph.test.ts (17 tests) 9ms
+ ✓ tests/unit/f9-evaluation-catalog.test.js (3 tests) 8ms
+ ✓ tests/unit/topology-layout.test.ts (4 tests) 24ms
+ ✓ src/lib/execution.test.js (6 tests) 43ms
+ ✓ src/lib/reports.test.js (7 tests) 8ms
+ ✓ tests/unit/structured-input-i18n.test.js (13 tests) 9ms
+ ✓ tests/unit/evidence-agent-descriptor-adapter.test.ts (3 tests) 10ms
+ ✓ tests/unit/release-snapshot.test.js (3 tests) 4388ms
+   ✓ immutable Web release snapshots > copies and verifies exact Bridge and static bytes without mutable state 1253ms
+   ✓ immutable Web release snapshots > fails closed when immutable release bytes are changed 384ms
+   ✓ immutable Web release snapshots > restores the previous manifest and exact release bytes after a post-manifest failure 2749ms
+ ✓ tests/unit/artifact-worker-contract.test.ts (3 tests) 3ms
+ ✓ tests/unit/fixture-contracts.test.js (10 tests) 154ms
+ ✓ tests/unit/dashboard-view-model.test.ts (6 tests) 5ms
+ ✓ tests/unit/semantic-glossary.test.ts (26 tests) 18ms
+warning: in the working copy of 'evidence.cpp', LF will be replaced by CRLF the next time Git touches it
+ ✓ tests/unit/week7-evidence.test.ts (2 tests) 6ms
+ ✓ tests/unit/release-identity.test.js (3 tests) 4ms
+ ✓ tests/unit/trace-package-experiment.test.ts (3 tests) 20ms
+ ✓ tests/unit/artifact-index.test.ts (4 tests) 8ms
+ ✓ src/theme/color.test.ts (3 tests) 361ms
+   ✓ custom theme colors > keeps text, hover and button contrast across the RGB cube and both appearances 356ms
+ ✓ tests/unit/template-hydration.test.ts (8 tests) 7ms
+ ✓ tests/unit/release-traceability.test.js (3 tests) 1197ms
+   ✓ release traceability digest > excludes release-irrelevant directories by name 532ms
+   ✓ release traceability digest > reports the exact release file count and payload byte count 535ms
+ ✓ tests/unit/agent-intent-model-policy.test.ts (2 tests) 6ms
+ ✓ tests/unit/agent-harness-proposal-schema.test.ts (1 test) 129ms
+ ✓ src/contracts/lossless-json.test.ts (3 tests) 3ms
+ ✓ tests/unit/artifact-evidence-link.test.ts (2 tests) 15ms
+ ✓ tests/unit/bridge-status.test.ts (3 tests) 6ms
+ ✓ tests/unit/execution-evidence-pointers.test.ts (2 tests) 4ms
+ ✓ tests/unit/execution-replay-speed.test.ts (2 tests) 5ms
+ ✓ src/i18n/index.test.ts (3 tests) 7ms
+ ✓ tests/unit/comparison-math.test.ts (3 tests) 29ms
+ ✓ tests/unit/execution-aggregations.test.ts (2 tests) 5ms
+ ✓ tests/unit/agent-execution-intent.test.ts (10 tests) 7ms
+ ✓ tests/unit/large-artifact-fixture.test.js (2 tests) 3906ms
+   ✓ F5A deterministic artifact fixtures > keeps the canonical corpus at 10 MiB and builds its complete Worker index 3862ms
+warning: in the working copy of 'evidence.cpp', LF will be replaced by CRLF the next time Git touches it
+ ✓ tests/unit/network-intervals.test.ts (2 tests) 7ms
+ ✓ src/lib/format.test.js (2 tests) 35ms
+ ✓ tests/unit/agent-harness-task-center.test.ts (3 tests) 6ms
+ ✓ tests/unit/assistant-model-api.test.ts (37 tests) 116ms
+ ✓ tests/unit/assistant-model-chat.test.ts (20 tests) 127ms
+ ✓ tests/components/agent-copilot-shell.test.ts (35 tests) 1522ms
+ ✓ tests/unit/dashboard-navigation-race.test.ts (14 tests) 12ms
+ ✓ tests/unit/launcher-config.test.js (5 tests) 36536ms
+   ✓ desktop launcher model settings > stores the API key with DPAPI and supports safe settings updates 12012ms
+   ✓ desktop launcher model settings > rejects non-loopback plaintext HTTP model endpoints 3887ms
+   ✓ desktop launcher model settings > can replace an invalid local config when a new key is supplied 4839ms
+   ✓ desktop launcher model catalogue > offers the model identities the service reports 11955ms
+   ✓ desktop launcher model catalogue > reports a rejected catalogue request without failing the launcher 3841ms
+ ✓ tests/components/topology-graph-editor.test.ts (25 tests) 2502ms
+   ✓ TopologyGraphEditor > shows every GPU on the primary canvas without relation/domain nodes 892ms
+   ✓ TopologyGraphEditor > supports English labels 1079ms
+ ✓ tests/unit/run-bound-evidence.test.ts (10 tests) 20ms
+ ✓ tests/unit/evidence-agent-api.test.ts (15 tests) 111ms
+ ✓ tests/components/execution-replay.test.ts (23 tests) 3187ms
+   ✓ ReplayControls > advances the cursor with next-step and supports keyboard navigation 627ms
+   ✓ ReplayTimeline > keeps large evidence accessible without mounting thousands of timeline controls 391ms
+ ✓ tests/unit/evidence-agent.test.ts (45 tests) 2037ms
+ ✓ tests/components/structured-input-panel.test.ts (34 tests) 10821ms
+   ✓ structured input panel > clears the dynamic engine's KV warning when the current draft is corrected 307ms
+   ✓ structured input panel > locates an invalid KV field accessibly in both structured and JSON modes 811ms
+   ✓ structured input panel > uses module cards to show one structured editor at a time 698ms
+   ✓ structured input panel > shows request and topology editors without a complete-input gate 446ms
+   ✓ structured input panel > exposes the complete request contract, including model identity and advanced routing fields 823ms
+   ✓ structured input panel > uses a bounded TP number input and keeps it equal to selected participants 782ms
+   ✓ structured input panel > paints the run-policy block with the advanced keys only, never the knobs' own 343ms
+   ✓ structured input panel > shows backend defaults without writing omitted policy fields, then restores omission on clear 626ms
+   ✓ structured input panel > mirrors an edited knob into the policy and removes the key when cleared 408ms
+   ✓ structured input panel > asks how to treat requests when the device count changes 333ms
+   ✓ structured input panel > rewrites participants when the first pairing option is chosen 520ms
+   ✓ structured input panel > can preserve the previous TP while keeping participants valid 445ms
+   ✓ structured input panel > clears participants when the second pairing option is chosen 381ms
+   ✓ structured input panel > refuses a device count below zero with an inline error 315ms
+   ✓ structured input panel > refuses a card count above the contract ceiling 369ms
+ ✓ tests/components/week56-integration.test.ts (6 tests) 3473ms
+   ✓ Week 5 and Week 6 frontend integration > shows the complete backend deployment identity and execution gate 326ms
+   ✓ Week 5 and Week 6 frontend integration > renders S0, S1, and S6 controls without extra contract toggles 1118ms
+   ✓ Week 5 and Week 6 frontend integration > renders candidate metrics, provenance, execution state, and attribution 511ms
+   ✓ Week 5 and Week 6 frontend integration > renders backend-reported Fabric hotspot and request contributions without a topology join 657ms
+   ✓ Week 5 and Week 6 frontend integration > renders formal Pareto, artifact-record, uint64 knob, and topology evidence 691ms
+ ✓ tests/components/execution-visualization.test.ts (7 tests) 2270ms
+   ✓ execution visualization panel > shows matrix values and their JSON source paths without a chart 348ms
+   ✓ execution visualization panel > keeps the complete table and exposes the selected row's exact evidence source 401ms
+   ✓ execution visualization panel > pages exact field values only while expanded without remounting the chart 873ms
+ ✓ tests/components/agent-parameter-edit-block.test.ts (14 tests) 932ms
+ ✓ tests/components/evidence-agent.test.ts (20 tests) 6417ms
+   ✓ does not describe evidence readiness as provider availability 643ms
+   ✓ F9 evidence Agent presentation > turns only descriptor-supported task kinds into plain-language cards and previews the frozen scope 580ms
+   ✓ F9 evidence Agent presentation > shows the formal provider_unavailable state without a mock answer 526ms
+   ✓ F9 evidence Agent presentation > explains an unqueryable legacy run before the user can submit 395ms
+   ✓ F9 evidence Agent presentation > renders only validated atomic citations as exact artifact navigation 394ms
+   ✓ F9 evidence Agent presentation > presents untouched atomic claims as findings, limitations, and next steps with technical identity on demand 1284ms
+   ✓ F9 evidence Agent presentation > shows valid claims and the unfinished boundary together for a partial response 534ms
+ ✓ tests/unit/agent-sessions.test.ts (12 tests) 1646ms
+   ✓ agent session persistence > bounds session count and serialized cache size 888ms
+   ✓ agent session persistence > also bounds a single oversized session instead of exempting the active record 552ms
+ ✓ tests/components/agent-clarification-roundtrip.test.ts (4 tests) 1362ms
+   ✓ clarification answer round trip > turns a clicked option button into the recomputed draft shown in the sidebar 1067ms
+ ✓ tests/components/agent-harness-components.test.ts (7 tests) 612ms
+ ✓ tests/components/metrics-sample-validity.test.ts (7 tests) 3000ms
+   ✓ request metric sample validity > uses backend sample flags and keeps a reported zero distinct from unsampled values 1246ms
+   ✓ request metric sample validity > distinguishes device observations from modelled and inferred evidence 358ms
+   ✓ request metric sample validity > shows modelled device activity, virtual fabric usage, and unmapped-task diagnostics 455ms
+   ✓ request metric sample validity > explains that no device-task rows are not the same as GPU participation being zero 315ms
+ ✓ tests/unit/guided-help.test.ts (5 tests) 454ms
+   ✓ guided help catalog > binds every step to a stable semantic DOM anchor 442ms
+ ✓ tests/unit/runtime-engine.test.ts (10 tests) 547ms
+   ✓ published runtime engine closure > shows scheduling semantics and restores a versioned draft after remount without converting replay 423ms
+ ✓ tests/components/request-attribution-error.test.ts (8 tests) 851ms
+   ✓ request attribution failure contract > exposes the CLI code, duplicate pointer, remediation and retry without a fake cause chain 349ms
+ ✓ tests/components/agent-flow-block.test.ts (9 tests) 349ms
+ ✓ tests/components/domain-inventory-form.test.ts (10 tests) 1821ms
+   ✓ domain list block > refuses a rename onto an existing domain name 301ms
+ ✓ tests/components/runtime-evidence-panel.test.ts (4 tests) 1016ms
+   ✓ runtime evidence panel > reads only on request, pages backend events, and retains exact uint64 text 533ms
+ ✓ tests/components/agent-harness-wpb-components.test.ts (5 tests) 431ms
+ ✓ tests/components/trace-package-input.test.ts (3 tests) 355ms
+ ✓ tests/components/guided-help.test.ts (5 tests) 1513ms
+   ✓ help documentation > opens directly from one opt-in button and restores focus and scrolling on cancel 500ms
+   ✓ help documentation > searches and changes topics without navigating or exposing unavailable anchors 337ms
+ ✓ tests/unit/assistant-result-analysis.test.ts (4 tests) 23ms
+ ✓ tests/components/attribution-review.test.js (3 tests) 3021ms
+   ✓ attribution evidence presentation > keeps zero, missing and out-of-range shares distinct without invented bar lengths 975ms
+   ✓ attribution evidence presentation > paginates original evidence positions and defers audit and cause details 1563ms
+   ✓ attribution evidence presentation > does not treat unreported audit booleans as failure and preserves false explicitly 481ms
+ ✓ tests/components/evidence-node.test.ts (12 tests) 1500ms
+   ✓ evidence node presentation > keeps the default view readable and moves identifiers and references into technical details 312ms
+ ✓ tests/components/percentile-subjects.test.ts (8 tests) 1562ms
+   ✓ P99 evidence table > keeps original order, lossless values, zero and exact reference paths 803ms
+   ✓ P99 evidence table > shows all tied members without inventing a navigable single request 343ms
+ ✓ tests/components/execution-chart-lifecycle.test.ts (3 tests) 90ms
+ ✓ tests/components/agent-harness-batch-components.test.ts (3 tests) 259ms
+ ✓ tests/components/workbench-review.test.js (16 tests) 4733ms
+   ✓ overview workbench > does not describe failed as a completed run 1154ms
+   ✓ overview workbench > does not describe running as a completed run 496ms
+   ✓ overview workbench > does not describe unknown as a completed run 309ms
+   ✓ overview workbench > keeps the partial boundary, caps domain DOM and preserves report order 640ms
+   ✓ overview workbench > uses current module terminology without rewriting the raw bottleneck report 603ms
+   ✓ overview workbench > shows reported delays with explicit units, retaining zero and missing values 584ms
+   ✓ overview workbench > retains one overview control per analysis destination 308ms
+ ✓ tests/components/history-workflow.test.js (6 tests) 3264ms
+   ✓ history workflow > distinguishes loading, disconnected, empty, filtered, and failed states 669ms
+   ✓ history workflow > bounds rendered rows and resets pagination when filtering 1966ms
+ ✓ tests/components/fabric-review.test.js (3 tests) 1625ms
+   ✓ network evidence presentation > bounds domain and request DOM while retaining report order and deferred details 1477ms
+ ✓ tests/components/layer-record-table.test.ts (3 tests) 938ms
+   ✓ execution record table availability > resolves an absent fact to the shared missing state instead of a unified placeholder 603ms
+ ✓ tests/components/replay-virtual-list.test.ts (3 tests) 842ms
+   ✓ ReplayVirtualList > keeps a large collective artifact scrollable without mounting every row 589ms
+ ✓ src/theme/index.test.ts (4 tests) 108ms
+ ✓ tests/unit/agent-copilot-shell-accessibility.test.ts (2 tests) 157ms
+ ✓ tests/components/agent-harness-stage3b-components.test.ts (2 tests) 325ms
+ ✓ tests/components/theme-color.test.ts (3 tests) 924ms
+   ✓ RGB theme editor > synchronizes HEX and RGB while keeping edits local until applied 424ms
+   ✓ RGB theme editor > rejects invalid channels and hex without silently applying or clamping 396ms
+ ✓ tests/components/inline-help.test.ts (4 tests) 392ms
+ ✓ tests/components/experiment-idempotency.test.ts (3 tests) 1390ms
+   ✓ experiment idempotency state > keeps the key after a retryable or ambiguous server response 829ms
+   ✓ experiment idempotency state > labels Trace-package inspect rejection as intake rejection without a run 466ms
+ ✓ tests/components/agent-parameter-plan-visibility.test.ts (2 tests) 275ms
+ ✓ tests/components/report-boundaries.test.js (2 tests) 1191ms
+   ✓ report boundary components > renders expected-absence boundary metrics with the five-state label while preserving real zero 983ms
+ ✓ tests/unit/structured-input-draft.test.ts (3 tests) 16ms
+ ✓ tests/components/run-bound-evidence.test.ts (1 test) 340ms
+   ✓ run-bound evidence panel > renders S3/S4/S5 as one peer group and deep-links the explicit tail request 338ms
+ ✓ tests/components/artifact-virtual-viewer.test.ts (1 test) 176ms
+stderr | tests/unit/router-professional-only.test.ts > professional-only routing > keeps replay as a first-class run-bound route
+Not implemented: Window's scrollTo() method
+
+stderr | tests/unit/router-professional-only.test.ts > professional-only routing > redirects the root to the professional overview
+Not implemented: Window's scrollTo() method
+
+stderr | tests/unit/router-professional-only.test.ts > professional-only routing > redirects removed lightweight deep links to the professional overview (/lightweight)
+Not implemented: Window's scrollTo() method
+
+stderr | tests/unit/router-professional-only.test.ts > professional-only routing > redirects removed lightweight deep links to the professional overview (/lightweight/prepare)
+Not implemented: Window's scrollTo() method
+
+stderr | tests/unit/router-professional-only.test.ts > professional-only routing > redirects removed lightweight deep links to the professional overview (/lightweight/runs/run-legacy)
+Not implemented: Window's scrollTo() method
+
+ ✓ tests/unit/router-professional-only.test.ts (6 tests) 1794ms
+   ✓ professional-only routing > keeps replay as a first-class run-bound route 1703ms
+ ✓ tests/components/appearance-toggle.test.ts (1 test) 140ms
+ ✓ tests/unit/replay-navigation.test.ts (2 tests) 7ms
+ ✓ tests/unit/experiment-submission.test.ts (1 test) 1339ms
+   ✓ experiment submission recovery > restores an ambiguous POST key and payload after a module reload 1337ms
+ ✓ tests/unit/deployment-portability.test.js (8 tests) 88569ms
+   ✓ deployment portability > parses every PowerShell deployment entry point 74305ms
+   ✓ deployment portability > derives repository defaults from the Web checkout 4975ms
+   ✓ deployment portability > isolates WSL build caches by deployment source path 3623ms
+   ✓ deployment portability > accepts an explicit launcher-provided Node runtime without relying on PATH 2431ms
+   ✓ deployment portability > fails before deployment when a catalog evidence revision is unavailable 3222ms
+ ✓ tests/unit/phase0d-evidence-reproducibility-oracle.test.mjs (5 tests) 125802ms
+   ✓ fails closed for unknown repository, revision, path, and test case 8858ms
+   ✓ rejects a test case that exists only in the dirty worktree 5424ms
+   ✓ synthetic execution cannot upgrade calibration, held-out validation, or claim scope 9370ms
+   ✓ current catalog reports only the three known dirty-only 09c22c0 references, or fully closes after rebinding 18805ms
+   ✓ committed release closure uses UTF-8 for cross-runtime digest checks 83343ms
+
+ Test Files  131 passed (131)
+      Tests  1414 passed | 8 skipped (1422)
+   Start at  21:44:39
+   Duration  144.06s (transform 165.51s, setup 0ms, collect 461.21s, tests 340.14s, environment 423.08s, prepare 58.81s)
+

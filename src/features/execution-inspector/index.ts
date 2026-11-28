@@ -1,4 +1,5 @@
 export { buildExecutionResult } from "./model/build";
+export { attentionWindowPresentation, reportedCollectiveAlgorithmLabel } from "../../lib/dense-reporting";
 export { default as OperatorEvidencePanel } from "./components/OperatorEvidencePanel.vue";
 export { normalizeOperatorEvidence, evidenceValue } from "./model/operator-evidence";
 export { buildLayerVisualizations, buildStageTimeline } from "./model/visualizations";

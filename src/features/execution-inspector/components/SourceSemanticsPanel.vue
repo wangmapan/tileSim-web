@@ -14,6 +14,7 @@ import {
   statusText,
   displayValue,
 } from "../../../components/execution-field-labels";
+import { attentionWindowPresentation } from "../../../lib/dense-reporting";
 function show(value: unknown) {
   return displayValue(value);
 }
@@ -77,6 +78,10 @@ const cpuKeys = [
   "claim_scope",
 ];
 const page = ref(0);
+const attentionWindow = computed(() => {
+  const dense = query.data.value?.dense_execution as Record<string, unknown> | undefined;
+  return attentionWindowPresentation(dense?.attention_window_tokens);
+});
 const target = computed(() =>
   entry.value && props.runId
     ? artifactEvidenceRoute({
@@ -112,6 +117,9 @@ const target = computed(() =>
         <p>
           来源：{{ optionLabel(query.data.value.input.mode) }} · 模型：{{ query.data.value.dense_execution.model_id }} /
           {{ query.data.value.dense_execution.model_revision }}
+        </p>
+        <p v-if="artifactId === 'input-execution'" class="source-evidence__attention" :title="attentionWindow.detail">
+          注意力窗口：<strong>{{ attentionWindow.headline }}</strong>
         </p>
         <pre>{{
           JSON.stringify(

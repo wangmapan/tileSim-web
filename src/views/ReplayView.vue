@@ -7,7 +7,7 @@ import { useDashboard } from "../store/dashboard";
 import { computed } from "vue";
 
 const { state } = useDashboard();
-const { operator } = useResultPageAccess();
+const { operator } = useResultPageAccess(state);
 const hasResult = computed(() =>
   Boolean(
     state.runId ||

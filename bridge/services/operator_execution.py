@@ -23,6 +23,63 @@ _cache = {}
 _inflight = set()
 _lock = threading.Lock()
 
+
+def _dense_profile(model_id, model_revision, *, layers, hidden_size, intermediate_size, attention_heads, kv_heads,
+                   vocab_size, head_dim=None, attention_qk_norm=None):
+    dense = {
+        "schema_version": "tilesim.dense_execution.v1",
+        "model_id": model_id,
+        "model_revision": model_revision,
+        "layers": layers,
+        "hidden_size": hidden_size,
+        "intermediate_size": intermediate_size,
+        "attention_heads": attention_heads,
+        "kv_heads": kv_heads,
+        "vocab_size": vocab_size,
+        "element_bytes": 2,
+        "device_profile_id": "declared-100TF-2000GBps-uncalibrated-v1",
+        "peak_tflops": 100,
+        "memory_bandwidth_GBps": 2000,
+        "launch_overhead_ps": 2,
+        "device_memory_bytes": 85899345920,
+        "kv_capacity_bytes_per_rank": 34359738368,
+    }
+    if head_dim is not None:
+        dense["head_dim"] = head_dim
+    if attention_qk_norm is not None:
+        dense["attention_qk_norm"] = attention_qk_norm
+    return dense
+
+
+MODEL_DENSE_PROFILES = {
+    "hosted-model": {
+        "schema_version": "tilesim.dense_execution.v1",
+        "model_id": "hosted-model",
+        "model_revision": "hosted-model-flow-v1",
+    },
+    "cpu-dense-2layer": _dense_profile(
+        "cpu-dense-2layer", "cpu-dense-2layer-v1", layers=2, hidden_size=8, intermediate_size=16,
+        attention_heads=2, kv_heads=2, vocab_size=32,
+    ),
+    "llama2-7b": _dense_profile(
+        "llama2-7b", "llama2-7b-public-shapes-v1", layers=32, hidden_size=4096, intermediate_size=11008,
+        attention_heads=32, kv_heads=32, vocab_size=32000, head_dim=128,
+    ),
+    "llama3-8b": _dense_profile(
+        "llama3-8b", "llama3-8b-dense-shapes-v1", layers=32, hidden_size=4096, intermediate_size=14336,
+        attention_heads=32, kv_heads=8, vocab_size=128256, head_dim=128,
+    ),
+    "qwen2.5-math-7b-instruct": _dense_profile(
+        "qwen2.5-math-7b-instruct", "qwen2.5-math-7b-instruct-v1", layers=28, hidden_size=3584,
+        intermediate_size=18944, attention_heads=28, kv_heads=4, vocab_size=152064, head_dim=128,
+    ),
+    "qwen3-0.6b": _dense_profile(
+        "qwen3-0.6b", "qwen3-0.6b-v1", layers=28, hidden_size=1024, intermediate_size=3072,
+        attention_heads=16, kv_heads=8, vocab_size=151936, head_dim=128,
+        attention_qk_norm="rmsnorm_per_head_v1",
+    ),
+}
+
 def reject_duplicate_keys(pairs):
     result = {}
     for key, value in pairs:
@@ -202,20 +259,20 @@ def preflight(prepared, custom_inputs, *, cli: Path, root: Path):
         return {"status": "available", "config_sha256": prepared["config_sha256"], "sources": prepared["sources"], "evidence_records": len(evidence_records(report)), "claim_scope": "cpu_source_semantics_and_synthetic_consistency" if prepared["sources"] else "synthetic_consistency", "cost_scope": "declared_uncalibrated_not_compiled_gpu_timing"}
 
 
-def example_inputs(root: Path):
+def example_inputs(root: Path, dense_override=None):
     workload = json.loads((root / "docs/examples/tilelang_model/workload.json").read_bytes())
     request = workload["requests"][0]
     request = {k: v for k, v in request.items() if k != "burst_id"}
-    request.update(phase="request", decode_tokens=1, kv_tokens=9, tp_degree=1, participants=["gpu0"], message_size_bytes=0)
+    dense = copy.deepcopy(dense_override if isinstance(dense_override, dict) else workload["dense_execution"])
+    request.update(model_id=dense["model_id"], phase="request", decode_tokens=1, kv_tokens=9, tp_degree=1, participants=["gpu0"], message_size_bytes=0)
     policy = {k: v for k, v in workload["runtime_config"].items() if k in {"kv_capacity_tokens", "initial_kv_tokens", "max_active_requests", "max_batch_size", "batch_scheduler", "kv_page_size_tokens", "kv_fragmentation_overhead", "kv_admission_watermark", "long_context_threshold_tokens", "decode_penalty_per_threshold"}}
     trace = {k: workload[k] for k in ("trace_name", "engine_type", "engine_semantic_version", "requested_features", "trace_provenance")}
-    dense = workload["dense_execution"]
     # Keep the declared Dense structure on the runtime the Web authoring UI reads,
     # so the flowchart and instance catalog match the same model the CLI will run.
     trace.update(policy=policy, requests=[request], dense_execution=copy.deepcopy(dense))
     custom = {"runtime_trace": trace, "topology": json.loads((root / "docs/examples/dense_timing/topology.json").read_bytes())}
     efficiency = dict(schema_version="tilesim.kernel_efficiency.v1", compute_units=4, scalar_tflops=10, compute_efficiency=0.75, memory_efficiency=0.8, tile_m=2, tile_n=2, tile_k=2, attention_tile_q=2)
-    hw = dict(target_profile_id=dense["device_profile_id"], matrix_dtype="fp16", compute_units=4, threads_per_unit=1024, blocks_per_unit=4, shared_bytes_per_unit=65536, registers_per_unit=65536, threads_per_block=1024)
+    hw = dict(target_profile_id=dense.get("device_profile_id", workload["dense_execution"]["device_profile_id"]), matrix_dtype="fp16", compute_units=4, threads_per_unit=1024, blocks_per_unit=4, shared_bytes_per_unit=65536, registers_per_unit=65536, threads_per_block=1024)
     strategy = dict(implementation_id="declared-example-v1", source="declared", dtype="fp16", accumulator_dtype="fp32", memory_policy="reload_operands", mapping="output_tile_per_block", tile_m=2, tile_n=2, tile_k=2, threads=128, pipeline_stages=2, shared_bytes=8192, registers_per_thread=32)
     kernel = dict(mode="kernel_strategy", dense_execution={**dense, "kernel_efficiency": efficiency}, kernel_execution=dict(schema_version="tilesim.kernel_execution.v1", hardware=hw, operations={"prefill/norm_qkv": dict(view="expanded", strategy=strategy)}))
     source = dict(source_text=(root / "tests/fixtures/tilelang/example_gemm_persistent.py").read_text(encoding="utf-8"), arguments=json.loads((root / "docs/examples/tilelang_model/arguments_tile2.json").read_bytes()), payload_mode="structure_only")
@@ -353,6 +410,22 @@ def build_authoring_catalog(custom, examples):
     }
 
 
+def build_model_catalog(root: Path):
+    catalog = {}
+    for model_id in sorted(MODEL_DENSE_PROFILES):
+        dense = MODEL_DENSE_PROFILES.get(model_id)
+        custom, examples = example_inputs(root, dense)
+        catalog[model_id] = {
+            "status": "available",
+            "reason": "Bridge publishes the model execution flow; architecture fields remain absent when the hosted trace does not declare them.",
+            "dense_execution": copy.deepcopy(dense),
+            "examples": examples,
+            "custom_inputs": custom,
+            "authoring": build_authoring_catalog(custom, examples),
+        }
+    return catalog
+
+
 def _remember(key, statuses):
     with _lock:
         _cache[key] = dict(statuses)
@@ -382,10 +455,24 @@ def _admit(key, examples, custom, cli, root, admission_lock):
 
 
 def descriptor(*, cli, root, identity, revision, admission_lock=None):
-    response = dict(schema_version="tilesim.bridge.operator_execution.v1", schema_set_revision=revision, backend_identity=identity, modes={}, examples=None, custom_inputs=None, authoring=None)
+    response = dict(
+        schema_version="tilesim.bridge.operator_execution.v1",
+        schema_set_revision=revision,
+        backend_identity=identity,
+        modes={},
+        examples=None,
+        custom_inputs=None,
+        authoring=None,
+        model_catalog={},
+    )
     try:
         custom, examples = example_inputs(root)
-        response.update(examples=examples, custom_inputs=custom, authoring=build_authoring_catalog(custom, examples))
+        response.update(
+            examples=examples,
+            custom_inputs=custom,
+            authoring=build_authoring_catalog(custom, examples),
+            model_catalog=build_model_catalog(root),
+        )
     except (OSError, ValueError) as error:
         response["modes"] = {mode: dict(status="unavailable", reason=str(error)) for mode in MODES}
         return response

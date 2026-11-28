@@ -22,6 +22,28 @@
   max-width: none;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-interaction: 0ms;
+    --motion-slow: 0ms;
+    --motion-enter: 0ms;
+    --motion-panel: 0ms;
+    --motion-route: 0ms;
+    --motion-disclosure: 0ms;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
 /* Keep the primary run action in the submit card's own flow. The assistant
    launcher is a fixed bottom-right affordance, so right-aligning both controls
    makes them compete for the same corner on short or narrow screens. */
@@ -62,18 +84,6 @@
   .experiment-module-navigation {
     max-width: 1704px;
   }
-
-  /* The semantic engine selectors used to remain one full-width row each
-     after the quick-control grid became responsive. Keep this secondary
-     editor dense too, so a wide monitor does not turn two choices into two
-     kilometre-long rails. */
-  .structured-block--engine {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .structured-block--engine > .structured-block__header {
-    grid-column: 1 / -1;
-  }
 }
 
 @media (min-width: 2200px) {
@@ -96,6 +106,48 @@
   .structured-block--engine {
     grid-template-columns: repeat(2, minmax(0, 760px));
     justify-content: start;
+  }
+}
+
+/* Keep the two semantic selectors together on desktop. Validation messages
+   continue to use the full width of this block. */
+.structured-block--engine {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.structured-block--engine > .structured-block__header,
+.structured-block--engine > p[role="alert"] {
+  grid-column: 1 / -1;
+}
+
+.structured-block--policy > summary {
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.structured-block--policy > summary::-webkit-details-marker {
+  display: none;
+}
+
+.structured-block--policy > summary::after {
+  width: 0;
+  height: 0;
+  margin-left: auto;
+  border-right: 4px solid transparent;
+  border-left: 4px solid transparent;
+  border-top: 5px solid var(--muted);
+  content: "";
+  transition: transform var(--motion-interaction) var(--ease-standard);
+}
+
+.structured-block--policy[open] > summary::after {
+  transform: rotate(180deg);
+}
+
+@media (max-width: 760px) {
+  .structured-block--engine {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -794,6 +846,45 @@ details[open] > :not(summary) {
 .experiment-main > .panel + .panel {
   border-top: 1px solid var(--line);
   padding-top: 8px;
+}
+
+/* The experiment identity and input controls form one setup surface. The
+   fields provide the hierarchy, so numbered section banners only add noise. */
+.experiment-setup {
+  display: grid;
+  min-width: 0;
+  padding: 0 24px 22px;
+  border-block: 1px solid var(--line);
+  background: color-mix(in srgb, var(--panel) 42%, transparent);
+}
+
+.experiment-setup > .panel {
+  min-width: 0;
+  padding-inline: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.experiment-setup > .experiment-input-panel {
+  border-top: 1px solid var(--line);
+}
+
+.experiment-setup .form-grid {
+  padding-inline: 0;
+}
+
+.experiment-setup .experiment-model-field,
+.experiment-setup .experiment-input-toolbar {
+  margin-inline: 0;
+}
+
+.experiment-setup .experiment-identity-panel {
+  padding-top: 20px;
+}
+
+.experiment-setup .experiment-input-panel {
+  padding-top: 18px;
 }
 
 .panel > .panel-header,

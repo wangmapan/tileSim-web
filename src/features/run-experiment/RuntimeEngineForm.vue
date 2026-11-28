@@ -5,8 +5,10 @@ import InlineHelp from "../../components/InlineHelp.vue";
 import SelectMenu from "../../components/SelectMenu.vue";
 import {
   dynamicEngineIssue,
+  enableDynamicRequests,
   engineModeOf,
   RUN_ENGINE_PROFILES,
+  switchToReplayRequests,
   type RunEngine,
   type RunEngineMode,
 } from "./runtime-engine";
@@ -15,6 +17,15 @@ import { parseJsonDocument, patchJsonDocument, type JsonObject } from "./structu
 const props = defineProps<{ modelValue: string; fieldPath?: string }>();
 const emit = defineEmits<{ (event: "update:modelValue", value: string): void }>();
 const { t } = useI18n();
+
+const FEATURE_LABELS: Readonly<Record<string, string>> = {
+  continuous_batching: "连续批处理",
+  prefix_aware_scheduling: "前缀感知调度",
+  inflight_batching: "在途批处理",
+  paged_kv_cache: "分页 KV 缓存",
+  capacity_aware_scheduling: "容量感知调度",
+};
+
 const error = ref("");
 const parsed = computed(() => parseJsonDocument(props.modelValue, "Runtime trace"));
 const documentValue = computed(() => (parsed.value.ok ? parsed.value.value : null));
@@ -38,18 +49,19 @@ const availableFeatures = computed<readonly string[]>(() =>
   engine.value && engine.value in RUN_ENGINE_PROFILES ? RUN_ENGINE_PROFILES[engine.value].features : [],
 );
 
+function featureLabel(feature: string): string {
+  return t(FEATURE_LABELS[feature] ?? feature);
+}
+
 function chooseMode(next: RunEngineMode) {
   if (!documentValue.value) return;
   const rows = Array.isArray(documentValue.value.requests) ? (documentValue.value.requests as JsonObject[]) : [];
   const allReplay =
     rows.length > 0 &&
     rows.every((row) => row.phase === undefined || row.phase === "prefill" || row.phase === "decode");
-  if (next !== "dynamic" && !allReplay) {
-    error.value = t("先显式编辑所有请求阶段；不会把动态请求改写成已观测回放。");
-    return;
-  }
   const updated = patchJsonDocument(props.modelValue, "Runtime trace", (draft) => {
     if (next === "dynamic") {
+      enableDynamicRequests(draft, selectedEngine.value);
       for (const value of Array.isArray(draft.requests) ? draft.requests : []) {
         if (!value || typeof value !== "object" || Array.isArray(value)) continue;
         const row = value as JsonObject;
@@ -57,13 +69,17 @@ function chooseMode(next: RunEngineMode) {
         if (!(Number(row.prompt_tokens) > 0)) row.prompt_tokens = 1;
         if (!(Number(row.decode_tokens) > 0)) row.decode_tokens = 1;
       }
+    } else if (!allReplay) {
+      const phase = rows.find((row) => row.phase === "prefill" || row.phase === "decode")?.phase;
+      switchToReplayRequests(draft, phase === "prefill" ? "prefill" : "decode");
     }
     if (next === "generic") {
       delete draft.engine_type;
       delete draft.engine_semantic_version;
       delete draft.requested_features;
     } else {
-      const chosen = engine.value && engine.value in RUN_ENGINE_PROFILES ? engine.value : selectedEngine.value;
+      const chosen =
+        engine.value && engine.value in RUN_ENGINE_PROFILES ? (engine.value as RunEngine) : selectedEngine.value;
       draft.engine_type = chosen;
       draft.engine_semantic_version = RUN_ENGINE_PROFILES[chosen].version;
       if (!Array.isArray(draft.requested_features)) draft.requested_features = [];
@@ -71,7 +87,8 @@ function chooseMode(next: RunEngineMode) {
   });
   // Keep the explicit engine selection as a draft, but derive any input error
   // from the current document so correcting a field clears its old message.
-  error.value = "";
+  error.value =
+    next !== "dynamic" && !allReplay ? t("已将动态请求切换为阶段回放，请继续检查每行的 Prefill 或 Decode 阶段。") : "";
   emit("update:modelValue", updated);
 }
 
@@ -146,9 +163,12 @@ function toggleFeature(feature: string, checked: boolean) {
             :checked="(documentValue?.requested_features as string[] | undefined)?.includes(feature)"
             @change="toggleFeature(feature, ($event.target as HTMLInputElement).checked)"
           />
-          {{ feature }}
+          {{ featureLabel(feature) }}
         </label>
       </template>
+      <p v-if="mode === 'dynamic'" class="structured-note">
+        {{ t("单步 token 预算请在进阶运行策略中设置 policy.max_batch_tokens；省略或 0 表示关闭预算。") }}
+      </p>
       <p v-if="error || dynamicIssue || fieldPath?.startsWith('/custom_inputs/runtime_trace/engine_')" role="alert">
         {{ error || (dynamicIssue ? `${dynamicIssue.path}: ${dynamicIssue.message}` : fieldPath) }}
       </p>

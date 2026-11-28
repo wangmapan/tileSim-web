@@ -148,7 +148,7 @@ function statusClass(value) {
         </div>
       </section>
 
-      <section v-if="orchestrationCapability || bridge.orchestrationCapabilityError" class="experiment-schema-panel">
+      <section v-if="orchestrationCapability || bridge.orchestrationCapabilityError" class="agent-orchestration-panel">
         <header>
           <strong>{{ t("Agent 编排能力") }}</strong>
           <span :class="orchestrationCapability?.publication_status === 'published' ? 'available' : 'unavailable'">

@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import fixture from "../fixtures/operator-execution.json";
 import {
   bindExecutionDocument,
+  alignTilelangSourceArguments,
   denseModelBinding,
+  authoringForRuntime,
+  examplesForRuntime,
   inferenceSteps,
   replacementIssues,
   semanticTracks,
@@ -28,6 +31,33 @@ const standardRuntime = {
 };
 
 describe("inference step replacement", () => {
+  it("selects the Bridge-published flow and example for the selected model", () => {
+    const qwenDense = { ...fixture.examples.kernel_strategy.dense_execution, model_id: "qwen2.5-math-7b-instruct" };
+    const descriptor = {
+      model_catalog: {
+        "qwen2.5-math-7b-instruct": {
+          status: "available",
+          reason: "test",
+          dense_execution: qwenDense,
+          examples: {
+            kernel_strategy: { ...fixture.examples.kernel_strategy, dense_execution: qwenDense },
+          },
+          custom_inputs: fixture.custom_inputs,
+          authoring: fixture.authoring,
+        },
+      },
+      authoring: fixture.authoring,
+      examples: fixture.examples,
+      custom_inputs: fixture.custom_inputs,
+    } as never;
+    const runtime = { requests: [{ request_id: "req", model_id: "qwen2.5-math-7b-instruct" }] };
+    expect(authoringForRuntime(descriptor, runtime)).toBe(fixture.authoring);
+    expect(
+      (examplesForRuntime(descriptor, runtime)?.kernel_strategy as { dense_execution?: { model_id?: string } })
+        ?.dense_execution?.model_id,
+    ).toBe("qwen2.5-math-7b-instruct");
+  });
+
   it("binds the authoring flow to the selected runtime model", () => {
     const dense = fixture.examples.kernel_strategy.dense_execution;
     expect(denseModelBinding(dense, fixture.custom_inputs.runtime_trace).status).toBe("matched");
@@ -109,7 +139,14 @@ describe("inference step replacement", () => {
 
   it("leaves admission rules to the Bridge", () => {
     const execution = fixture.examples.kernel_strategy;
-    expect(replacementIssues({ scenarioId: "other", fidelity: "analytical", runtimeText: JSON.stringify(standardRuntime), execution })).toEqual([]);
+    expect(
+      replacementIssues({
+        scenarioId: "other",
+        fidelity: "analytical",
+        runtimeText: JSON.stringify(standardRuntime),
+        execution,
+      }),
+    ).toEqual([]);
     expect(
       replacementIssues({
         scenarioId: "s1_des_example",
@@ -131,6 +168,60 @@ describe("inference step replacement", () => {
       fixture.examples.kernel_strategy,
     );
     expect(Object.keys(bound.kernel_execution.operations)).toEqual(["prefill/attention_output"]);
+  });
+
+  it("aligns the default TileLang source shape and grouping to a large Dense model", () => {
+    const document = structuredClone(fixture.examples.tilelang_source) as typeof fixture.examples.tilelang_source;
+    Object.assign(document.dense_execution as Record<string, unknown>, {
+      ...document.dense_execution,
+      hidden_size: 3584,
+      intermediate_size: 18944,
+      attention_heads: 28,
+      kv_heads: 4,
+      head_dim: 128,
+    });
+    document.tilelang_kernels[0].operation = "attention_output";
+    const aligned = alignTilelangSourceArguments(
+      document,
+      JSON.stringify({ requests: [{ phase: "request", prompt_tokens: 8, decode_tokens: 1, tp_degree: 1 }] }),
+    );
+    expect(aligned.tilelang_kernels[0].source.arguments).toMatchObject({
+      M: 8,
+      N: 3584,
+      K: 3584,
+      block_M: 8,
+      block_N: 448,
+      block_K: 448,
+    });
+  });
+
+  it("creates exact-shape source variants for mixed request token counts", () => {
+    const document = structuredClone(fixture.examples.tilelang_source) as typeof fixture.examples.tilelang_source;
+    Object.assign(document.dense_execution as Record<string, unknown>, {
+      hidden_size: 3584,
+      intermediate_size: 18944,
+      attention_heads: 28,
+      kv_heads: 4,
+      head_dim: 128,
+    });
+    const aligned = alignTilelangSourceArguments(
+      document,
+      JSON.stringify({
+        requests: [
+          { phase: "request", prompt_tokens: 512, decode_tokens: 32, tp_degree: 1 },
+          { phase: "request", prompt_tokens: 1024, decode_tokens: 16, tp_degree: 1 },
+        ],
+      }),
+    );
+    expect(aligned.tilelang_kernels.map((kernel: { selection_id: string }) => kernel.selection_id)).toEqual([
+      "prefill_attention_output_m512",
+      "prefill_attention_output_m1024",
+    ]);
+    expect(
+      aligned.tilelang_kernels.map(
+        (kernel: { source: { arguments: { M: number } } }) => kernel.source.arguments.M,
+      ),
+    ).toEqual([512, 1024]);
   });
 
   it("gives only the matching operation the TileLang example source", () => {

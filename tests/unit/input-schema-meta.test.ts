@@ -58,7 +58,7 @@ function expectMatchesSchema(meta: SchemaFieldMeta, node: RawNode) {
 describe("runtime policy metadata", () => {
   it("exposes exactly the policy keys declared by the trace schema", () => {
     expect(runtimePolicyFields.map((field) => field.key)).toEqual(Object.keys(runtimePolicySchema));
-    expect(runtimePolicyFields).toHaveLength(17);
+    expect(runtimePolicyFields).toHaveLength(18);
   });
 
   it("matches the schema declaration for every policy field", () => {
@@ -112,8 +112,8 @@ describe("runtime policy grouping", () => {
     expect(commonRuntimePolicyKeys).toEqual(overrideRuntimeKeys);
   });
 
-  it("splits the 17 policy keys into 8 common and 9 advanced keys", () => {
-    expect(advancedRuntimePolicyKeys).toHaveLength(9);
+  it("splits the 18 policy keys into 8 common and 10 advanced keys", () => {
+    expect(advancedRuntimePolicyKeys).toHaveLength(10);
     expect([...commonRuntimePolicyKeys, ...advancedRuntimePolicyKeys].sort()).toEqual(
       runtimePolicyFields.map((field) => field.key).sort(),
     );

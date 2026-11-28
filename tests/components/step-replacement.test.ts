@@ -28,9 +28,12 @@ const standardRuntime = {
     },
   ],
 };
+type RuntimeInput = typeof standardRuntime & {
+  dense_execution?: Record<string, unknown>;
+};
 
-async function panel(runtime = standardRuntime) {
-  vi.spyOn(bridgeApi, "operatorExecution").mockResolvedValue({
+async function panel(runtime: RuntimeInput = standardRuntime, withModelCatalog = false) {
+  const descriptor = {
     schema_version: "tilesim.bridge.operator_execution.v1",
     schema_set_revision: "test",
     backend_identity: { versions_match: true, source_revision: "native-fixture" },
@@ -41,7 +44,29 @@ async function panel(runtime = standardRuntime) {
       ]),
     ),
     ...fixture,
-  } as never);
+  } as Record<string, unknown>;
+  if (withModelCatalog) {
+    const qwenDense = { ...fixture.examples.kernel_strategy.dense_execution, model_id: "qwen2.5-math-7b-instruct" };
+    const qwenExamples = Object.fromEntries(
+      Object.entries(fixture.examples).map(([mode, example]) => [mode, { ...example, dense_execution: qwenDense }]),
+    );
+    const qwenCustom = structuredClone(fixture.custom_inputs) as typeof fixture.custom_inputs & {
+      runtime_trace: typeof fixture.custom_inputs.runtime_trace & { dense_execution?: typeof qwenDense };
+    };
+    qwenCustom.runtime_trace.requests[0].model_id = "qwen2.5-math-7b-instruct";
+    qwenCustom.runtime_trace.dense_execution = qwenDense;
+    descriptor.model_catalog = {
+      "qwen2.5-math-7b-instruct": {
+        status: "available",
+        reason: "test",
+        dense_execution: qwenDense,
+        examples: qwenExamples,
+        custom_inputs: qwenCustom,
+        authoring: fixture.authoring,
+      },
+    };
+  }
+  vi.spyOn(bridgeApi, "operatorExecution").mockResolvedValue(descriptor as never);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   clients.push(client);
   const wrapper = mount(StepReplacementPanel, {
@@ -64,6 +89,14 @@ async function panel(runtime = standardRuntime) {
 }
 
 describe("step replacement window", () => {
+  it("publishes an idle execution source until a replacement is selected", async () => {
+    const wrapper = await panel();
+    const last = wrapper.emitted("change")?.at(-1);
+    expect(last?.[0]).toBeNull();
+    expect(last?.[1]).toBe(true);
+    wrapper.unmount();
+  });
+
   it("does not show the cpu fixture flow for another selected model", async () => {
     const wrapper = await panel({
       ...standardRuntime,
@@ -74,6 +107,21 @@ describe("step replacement window", () => {
     wrapper.unmount();
   });
 
+  it("shows the model-specific Bridge flow when it is published", async () => {
+    const wrapper = await panel(
+      {
+        ...standardRuntime,
+        dense_execution: fixture.examples.kernel_strategy.dense_execution,
+        requests: standardRuntime.requests.map((request) => ({ ...request, model_id: "qwen2.5-math-7b-instruct" })),
+      },
+      true,
+    );
+    expect(wrapper.find("[data-model-binding-warning]").exists()).toBe(false);
+    expect(wrapper.find(".step-flow__structure").text()).toContain("qwen2.5-math-7b-instruct");
+    expect(wrapper.findAll(".step-flow__node").length).toBeGreaterThan(0);
+    wrapper.unmount();
+  });
+
   it("lets Bridge validate request-specific admission", async () => {
     const wrapper = await panel();
     expect(wrapper.emitted("applyExample")).toBeUndefined();
@@ -81,10 +129,11 @@ describe("step replacement window", () => {
     await step.trigger("click");
     await wrapper.get('input[value="kernel_strategy"]').setValue();
     await flushPromises();
+    expect(wrapper.emitted("alignRequests")).toHaveLength(1);
     const last = wrapper.emitted("change")?.at(-1);
-    expect((last?.[0] as { kernel_execution: { operations: Record<string, unknown> } }).kernel_execution.operations).toHaveProperty(
-      "prefill/attention_output",
-    );
+    expect(
+      (last?.[0] as { kernel_execution: { operations: Record<string, unknown> } }).kernel_execution.operations,
+    ).toHaveProperty("prefill/attention_output");
     expect(last?.[1]).toBe(true);
     expect(wrapper.text()).not.toContain("阶段还不是 request");
     expect(wrapper.emitted("applyExample")).toBeUndefined();
@@ -105,7 +154,10 @@ describe("step replacement window", () => {
 
   it("opens the execution partition editor on the already selected node", async () => {
     const wrapper = await panel();
-    await wrapper.findAll("button").find((button) => button.text() === "Attention 输出")!.trigger("click");
+    await wrapper
+      .findAll("button")
+      .find((button) => button.text() === "Attention 输出")!
+      .trigger("click");
     await wrapper.get('input[value="execution_partition"]').setValue();
     await flushPromises();
     expect(wrapper.text()).toContain("拓扑排序预览");

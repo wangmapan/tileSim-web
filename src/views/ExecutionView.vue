@@ -53,7 +53,7 @@ const evidenceSelection = useEvidenceSelectionStore();
 const evidenceAgent = useEvidenceAgentStore();
 const selectedEvidenceRequestId = computed(() => evidenceSelection.requestForRun(state.runId));
 const selectedId = ref<LayerId>("S1");
-const detailOpen = ref(false);
+const detailOpen = ref(true);
 const route = useRoute();
 watch(
   () => route?.query.fragment,
@@ -233,7 +233,7 @@ async function exportInterpretationReport() {
     action-to="/experiment"
   />
   <div v-else class="view-stack execution-view">
-    <details class="panel execution-runtime-disclosure">
+    <details class="panel execution-runtime-disclosure" open>
       <summary class="panel-header">
         <h2>{{ t("后端运行期证据") }}</h2>
         <span>{{ t("按需读取") }}</span>

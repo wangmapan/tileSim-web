@@ -1,0 +1,853 @@
+{
+  "session_id": "exploration-f163920653fa43deac44f3b8d2813e93",
+  "session": {
+    "schema_identity": "tilesim.agent_harness.exploration_session.v2",
+    "contract_revision": "2026-10-29.wpg.v2",
+    "session_id": "exploration-f163920653fa43deac44f3b8d2813e93",
+    "task_type": "explore_experiment",
+    "principal": "explore-two-round",
+    "workspace_id": "explore-two-round-workspace",
+    "run_id": null,
+    "context_revision": "explore-two-round-context-1",
+    "run_context_revision": null,
+    "input_snapshot_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "schema_set_revision": "sha256:a76a7321d09cc6dd929616c8ef9874207da3fa15653be65095856f2608c07991",
+    "backend_identity": {
+      "backend_revision": "7535781e938a60b0050d925c1a574b4770702979",
+      "backend_branch": "main",
+      "source_revision": "7535781e938a60b0050d925c1a574b4770702979",
+      "build_revision": "7535781e938a60b0050d925c1a574b4770702979",
+      "source_state_digest": "5f5fb75582c6eeba826b93f9e3c769f71baee15a61bcb29d7963d827950a57e2",
+      "build_state_digest": "5f5fb75582c6eeba826b93f9e3c769f71baee15a61bcb29d7963d827950a57e2",
+      "state_digests_match": true,
+      "versions_match": true,
+      "deployment_mode": "local_worktree_snapshot",
+      "deployment_ref": "local:main",
+      "deployed_at": "2026-10-31T20:18:48.7154463+08:00"
+    },
+    "parameter_catalog_revision": "sha256:726e59ba8b38adc7441b945a0faf47ab5d6f4ab244f76d7fe98b87005fa6aa7b",
+    "policy_revision": "tilesim.agent_harness.serial_exploration.policy.v2",
+    "objective": {
+      "metric_path": "/summary/throughput_requests_per_second",
+      "direction": "maximize",
+      "minimum_improvement": 0.0,
+      "plateau_rounds": 3
+    },
+    "parameter_grants": [
+      {
+        "pointer": "/overrides/runtime/max_batch_size",
+        "min": 1,
+        "max": 4,
+        "step": 1,
+        "kind": "number"
+      }
+    ],
+    "budget": {
+      "max_rounds": 2,
+      "max_runs": 2,
+      "max_concurrency": 1,
+      "max_no_improvement": 3,
+      "max_failures": 2,
+      "max_execution_time_ms": 900000,
+      "max_model_calls": 24,
+      "max_tool_calls_per_round": 4
+    },
+    "base_config": {
+      "overrides": {
+        "runtime": {
+          "max_batch_size": 4
+        }
+      }
+    },
+    "allowed_pages": [
+      "experiment",
+      "execution",
+      "metrics"
+    ],
+    "allowed_actions": [
+      "navigate",
+      "analyze",
+      "execute",
+      "report"
+    ],
+    "state": "budget_exhausted",
+    "current_round": 2,
+    "run_count": 2,
+    "failure_count": 0,
+    "no_improvement_count": 0,
+    "active_run_id": null,
+    "best_candidate_id": "explore-candidate-99414020bab864ad",
+    "authorization_id": "explore-authz-12c22fc3abb848119814c8b1babd88a2",
+    "authorization_digest": "sha256:7d082b6a6c3241ca4e00f20ee732098db7c5250853ac315ee3b2918fbc35b60e",
+    "current_page_id": "experiment",
+    "context_lock": {
+      "page_ids": [
+        "experiment",
+        "execution",
+        "metrics"
+      ],
+      "context_revision": "explore-two-round-context-1",
+      "input_snapshot_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "locked": true
+    },
+    "local_dev": true,
+    "automatic_submission": true,
+    "provenance": {
+      "deployment_mode": "local_dev",
+      "source_mode": "synthetic_trace",
+      "claim_scope": "exploratory",
+      "production_status": "not_for_production"
+    },
+    "stop_reason": {
+      "schema_identity": "tilesim.agent_harness.exploration_stop_reason.v2",
+      "contract_revision": "2026-10-29.wpg.v2",
+      "reason": "max_rounds",
+      "detail": "max_rounds",
+      "unknown_outcome": false,
+      "provenance": {
+        "deployment_mode": "local_dev",
+        "source_mode": "synthetic_trace",
+        "claim_scope": "exploratory",
+        "production_status": "not_for_production"
+      }
+    },
+    "created_at": "2026-10-31T17:28:41.430592+00:00",
+    "updated_at": "2026-10-31T17:28:50.878326+00:00"
+  },
+  "summary": {
+    "schema_identity": "tilesim.agent_harness.exploration_summary.v2",
+    "contract_revision": "2026-10-29.wpg.v2",
+    "session_id": "exploration-f163920653fa43deac44f3b8d2813e93",
+    "state": "budget_exhausted",
+    "round_count": 2,
+    "evaluated_count": 2,
+    "run_count": 2,
+    "failure_count": 0,
+    "best_candidate_id": "explore-candidate-99414020bab864ad",
+    "best_value": 142.66,
+    "stop_reason": {
+      "schema_identity": "tilesim.agent_harness.exploration_stop_reason.v2",
+      "contract_revision": "2026-10-29.wpg.v2",
+      "reason": "max_rounds",
+      "detail": "max_rounds",
+      "unknown_outcome": false,
+      "provenance": {
+        "deployment_mode": "local_dev",
+        "source_mode": "synthetic_trace",
+        "claim_scope": "exploratory",
+        "production_status": "not_for_production"
+      }
+    },
+    "rounds": [
+      {
+        "candidate_id": "explore-candidate-f2f7257358ed3eeb",
+        "sequence": 1,
+        "status": "evaluated",
+        "changed_fields": [
+          "/overrides/runtime/max_batch_size"
+        ],
+        "metric": {
+          "value": 142.29,
+          "metric_path": "/summary/throughput_requests_per_second",
+          "status": "verified"
+        }
+      },
+      {
+        "candidate_id": "explore-candidate-99414020bab864ad",
+        "sequence": 2,
+        "status": "best",
+        "changed_fields": [
+          "/overrides/runtime/max_batch_size"
+        ],
+        "metric": {
+          "value": 142.66,
+          "metric_path": "/summary/throughput_requests_per_second",
+          "status": "verified"
+        }
+      }
+    ],
+    "provenance": {
+      "deployment_mode": "local_dev",
+      "source_mode": "synthetic_trace",
+      "claim_scope": "exploratory",
+      "production_status": "not_for_production"
+    }
+  },
+  "events": {
+    "session_id": "exploration-f163920653fa43deac44f3b8d2813e93",
+    "events": [
+      {
+        "schema_identity": "tilesim.agent_harness.exploration_event.v2",
+        "contract_revision": "2026-10-29.wpg.v2",
+        "event_id": "explore-event-exploration-f163920653fa43deac44f3b8d2813e93-1",
+        "session_id": "exploration-f163920653fa43deac44f3b8d2813e93",
+        "sequence": 1,
+        "event_type": "created",
+        "node": "prepare_exploration",
+        "state": "waiting_authorization",
+        "payload_digest": "sha256:a95e8a9ce4fdb935d1ea50308f367f6dfbe5178c36a29cd4b6c2cdc2872a1445",
+        "created_at": "2026-10-31T17:28:41.430697+00:00",
+        "provenance": {
+          "deployment_mode": "local_dev",
+          "source_mode": "synthetic_trace",
+          "claim_scope": "exploratory",
+          "production_status": "not_for_production"
+        }
+      },
+      {
+        "schema_identity": "tilesim.agent_harness.exploration_event.v2",
+        "contract_revision": "2026-10-29.wpg.v2",
+        "event_id": "explore-event-exploration-f163920653fa43deac44f3b8d2813e93-2",
+        "session_id": "exploration-f163920653fa43deac44f3b8d2813e93",
+        "sequence": 2,
+        "event_type": "authorized",
+        "node": "prepare_exploration",
+        "state": "exploring",
+        "payload_digest": "sha256:eaa989c07e36f39ea64241a0deaa6a740bcb89f395b0307e896f93ba1f67b61f",
+        "created_at": "2026-10-31T17:28:41.475765+00:00",
+        "provenance": {
+          "deployment_mode": "local_dev",
+          "source_mode": "synthetic_trace",
+          "claim_scope": "exploratory",
+          "production_status": "not_for_production"
+        }
+      },
+      {
+        "schema_identity": "tilesim.agent_harness.exploration_event.v2",
+        "contract_revision": "2026-10-29.wpg.v2",
+        "event_id": "explore-event-exploration-f163920653fa43deac44f3b8d2813e93-3",
+        "session_id": "exploration-f163920653fa43deac44f3b8d2813e93",
+        "sequence": 3,
+        "event_type": "context_snapshot",
+        "node": "snapshot_context",
+        "state": "exploring",
+        "payload_digest": "sha256:d088e31cf21ed0f4e3fcd13a34cb89754ce77b93c68dfc01717fd2479a3fd91b",
+        "created_at": "2026-10-31T17:28:41.539703+00:00",
+        "provenance": {
+          "deployment_mode": "local_dev",
+          "source_mode": "synthetic_trace",
+          "claim_scope": "exploratory",
+          "production_status": "not_for_production"
+        }
+      },
+      {
+        "schema_identity": "tilesim.agent_harness.exploration_event.v2",
+        "contract_revision": "2026-10-29.wpg.v2",
+        "event_id": "explore-event-exploration-f163920653fa43deac44f3b8d2813e93-4",
+        "session_id": "exploration-f163920653fa43deac44f3b8d2813e93",
+        "sequence": 4,
+        "event_type": "candidate_generated",
+        "node": "generate_candidate",
+        "state": "exploring",
+        "payload_digest": "sha256:6bce6b3b4d8a40959d7c5446de0f162e66304688f6ea26a3b3f16ee5be931d68",
+        "created_at": "2026-10-31T17:28:41.540766+00:00",
+        "provenance": {
+          "deployment_mode": "local_dev",
+          "source_mode": "synthetic_trace",
+          "claim_scope": "exploratory",
+          "production_status": "not_for_production"
+        }
+      },
+      {
+        "schema_identity": "tilesim.agent_harness.exploration_event.v2",
+        "contract_revision": "2026-10-29.wpg.v2",
+        "event_id": "explore-event-exploration-f163920653fa43deac44f3b8d2813e93-5",
+        "session_id": "exploration-f163920653fa43deac44f3b8d2813e93",
+        "sequence": 5,
+        "event_type": "candidate_validated",
+        "node": "validate_candidate",
+        "state": "exploring",
+        "payload_digest": "sha256:bd47651c48543d195ab0b35ec649c34d6011ce22caa4212bfd182b7d709e2013",
+        "created_at": "2026-10-31T17:28:41.542041+00:00",
+        "provenance": {
+          "deployment_mode": "local_dev",
+          "source_mode": "synthetic_trace",
+          "claim_scope": "exploratory",
+          "production_status": "not_for_production"
+        }
+      },
+      {
+        "schema_identity": "tilesim.agent_harness.exploration_event.v2",
+        "contract_revision": "2026-10-29.wpg.v2",
+        "event_id": "explore-event-exploration-f163920653fa43deac44f3b8d2813e93-6",
+        "session_id": "exploration-f163920653fa43deac44f3b8d2813e93",
+        "sequence": 6,
+        "event_type": "run_created",
+        "node": "create_one_run",
+        "state": "waiting_run",
+        "payload_digest": "sha256:cced29b34418d5c8e905fa21ee0d9c2c50a37f5fb181b3d0fd5d719d96566a1a",
+        "created_at": "2026-10-31T17:28:43.952690+00:00",
+        "provenance": {
+          "deployment_mode": "local_dev",
+          "source_mode": "synthetic_trace",
+          "claim_scope": "exploratory",
+          "production_status": "not_for_production"
+        }
+      },
+      {
+        "schema_identity": "tilesim.agent_harness.exploration_event.v2",
+        "contract_revision": "2026-10-29.wpg.v2",
+        "event_id": "explore-event-exploration-f163920653fa43deac44f3b8d2813e93-7",
+        "session_id": "exploration-f163920653fa43deac44f3b8d2813e93",
+        "sequence": 7,
+        "event_type": "run_completed",
+        "node": "wait_run_terminal",
+        "state": "comparing",
+        "payload_digest": "sha256:e445e415bc06a126b705d8a86d56d8986b73d7da9e16f8bdb8e1c9cadf968e34",
+        "created_at": "2026-10-31T17:28:45.820880+00:00",
+        "provenance": {
+          "deployment_mode": "local_dev",
+          "source_mode": "synthetic_trace",
+          "claim_scope": "exploratory",
+          "production_status": "not_for_production"
+        }
+      },
+      {
+        "schema_identity": "tilesim.agent_harness.exploration_event.v2",
+        "contract_revision": "2026-10-29.wpg.v2",
+        "event_id": "explore-event-exploration-f163920653fa43deac44f3b8d2813e93-8",
+        "session_id": "exploration-f163920653fa43deac44f3b8d2813e93",
+        "sequence": 8,
+        "event_type": "metric_verified",
+        "node": "read_verified_metric",
+        "state": "comparing",
+        "payload_digest": "sha256:db77f3b6178b5b03b1008a9a832bb68330240b70e49eedc13677062a4f97732e",
+        "created_at": "2026-10-31T17:28:46.031927+00:00",
+        "provenance": {
+          "deployment_mode": "local_dev",
+          "source_mode": "synthetic_trace",
+          "claim_scope": "exploratory",
+          "production_status": "not_for_production"
+        }
+      },
+      {
+        "schema_identity": "tilesim.agent_harness.exploration_event.v2",
+        "contract_revision": "2026-10-29.wpg.v2",
+        "event_id": "explore-event-exploration-f163920653fa43deac44f3b8d2813e93-9",
+        "session_id": "exploration-f163920653fa43deac44f3b8d2813e93",
+        "sequence": 9,
+        "event_type": "best_updated",
+        "node": "update_best_candidate",
+        "state": "comparing",
+        "payload_digest": "sha256:5fa93b86d7a76bd7c7150a86f075b7f2d846453ceee3fd1bce4d88590590700b",
+        "created_at": "2026-10-31T17:28:46.041053+00:00",
+        "provenance": {
+          "deployment_mode": "local_dev",
+          "source_mode": "synthetic_trace",
+          "claim_scope": "exploratory",
+          "production_status": "not_for_production"
+        }
+      },
+      {
+        "schema_identity": "tilesim.agent_harness.exploration_event.v2",
+        "contract_revision": "2026-10-29.wpg.v2",
+        "event_id": "explore-event-exploration-f163920653fa43deac44f3b8d2813e93-10",
+        "session_id": "exploration-f163920653fa43deac44f3b8d2813e93",
+        "sequence": 10,
+        "event_type": "continue",
+        "node": "should_continue",
+        "state": "exploring",
+        "payload_digest": "sha256:2a64c9cdbe66da29c9beadd0b43715c92f046e9ebce11f3da7af5345f922ec7c",
+        "created_at": "2026-10-31T17:28:46.042054+00:00",
+        "provenance": {
+          "deployment_mode": "local_dev",
+          "source_mode": "synthetic_trace",
+          "claim_scope": "exploratory",
+          "production_status": "not_for_production"
+        }
+      },
+      {
+        "schema_identity": "tilesim.agent_harness.exploration_event.v2",
+        "contract_revision": "2026-10-29.wpg.v2",
+        "event_id": "explore-event-exploration-f163920653fa43deac44f3b8d2813e93-11",
+        "session_id": "exploration-f163920653fa43deac44f3b8d2813e93",
+        "sequence": 11,
+        "event_type": "candidate_generated",
+        "node": "generate_candidate",
+        "state": "exploring",
+        "payload_digest": "sha256:5bbcba1081112f78f70c27f7d5b887a9936bf00a3f7f46c622f1246d7a909a32",
+        "created_at": "2026-10-31T17:28:46.043696+00:00",
+        "provenance": {
+          "deployment_mode": "local_dev",
+          "source_mode": "synthetic_trace",
+          "claim_scope": "exploratory",
+          "production_status": "not_for_production"
+        }
+      },
+      {
+        "schema_identity": "tilesim.agent_harness.exploration_event.v2",
+        "contract_revision": "2026-10-29.wpg.v2",
+        "event_id": "explore-event-exploration-f163920653fa43deac44f3b8d2813e93-12",
+        "session_id": "exploration-f163920653fa43deac44f3b8d2813e93",
+        "sequence": 12,
+        "event_type": "candidate_validated",
+        "node": "validate_candidate",
+        "state": "exploring",
+        "payload_digest": "sha256:0a5e00e0f6ee822623b17de007a72dea726e8da7ba81f4ef9579f20d3b2cd982",
+        "created_at": "2026-10-31T17:28:46.045597+00:00",
+        "provenance": {
+          "deployment_mode": "local_dev",
+          "source_mode": "synthetic_trace",
+          "claim_scope": "exploratory",
+          "production_status": "not_for_production"
+        }
+      },
+      {
+        "schema_identity": "tilesim.agent_harness.exploration_event.v2",
+        "contract_revision": "2026-10-29.wpg.v2",
+        "event_id": "explore-event-exploration-f163920653fa43deac44f3b8d2813e93-13",
+        "session_id": "exploration-f163920653fa43deac44f3b8d2813e93",
+        "sequence": 13,
+        "event_type": "run_created",
+        "node": "create_one_run",
+        "state": "waiting_run",
+        "payload_digest": "sha256:33cc60db83b3ae7e073569741a2d59a582332820bc45af2754b097f99053347b",
+        "created_at": "2026-10-31T17:28:48.553425+00:00",
+        "provenance": {
+          "deployment_mode": "local_dev",
+          "source_mode": "synthetic_trace",
+          "claim_scope": "exploratory",
+          "production_status": "not_for_production"
+        }
+      },
+      {
+        "schema_identity": "tilesim.agent_harness.exploration_event.v2",
+        "contract_revision": "2026-10-29.wpg.v2",
+        "event_id": "explore-event-exploration-f163920653fa43deac44f3b8d2813e93-14",
+        "session_id": "exploration-f163920653fa43deac44f3b8d2813e93",
+        "sequence": 14,
+        "event_type": "run_completed",
+        "node": "wait_run_terminal",
+        "state": "comparing",
+        "payload_digest": "sha256:4d8618c32d61750ea11d6cb47edbf286e2fec5d9f5c946692d2bf52cbea14e24",
+        "created_at": "2026-10-31T17:28:50.669909+00:00",
+        "provenance": {
+          "deployment_mode": "local_dev",
+          "source_mode": "synthetic_trace",
+          "claim_scope": "exploratory",
+          "production_status": "not_for_production"
+        }
+      },
+      {
+        "schema_identity": "tilesim.agent_harness.exploration_event.v2",
+        "contract_revision": "2026-10-29.wpg.v2",
+        "event_id": "explore-event-exploration-f163920653fa43deac44f3b8d2813e93-15",
+        "session_id": "exploration-f163920653fa43deac44f3b8d2813e93",
+        "sequence": 15,
+        "event_type": "metric_verified",
+        "node": "read_verified_metric",
+        "state": "comparing",
+        "payload_digest": "sha256:355f519d8af907050468f0f4aed00762efb62035c9eb74662bb2ec3c9271c795",
+        "created_at": "2026-10-31T17:28:50.868442+00:00",
+        "provenance": {
+          "deployment_mode": "local_dev",
+          "source_mode": "synthetic_trace",
+          "claim_scope": "exploratory",
+          "production_status": "not_for_production"
+        }
+      },
+      {
+        "schema_identity": "tilesim.agent_harness.exploration_event.v2",
+        "contract_revision": "2026-10-29.wpg.v2",
+        "event_id": "explore-event-exploration-f163920653fa43deac44f3b8d2813e93-16",
+        "session_id": "exploration-f163920653fa43deac44f3b8d2813e93",
+        "sequence": 16,
+        "event_type": "best_updated",
+        "node": "update_best_candidate",
+        "state": "comparing",
+        "payload_digest": "sha256:a384a1d6fc3493ddff3af42e11930330131a722770f076c21ca24b65deecc6d6",
+        "created_at": "2026-10-31T17:28:50.876048+00:00",
+        "provenance": {
+          "deployment_mode": "local_dev",
+          "source_mode": "synthetic_trace",
+          "claim_scope": "exploratory",
+          "production_status": "not_for_production"
+        }
+      },
+      {
+        "schema_identity": "tilesim.agent_harness.exploration_event.v2",
+        "contract_revision": "2026-10-29.wpg.v2",
+        "event_id": "explore-event-exploration-f163920653fa43deac44f3b8d2813e93-17",
+        "session_id": "exploration-f163920653fa43deac44f3b8d2813e93",
+        "sequence": 17,
+        "event_type": "stopped",
+        "node": "should_continue",
+        "state": "budget_exhausted",
+        "payload_digest": "sha256:f6af1dbd9488990c2f5838aa554ee4478d74a4cc4be599eb5ea1f074bf089614",
+        "created_at": "2026-10-31T17:28:50.877355+00:00",
+        "provenance": {
+          "deployment_mode": "local_dev",
+          "source_mode": "synthetic_trace",
+          "claim_scope": "exploratory",
+          "production_status": "not_for_production"
+        }
+      },
+      {
+        "schema_identity": "tilesim.agent_harness.exploration_event.v2",
+        "contract_revision": "2026-10-29.wpg.v2",
+        "event_id": "explore-event-exploration-f163920653fa43deac44f3b8d2813e93-18",
+        "session_id": "exploration-f163920653fa43deac44f3b8d2813e93",
+        "sequence": 18,
+        "event_type": "finished",
+        "node": "finish_report",
+        "state": "budget_exhausted",
+        "payload_digest": "sha256:c3ca7490932d052a199157b330353123af85bcb80dc8ff375aa1fd861f46dd55",
+        "created_at": "2026-10-31T17:28:50.878326+00:00",
+        "provenance": {
+          "deployment_mode": "local_dev",
+          "source_mode": "synthetic_trace",
+          "claim_scope": "exploratory",
+          "production_status": "not_for_production"
+        }
+      }
+    ],
+    "after_sequence": 0,
+    "terminal": true
+  },
+  "runs": [
+    {
+      "run_id": "run-20261101-012848-7eb35734",
+      "status": "completed",
+      "artifacts": {
+        "schema_version": "tilesim.bridge.artifact_manifest.v2",
+        "api_version": "tilesim.bridge.api.v1",
+        "schema_set_revision": "sha256:a76a7321d09cc6dd929616c8ef9874207da3fa15653be65095856f2608c07991",
+        "run_id": "run-20261101-012848-7eb35734",
+        "artifacts": [
+          {
+            "artifact_id": "input-runtime-trace",
+            "report_kind": null,
+            "file_name": "input-runtime-trace.json",
+            "media_type": "application/json",
+            "bytes": 1914,
+            "sha256": "a0033c924862277a18e6839e6ae3ace1e6c54f5ce749023ecd59105b4f4b9821",
+            "schema_identity": "",
+            "contract_status": "not_applicable",
+            "content_status": "ready"
+          },
+          {
+            "artifact_id": "input-topology",
+            "report_kind": null,
+            "file_name": "input-topology.json",
+            "media_type": "application/json",
+            "bytes": 4514,
+            "sha256": "753058c28f058e6e509af5eb89a0d45462e4779a5759ec0cacd302a67ed2650d",
+            "schema_identity": "tilesim.s6_topology_input.v1",
+            "contract_status": "supported",
+            "content_status": "ready"
+          },
+          {
+            "artifact_id": "run-result",
+            "report_kind": "run",
+            "file_name": "run-result.json",
+            "media_type": "application/json",
+            "bytes": 182088,
+            "sha256": "90a9d7f636dee2ba0c60741b5ea47bbb4ceda3ca72c286e780f90553177daf15",
+            "schema_identity": "wind_tunnel.run.v1alpha1",
+            "contract_status": "supported",
+            "content_status": "ready"
+          },
+          {
+            "artifact_id": "metrics",
+            "report_kind": "metrics",
+            "file_name": "metrics.json",
+            "media_type": "application/json",
+            "bytes": 1454340,
+            "sha256": "e6e2d1a35dcfa2d7018ff6abc916f87ea244a13b850a922a045afcea9b42bced",
+            "schema_identity": "tilesim.metrics_report.v1",
+            "contract_status": "supported",
+            "content_status": "ready"
+          },
+          {
+            "artifact_id": "validation",
+            "report_kind": "validation",
+            "file_name": "validation.json",
+            "media_type": "application/json",
+            "bytes": 14383,
+            "sha256": "1d722de842cf4a4fbcde1c12ed5a7f712e93f88b69a8549a32c354be0e920fc7",
+            "schema_identity": "tilesim.validation_report.v1",
+            "contract_status": "supported",
+            "content_status": "ready"
+          },
+          {
+            "artifact_id": "tail-cause-chain",
+            "report_kind": "tail",
+            "file_name": "tail-cause-chain.json",
+            "media_type": "application/json",
+            "bytes": 17191,
+            "sha256": "d28af3ea721a27cedab3e6e756efe868c928c1700f4274d5d78260d5195ff5ed",
+            "schema_identity": "tilesim.tail_cause_chain_report.v1",
+            "contract_status": "supported",
+            "content_status": "ready"
+          },
+          {
+            "artifact_id": "design-space",
+            "report_kind": "design_space",
+            "file_name": "design-space.json",
+            "media_type": "application/json",
+            "bytes": 108821,
+            "sha256": "2bfc50d17fc52d1f7484743b8de94de4c96d744decaa32998e835bb6d7f36456",
+            "schema_identity": "tilesim.design_space_report.v1",
+            "contract_status": "supported",
+            "content_status": "ready"
+          },
+          {
+            "artifact_id": "execution-envelope",
+            "report_kind": "execution_envelope",
+            "file_name": "execution-envelope.json",
+            "media_type": "application/json",
+            "bytes": 6651,
+            "sha256": "b850b42182cbafac19a359c1f980376c8998d1af7d4cbde2a0957ef51c99ee8b",
+            "schema_identity": "tilesim.s7_execution_envelope.v1",
+            "contract_status": "supported",
+            "content_status": "ready"
+          },
+          {
+            "artifact_id": "week8-run-evidence",
+            "report_kind": "run_bound_des_evidence",
+            "file_name": "week8-run-evidence.json",
+            "media_type": "application/json",
+            "bytes": 206783,
+            "sha256": "c10ced68f8e7411705545f4d6576c544f4365b1fe0f026c4cfb2a8301a61216f",
+            "schema_identity": "tilesim.s7_run_bound_des_evidence.v1",
+            "contract_status": "supported",
+            "content_status": "ready"
+          },
+          {
+            "artifact_id": "runtime-events",
+            "report_kind": null,
+            "file_name": "runtime-events.json",
+            "media_type": "application/json",
+            "bytes": 34822,
+            "sha256": "80c21bab7cb4076d541756a5969ba332883410b2f42a7be79890edbfc26a4e63",
+            "schema_identity": "tilesim.s1_runtime_event_trace.v1",
+            "contract_status": "supported",
+            "content_status": "ready"
+          },
+          {
+            "artifact_id": "runtime-summary",
+            "report_kind": null,
+            "file_name": "runtime-summary.json",
+            "media_type": "application/json",
+            "bytes": 1502,
+            "sha256": "e16ed9397fe0499f42d38cc2257e43980cea2f661453045a76ae73922d762923",
+            "schema_identity": "tilesim.s1_runtime_event_summary.v1",
+            "contract_status": "supported",
+            "content_status": "ready"
+          },
+          {
+            "artifact_id": "runtime-requests",
+            "report_kind": null,
+            "file_name": "runtime-requests.json",
+            "media_type": "application/json",
+            "bytes": 1238,
+            "sha256": "98e507357fd10b7bedfc7f212515573c5e46fad5b724018e9c6bfde2b4f3c49e",
+            "schema_identity": "tilesim.s1_runtime_request_summaries.v1",
+            "contract_status": "supported",
+            "content_status": "ready"
+          },
+          {
+            "artifact_id": "runtime-analysis",
+            "report_kind": null,
+            "file_name": "runtime-analysis.json",
+            "media_type": "application/json",
+            "bytes": 37360,
+            "sha256": "bd3663b12352b46037e963623ba3bcb5cefd86ec53c4914ced5abb9fbe64c8d3",
+            "schema_identity": "tilesim.s1_runtime_analysis.v1",
+            "contract_status": "supported",
+            "content_status": "ready"
+          },
+          {
+            "artifact_id": "execution-replay",
+            "report_kind": null,
+            "file_name": "execution-replay.json",
+            "media_type": "application/json",
+            "bytes": 4682668,
+            "sha256": "42c62bb47ac35333a84f1eab37c0526744ea889ec14b4e02156fa97b3d9a8289",
+            "schema_identity": "tilesim.execution_replay.v1",
+            "contract_status": "supported",
+            "content_status": "ready"
+          }
+        ],
+        "rejected_artifacts": []
+      },
+      "metric_path": "/summary/throughput_requests_per_second",
+      "metric_value": 142.66
+    },
+    {
+      "run_id": "run-20261101-012843-4a5b93eb",
+      "status": "completed",
+      "artifacts": {
+        "schema_version": "tilesim.bridge.artifact_manifest.v2",
+        "api_version": "tilesim.bridge.api.v1",
+        "schema_set_revision": "sha256:a76a7321d09cc6dd929616c8ef9874207da3fa15653be65095856f2608c07991",
+        "run_id": "run-20261101-012843-4a5b93eb",
+        "artifacts": [
+          {
+            "artifact_id": "input-runtime-trace",
+            "report_kind": null,
+            "file_name": "input-runtime-trace.json",
+            "media_type": "application/json",
+            "bytes": 1914,
+            "sha256": "7aee72e226ba4c35aee64a50dd59b96c95d1df4a3c9b48d755507d35468c07aa",
+            "schema_identity": "",
+            "contract_status": "not_applicable",
+            "content_status": "ready"
+          },
+          {
+            "artifact_id": "input-topology",
+            "report_kind": null,
+            "file_name": "input-topology.json",
+            "media_type": "application/json",
+            "bytes": 4514,
+            "sha256": "58a02aac8d4739e2f540fe6c5b63a66613a0417f21980ac3997eefe1b9f5d559",
+            "schema_identity": "tilesim.s6_topology_input.v1",
+            "contract_status": "supported",
+            "content_status": "ready"
+          },
+          {
+            "artifact_id": "run-result",
+            "report_kind": "run",
+            "file_name": "run-result.json",
+            "media_type": "application/json",
+            "bytes": 182088,
+            "sha256": "a312dcbb91355d6e11e3e165590b9098c6d7736793556783b12083dc27fd409c",
+            "schema_identity": "wind_tunnel.run.v1alpha1",
+            "contract_status": "supported",
+            "content_status": "ready"
+          },
+          {
+            "artifact_id": "metrics",
+            "report_kind": "metrics",
+            "file_name": "metrics.json",
+            "media_type": "application/json",
+            "bytes": 1454072,
+            "sha256": "5c202d73f33be04d351adadbe462154acd73b2e39a9faf1d4347e577cf37e0c7",
+            "schema_identity": "tilesim.metrics_report.v1",
+            "contract_status": "supported",
+            "content_status": "ready"
+          },
+          {
+            "artifact_id": "validation",
+            "report_kind": "validation",
+            "file_name": "validation.json",
+            "media_type": "application/json",
+            "bytes": 14383,
+            "sha256": "624413032c1d2bf04a27fea7f55c2e13e7f9d6c1b048d5692c7b71c960221d24",
+            "schema_identity": "tilesim.validation_report.v1",
+            "contract_status": "supported",
+            "content_status": "ready"
+          },
+          {
+            "artifact_id": "tail-cause-chain",
+            "report_kind": "tail",
+            "file_name": "tail-cause-chain.json",
+            "media_type": "application/json",
+            "bytes": 17192,
+            "sha256": "35839d96f945f8e3c7c5232bff1f8d919cbcb4b0a21604390eb3ae06b13c2749",
+            "schema_identity": "tilesim.tail_cause_chain_report.v1",
+            "contract_status": "supported",
+            "content_status": "ready"
+          },
+          {
+            "artifact_id": "design-space",
+            "report_kind": "design_space",
+            "file_name": "design-space.json",
+            "media_type": "application/json",
+            "bytes": 108821,
+            "sha256": "b2bdc7f745d4971c54b17e8dc760b27e6fe14daa8ce7f08b9a70f4db90fa9bba",
+            "schema_identity": "tilesim.design_space_report.v1",
+            "contract_status": "supported",
+            "content_status": "ready"
+          },
+          {
+            "artifact_id": "execution-envelope",
+            "report_kind": "execution_envelope",
+            "file_name": "execution-envelope.json",
+            "media_type": "application/json",
+            "bytes": 6651,
+            "sha256": "08118eb6e49d932606e145df7ed460a63fd2cc694bbc4be007d1fdab538a2291",
+            "schema_identity": "tilesim.s7_execution_envelope.v1",
+            "contract_status": "supported",
+            "content_status": "ready"
+          },
+          {
+            "artifact_id": "week8-run-evidence",
+            "report_kind": "run_bound_des_evidence",
+            "file_name": "week8-run-evidence.json",
+            "media_type": "application/json",
+            "bytes": 209947,
+            "sha256": "c4081bdebaa842502627a245a3d861f3124700636a699e1cb9bd934895725cbb",
+            "schema_identity": "tilesim.s7_run_bound_des_evidence.v1",
+            "contract_status": "supported",
+            "content_status": "ready"
+          },
+          {
+            "artifact_id": "runtime-events",
+            "report_kind": null,
+            "file_name": "runtime-events.json",
+            "media_type": "application/json",
+            "bytes": 38711,
+            "sha256": "a1c889d91f855fac0c17c62db36d75586db012048826f0e9f93ccc51c1c0f076",
+            "schema_identity": "tilesim.s1_runtime_event_trace.v1",
+            "contract_status": "supported",
+            "content_status": "ready"
+          },
+          {
+            "artifact_id": "runtime-summary",
+            "report_kind": null,
+            "file_name": "runtime-summary.json",
+            "media_type": "application/json",
+            "bytes": 1502,
+            "sha256": "7aa60bcbae99757e87cc19f46bea6a43788ebb71ecbdf83f3e968c145f1093c8",
+            "schema_identity": "tilesim.s1_runtime_event_summary.v1",
+            "contract_status": "supported",
+            "content_status": "ready"
+          },
+          {
+            "artifact_id": "runtime-requests",
+            "report_kind": null,
+            "file_name": "runtime-requests.json",
+            "media_type": "application/json",
+            "bytes": 1241,
+            "sha256": "7ddd2b77237324d11e3e2e9593141f770adb6f51862ce5fe42a02a01793f8520",
+            "schema_identity": "tilesim.s1_runtime_request_summaries.v1",
+            "contract_status": "supported",
+            "content_status": "ready"
+          },
+          {
+            "artifact_id": "runtime-analysis",
+            "report_kind": null,
+            "file_name": "runtime-analysis.json",
+            "media_type": "application/json",
+            "bytes": 41252,
+            "sha256": "e3d93a49f8c23f8bd9af9f8b5f831ee370b7689b06c39aa38f0a8765b3facad6",
+            "schema_identity": "tilesim.s1_runtime_analysis.v1",
+            "contract_status": "supported",
+            "content_status": "ready"
+          },
+          {
+            "artifact_id": "execution-replay",
+            "report_kind": null,
+            "file_name": "execution-replay.json",
+            "media_type": "application/json",
+            "bytes": 4686183,
+            "sha256": "f22b69d6a48752723c9025e1b1c176a55fb1ed5dba19e41b6469ff5133a5b375",
+            "schema_identity": "tilesim.execution_replay.v1",
+            "contract_status": "supported",
+            "content_status": "ready"
+          }
+        ],
+        "rejected_artifacts": []
+      },
+      "metric_path": "/summary/throughput_requests_per_second",
+      "metric_value": 142.29
+    }
+  ],
+  "provenance": {
+    "deployment_mode": "local_dev",
+    "source_mode": "synthetic_trace",
+    "claim_scope": "exploratory",
+    "production_status": "not_for_production"
+  }
+}

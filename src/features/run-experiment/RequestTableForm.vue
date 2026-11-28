@@ -5,7 +5,7 @@ import { useI18n } from "../../i18n";
 import InlineHelp from "../../components/InlineHelp.vue";
 import { optionLabel } from "../../components/execution-field-labels";
 import SelectMenu from "../../components/SelectMenu.vue";
-import { engineModeOf } from "./runtime-engine";
+import { enableDynamicRequests, engineModeOf, switchToReplayRequests } from "./runtime-engine";
 import {
   describeBounds,
   runtimeRequestFields,
@@ -99,11 +99,11 @@ function columnLabel(meta: SchemaFieldMeta): string {
   return source ? t(source) : meta.key;
 }
 
-/** Phase is conditional. A generic or replay trace only accepts Prefill and
- *  Decode; `request` is legal only when every row is a dynamic request. */
+/** Versioned engines expose `request` so the table can enter dynamic mode
+ *  without requiring a raw JSON edit first. */
 function enumOptions(field: SchemaFieldMeta): readonly string[] {
   if (field.key !== "phase") return field.enumValues;
-  return phaseMode.value === "dynamic" ? ["request"] : ["prefill", "decode"];
+  return ["prefill", "decode", "request"];
 }
 
 function optionText(field: SchemaFieldMeta, option: string): string {
@@ -227,6 +227,14 @@ function updateNumeric(field: SchemaFieldMeta, index: number, event: Event) {
 function updateEnum(field: SchemaFieldMeta, index: number, event: Event) {
   const raw = (event.target as HTMLSelectElement).value;
   commit((draft) => {
+    if (field.key === "phase" && raw === "request") {
+      enableDynamicRequests(draft, undefined, participantDeviceIds.value);
+      return;
+    }
+    if (field.key === "phase" && (raw === "prefill" || raw === "decode") && phaseMode.value === "dynamic") {
+      switchToReplayRequests(draft, raw);
+      return;
+    }
     const row = runtimeRequestsOf(draft)?.[index];
     if (!row || typeof row !== "object" || Array.isArray(row)) return;
     if (raw === "") delete (row as JsonObject)[field.key];

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import ArtifactEvidenceLink from "../../../components/ArtifactEvidenceLink.vue";
+import { reportedCollectiveAlgorithmLabel } from "../../../lib/dense-reporting";
 import { eventState } from "../model/playback";
 import { eventTime, executionSubsystemLabel } from "../model/normalize";
 import type { ReplayDocument } from "../model/types";
@@ -108,6 +109,18 @@ const selectedSourceSha = () => {
           <dd>
             <span>{{ selectedCollectiveStep()!.phaseLabel || selectedCollectiveStep()!.phaseId }}</span>
             <code>{{ selectedCollectiveStep()!.phaseId }}</code>
+          </dd>
+        </div>
+        <div v-if="selectedCollectiveStep()!.collectiveAlgorithm || selectedCollectiveStep()!.requestedCollectiveAlgorithm">
+          <dt>集合算法</dt>
+          <dd>
+            <template v-if="selectedCollectiveStep()!.requestedCollectiveAlgorithm && selectedCollectiveStep()!.collectiveAlgorithm">
+              请求 {{ reportedCollectiveAlgorithmLabel(selectedCollectiveStep()!.requestedCollectiveAlgorithm) }} · 后端报告
+              {{ reportedCollectiveAlgorithmLabel(selectedCollectiveStep()!.collectiveAlgorithm) }}
+            </template>
+            <template v-else-if="selectedCollectiveStep()!.collectiveAlgorithm">
+              后端报告 / 实际算法 {{ reportedCollectiveAlgorithmLabel(selectedCollectiveStep()!.collectiveAlgorithm) }}
+            </template>
           </dd>
         </div>
         <div>
@@ -220,6 +233,18 @@ const selectedSourceSha = () => {
         <h3>{{ selectedRoute()!.state === "available" ? "已报告物理路径" : "路径详情" }}</h3>
       </div>
       <dl class="replay-details__facts">
+        <div v-if="selectedRoute()!.collectiveAlgorithm || selectedRoute()!.requestedCollectiveAlgorithm">
+          <dt>集合算法</dt>
+          <dd>
+            <template v-if="selectedRoute()!.requestedCollectiveAlgorithm && selectedRoute()!.collectiveAlgorithm">
+              请求 {{ reportedCollectiveAlgorithmLabel(selectedRoute()!.requestedCollectiveAlgorithm) }} · 后端报告
+              {{ reportedCollectiveAlgorithmLabel(selectedRoute()!.collectiveAlgorithm) }}
+            </template>
+            <template v-else-if="selectedRoute()!.collectiveAlgorithm">
+              后端报告 / 实际算法 {{ reportedCollectiveAlgorithmLabel(selectedRoute()!.collectiveAlgorithm) }}
+            </template>
+          </dd>
+        </div>
         <div>
           <dt>状态</dt>
           <dd>

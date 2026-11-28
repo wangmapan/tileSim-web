@@ -22,7 +22,7 @@ import {
 import { useResultPageAccess } from "../features/result-surface";
 
 const { state, dashboardView, setView } = useDashboard();
-const { access, operator, source, sources } = useResultPageAccess();
+const { access, operator, source, sources } = useResultPageAccess(state);
 const { t } = useI18n();
 const kernelShape = computed(() => {
   const parameters = source.value?.parameters;

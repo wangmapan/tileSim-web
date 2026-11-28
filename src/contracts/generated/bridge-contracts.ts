@@ -1,6 +1,6 @@
 // Generated from bridge/contracts OpenAPI and JSON Schema. Do not edit by hand.
 
-export const BRIDGE_SCHEMA_SET_REVISION = "sha256:40c3b6f0b5064fc59faf43ac78482ddb0f5de664f917ff1643f7dc7c11274cce";
+export const BRIDGE_SCHEMA_SET_REVISION = "sha256:e80be2fec5eb009c0c23086bc816fadb59e551d1fb5e40d4c060205667a41c6a";
 
 export type CreateRunRequest = {
   [k: string]: unknown;
@@ -98,6 +98,7 @@ export type ControlledS1RuntimeTraceRequestInput = {
     initial_kv_tokens?: number;
     max_active_requests?: number;
     max_batch_size?: number;
+    max_batch_tokens?: number;
     batch_scheduler?: "fifo" | "decode_priority" | "fabric_backpressure_aware" | "starvation_aware";
     prefill_starvation_threshold_ps?: number;
     pd_handoff_delay_ps?: number;
@@ -1199,6 +1200,10 @@ export interface Dense {
   head_dim?: number;
   prefill_kernel_layout?: "aggregate_v1" | "vllm06_eager_bf16_v1";
   attention_qk_norm?: "none" | "rmsnorm_per_head_v1" | "rmsnorm_full_width_v1";
+  tp_allreduce_algorithm?: "ring" | "tree";
+  attention_window_tokens?: number;
+  device_command_program?: DeviceCommandProgram;
+  logical_host_work?: LogicalHostWork;
   attention_des?: {
     schema_version: "tilesim.attention_des.v1";
     query_tile_tokens: number;
@@ -1263,6 +1268,65 @@ export interface Dense {
       kv_capacity_bytes_per_rank: number | string;
     };
   };
+}
+export interface DeviceCommandProgram {
+  schema_version: "tilesim.device_command_program.v1";
+  source_id: string;
+  source_mode: "real_trace" | "synthetic_trace";
+  cost_boundary: "matrix_kernel_only";
+  /**
+   * @minItems 1
+   * @maxItems 10000
+   */
+  rules: [
+    {
+      phase: "prefill" | "decode";
+      operation: string;
+      m: number;
+      n: number;
+      k: number;
+      /**
+       * @minItems 1
+       * @maxItems 32
+       */
+      setup_bytes: [number, ...number[]];
+      kernel_commands: number;
+      split_k_parts: number;
+      implementation: string;
+    },
+    ...{
+      phase: "prefill" | "decode";
+      operation: string;
+      m: number;
+      n: number;
+      k: number;
+      /**
+       * @minItems 1
+       * @maxItems 32
+       */
+      setup_bytes: [number, ...number[]];
+      kernel_commands: number;
+      split_k_parts: number;
+      implementation: string;
+    }[],
+  ];
+}
+export interface LogicalHostWork {
+  schema_version: "tilesim.logical_host_work.v1";
+  source_id: string;
+  scope: string;
+  phases: {
+    prefill?: LogicalHostPhase;
+    decode?: LogicalHostPhase;
+  };
+}
+export interface LogicalHostPhase {
+  logical_dispatch_ps: number;
+  command_submit_ps: number;
+  prepare_base_ps: number;
+  prepare_per_member_ps: number;
+  return_base_ps: number;
+  return_per_member_ps: number;
 }
 export interface Efficiency {
   schema_version: "tilesim.kernel_efficiency.v1";
@@ -1343,6 +1407,10 @@ export interface Partition {
   program_id: string;
   model_id: string;
   model_revision: string;
+  device_compute_lanes?: {
+    [k: string]: number;
+  };
+  network_proxy_progress?: NetworkProxyProgress;
   /**
    * @minItems 1
    * @maxItems 4096
@@ -1932,6 +2000,26 @@ export interface Partition {
       placement: string;
       capacity_bytes: number | string;
     };
+  };
+}
+export interface NetworkProxyProgress {
+  profile_id: string;
+  domain_id: string;
+  communicator_id: string;
+  post_service_ps: number;
+  completion_service_ps: number;
+  channel_credits: number;
+  channels: {
+    [k: string]: number;
+  };
+  unavailable?: {
+    /**
+     * @maxItems 4096
+     */
+    [k: string]: {
+      begin_ps: number;
+      end_ps: number;
+    }[];
   };
 }
 export interface ExperimentDescriptorResponse {
@@ -5796,6 +5884,70 @@ export interface OperatorExecutionDescriptor {
       reason: string;
       devices: string[];
       participants: string[];
+    };
+  };
+  model_catalog: {
+    [k: string]: {
+      status: "available" | "unavailable" | "not_covered" | "unsupported_schema";
+      reason: string;
+      dense_execution: null | Dense;
+      examples: null | {
+        [k: string]: ExecutionInput;
+      };
+      custom_inputs: null | ControlledCustomInputsForTheHostedS1ToS6Path;
+      authoring: null | {
+        schema_version: "tilesim.bridge.operator_execution.authoring.v1";
+        status: "available" | "unavailable" | "not_covered" | "unsupported_schema";
+        reason: string;
+        flow: null | {
+          status: "available" | "unavailable" | "not_covered" | "unsupported_schema";
+          tracks: {
+            phase: "prefill" | "decode";
+            parallel: boolean;
+            segments: {
+              kind: "step" | "layer";
+              layer_count?: number | null;
+              nodes: {
+                operation: string;
+                role: "fixed" | "replaceable";
+                label_key: string;
+              }[];
+            }[];
+          }[];
+        };
+        replaceable_operations: {
+          operation: string;
+          role: "replaceable";
+          label_key: string;
+          modes: ("kernel_strategy" | "tilelang_source" | "execution_partition")[];
+        }[];
+        instance_catalog: {
+          instance_id: string;
+          operation: string;
+          phase: "all" | "prefill" | "decode";
+          layer_index?: number;
+          label_key: string;
+        }[];
+        admission_rules: {
+          rule_id: string;
+          path: string;
+          message_key: string;
+        }[];
+        scenario_qualification: {
+          [k: string]: {
+            status: "available" | "unavailable" | "not_covered" | "unsupported_schema";
+            scenarios: string[];
+            fidelity_policies: string[];
+            input_modes: string[];
+          };
+        };
+        rank_catalog: {
+          status: "available" | "unavailable" | "not_covered" | "unsupported_schema";
+          reason: string;
+          devices: string[];
+          participants: string[];
+        };
+      };
     };
   };
 }

@@ -1,3 +1,11 @@
+## 2026-11-27 运行接入同步（后端 d2ac72fa，当前工作树；CLI 已部署，契约/UI 未进 immutable release）
+
+- **CLI / identity**：`deploy-local-backend.ps1 -ReuseVerifiedArtifacts -SkipTests` 用后端 `d2ac72fa` 重建 `build-local/TileSimCLI`，digest `b168070532ab1f6174e9826401ee16f34cc7e48f375bfd9d1197538a0e424e13`；`runtime/backend-current.json` 的 `source_revision`/`build_revision`/`deployment_ref`/`tilesim_cli_digest` 已对齐。5173 `/api/health`：`execution_ready=true`、`versions_match=true`、`state_digests_match=true`。CTest 本轮为 `skipped:not-run`。
+- **输入契约**：`policy.max_batch_tokens` 进入 runtime-trace schema + `validation.py`；`dense_execution` 增加 `tp_allreduce_algorithm`、`attention_window_tokens`、受限 `device_command_program`/`logical_host_work`；partition 增加 `device_compute_lanes`、`network_proxy_progress`（声明式网络进度，非实测时延）。`execution_input.py` 对受限主机/设备工作与 Kernel/TileLang/partition 混用 fail-closed。schema-set revision → `sha256:e80be2fec5eb009c0c23086bc816fadb59e551d1fb5e40d4c060205667a41c6a`；已 `contracts:generate`。
+- **输入 UI**：RuntimePolicy/Engine 暴露 token 预算；OperatorAuthoring 增加 Dense 运行选项；Partition 编辑器增加 lanes/proxy 开关与文案。
+- **结果展示**：Ring/Tree 阶段标签、`collective_algorithm`、attention 窗口三态、设备命令/主机提交声明成本区。
+- **门禁**：Bridge `test_server`+`test_operator_execution` **227 OK**；定向 Vitest **139 passed**；`vue-tsc --noEmit` 通过；native `tp_allreduce_acceptance.py` **passed**（ring/tree + reject）。5173 仍复用旧 web release，manifest 内 schema revision 仍为部署时的 `42bacf…`；契约/UI 需再一次带 Web 重建的部署才会进 5173。未提交、未改 `D:\tileSim` 源码。
+
 ## 2026-11-07 算子 / Kernel / 执行划分真实接入（当前工作树，未提交、未部署）
 
 - 实验页新增四种互斥执行来源、结构化 Kernel 策略/TileLang 选择/执行划分编辑、精确实例、来源与范围摘要。descriptor 用当前 backend identity（含 deployment_ref）及 schema revision 绑定；当前请求 CLI 校验收据在输入/身份改变时失效。无效 arguments/数组/高级 JSON 不能拿旧配置提交。

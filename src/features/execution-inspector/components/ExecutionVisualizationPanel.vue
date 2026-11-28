@@ -16,7 +16,7 @@ const props = defineProps<{ visualization: LayerVisualization; compact?: boolean
 const { t } = useI18n();
 const records = computed(() => props.visualization.rows);
 const { page, pages, visibleRecords } = useRecordPage(records);
-const dataOpen = ref(props.visualization.kind === "matrix");
+const dataOpen = ref(false);
 const hasStatus = computed(() => records.value.some((row) => row.status));
 const chartable = computed(() => ["bar", "stacked-bar", "scatter", "timeline"].includes(props.visualization.kind));
 const visualizationHelp = computed(() =>
@@ -65,7 +65,7 @@ watch([() => props.visualization.id, records], () => {
   selectedRowIndex.value = null;
 });
 watch([() => props.visualization.id, () => props.visualization.kind], () => {
-  dataOpen.value = props.visualization.kind === "matrix";
+  dataOpen.value = false;
 });
 
 function display(value: string | number | null, column: string) {

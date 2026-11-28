@@ -21,7 +21,7 @@ import { useI18n } from "../i18n";
 import BrandMark from "./ui/BrandMark.vue";
 
 const { state, setView, checkBridge } = useDashboard();
-const { access } = useResultPageAccess();
+const { access } = useResultPageAccess(state);
 const { t } = useI18n();
 watch(access, (pages) => {
   const current = pages[state.view];

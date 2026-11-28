@@ -10,12 +10,17 @@ import {
   denseStructureSummary,
   denseModelBinding,
   exampleStepId,
+  authoringForRuntime,
+  customInputsForRuntime,
   inferenceSteps,
+  examplesForRuntime,
+  modelCatalogForRuntime,
   readDenseExecution,
   replacementIssues,
   runtimeModelIds,
   semanticTracks,
   type AuthoringCatalog,
+  type DenseStructure,
   type FlowNode,
   type InferenceStep,
   type ReplacementMode,
@@ -33,6 +38,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   change: [input: CreateRunRequest["execution_input"] | null, ready: boolean];
   applyExample: [custom: { runtime_trace: unknown; topology: unknown }];
+  alignRequests: [];
 }>();
 
 const labels: Record<ReplacementMode, string> = {
@@ -85,18 +91,23 @@ const query = useQuery(
 const declaredDense = computed(() => {
   const fromExecution = readDenseExecution(execution.value);
   if (fromExecution) return fromExecution;
+  const modelDense = modelCatalogForRuntime(query.data.value, props.runtimeJson)?.dense_execution as
+    DenseStructure | null | undefined;
+  if (modelDense) return modelDense;
   try {
     const fromRuntime = readDenseExecution(JSON.parse(props.runtimeJson));
     if (fromRuntime) return fromRuntime;
   } catch {
     // The runtime editor may be temporarily invalid while the user is typing.
   }
-  const examples = Object.values(query.data.value?.examples ?? {})
+  const examples = Object.values(examplesForRuntime(query.data.value, props.runtimeJson) ?? {})
     .map((example) => readDenseExecution(example))
     .filter((dense): dense is NonNullable<typeof dense> => Boolean(dense));
   if (!examples.length) return null;
   const runtimeIds = runtimeModelIds(props.runtimeJson);
-  return examples.find((dense) => typeof dense.model_id === "string" && runtimeIds.includes(dense.model_id)) ?? examples[0];
+  return (
+    examples.find((dense) => typeof dense.model_id === "string" && runtimeIds.includes(dense.model_id)) ?? examples[0]
+  );
 });
 const modelBinding = computed(() => denseModelBinding(declaredDense.value, props.runtimeJson));
 const modelBindingMessage = computed(() => {
@@ -113,8 +124,7 @@ const modelBindingMessage = computed(() => {
   return "请求没有声明可绑定的模型标识，暂不展示推理流程。";
 });
 const authoring = computed<AuthoringCatalog | null>(() => {
-  const value = query.data.value?.authoring;
-  return value && value.status === "available" ? value : null;
+  return authoringForRuntime(query.data.value, props.runtimeJson);
 });
 const scenarioQualified = computed(() => {
   if (!authoring.value || !props.scenarioId) return false;
@@ -127,11 +137,7 @@ const scenarioQualified = computed(() => {
 });
 const steps = computed(() =>
   mode.value && modelBinding.value.status === "matched"
-    ? inferenceSteps(
-        props.runtimeJson,
-        mode.value === "execution_partition" ? "window" : "operation",
-        authoring.value,
-      )
+    ? inferenceSteps(props.runtimeJson, mode.value === "execution_partition" ? "window" : "operation", authoring.value)
     : [],
 );
 const tracks = computed(() =>
@@ -148,11 +154,12 @@ const availableModes = computed<ReplacementMode[]>(() => {
   const declared = authoring.value?.replaceable_operations.find((item) => item.operation === operation)?.modes;
   return (declared?.length ? declared : Object.keys(labels)) as ReplacementMode[];
 });
-const availableModeLabels = computed<[ReplacementMode, string][]>(() =>
-  Object.entries(labels).filter(([name]) => availableModes.value.includes(name as ReplacementMode)) as [
-    ReplacementMode,
-    string,
-  ][],
+const availableModeLabels = computed<[ReplacementMode, string][]>(
+  () =>
+    Object.entries(labels).filter(([name]) => availableModes.value.includes(name as ReplacementMode)) as [
+      ReplacementMode,
+      string,
+    ][],
 );
 const fixedNote = ref("");
 const structureText = computed(() => denseStructureSummary(declaredDense.value));
@@ -169,9 +176,7 @@ function filledTilelangIds(): string[] {
       .filter((kernel) => typeof kernel.source?.source_text === "string" && kernel.source.source_text.trim())
       .map((kernel) => `${kernel.phase}/${kernel.operation}`),
   );
-  return steps.value
-    .filter((step) => filled.has(`${step.phase}/${step.operation}`))
-    .map((step) => step.id);
+  return steps.value.filter((step) => filled.has(`${step.phase}/${step.operation}`)).map((step) => step.id);
 }
 const selectedSteps = computed(() => {
   const selected = steps.value.filter((step) => selectedIds.value.includes(step.id));
@@ -242,9 +247,7 @@ function selectMode(next: ReplacementMode) {
     return match ? [match] : [];
   });
   const preferred = nextSteps.find((item) =>
-    next === "execution_partition"
-      ? current === item.id || current.startsWith(`${item.id}/`)
-      : item.id === current,
+    next === "execution_partition" ? current === item.id || current.startsWith(`${item.id}/`) : item.id === current,
   );
   const unique = [...new Map([...(preferred ? [preferred] : []), ...mapped].map((step) => [step.id, step])).values()];
   selectedIds.value = unique.map((step) => step.id);
@@ -263,6 +266,7 @@ function applyMode(next: ReplacementMode) {
   const step = activeStep.value;
   fixedNote.value = "";
   if (mode.value !== next) selectMode(next);
+  emit("alignRequests");
   if (!step) return;
   activeId.value = step.id;
   const id = next === "execution_partition" ? `${step.requestId}/${step.phase}` : step.id;
@@ -271,16 +275,6 @@ function applyMode(next: ReplacementMode) {
     return;
   }
   if (!selectedIds.value.includes(id)) selectedIds.value = [...selectedIds.value, id];
-}
-function restoreStep() {
-  if (!activeStep.value) return;
-  const step = activeStep.value;
-  const drop = new Set([step.id, `${step.requestId}/${step.phase}`]);
-  selectedIds.value = selectedIds.value.filter((id) => !drop.has(id));
-  if (!selectedIds.value.length) {
-    mode.value = "";
-    publishIdle();
-  }
 }
 function arm(stepId: string) {
   const step = steps.value.find((item) => item.id === stepId);
@@ -294,8 +288,7 @@ function arm(stepId: string) {
 }
 function previewExample() {
   if (!mode.value) return;
-  const data = query.data.value;
-  const example = data?.examples?.[mode.value];
+  const example = examplesForRuntime(query.data.value, props.runtimeJson)?.[mode.value];
   const issues = replacementIssues({
     scenarioId: props.scenarioId,
     fidelity: props.fidelity,
@@ -311,8 +304,8 @@ function previewExample() {
   }
 }
 function confirmExample() {
-  const custom = query.data.value?.custom_inputs;
-  const example = mode.value ? query.data.value?.examples?.[mode.value] : null;
+  const custom = customInputsForRuntime(query.data.value, props.runtimeJson);
+  const example = mode.value ? examplesForRuntime(query.data.value, props.runtimeJson)?.[mode.value] : null;
   if (!custom || !mode.value || !example) return;
   emit("applyExample", custom);
   exampleIssues.value = [];
@@ -337,7 +330,7 @@ watch(steps, (next) => {
 watch([selectedIds, mode, () => query.data.value], () => {
   if (selectedIds.value.length && mode.value) return;
   publishIdle();
-});
+}, { immediate: true });
 watch([() => props.runtimeJson, () => props.fidelity, () => props.scenarioId], () => {
   if (!execution.value || !selectedIds.value.length) return;
   onChildChange(execution.value, childReady.value);
@@ -356,97 +349,114 @@ watch(modelBinding, (binding) => {
   <details class="step-replacement" @toggle="open = ($event.target as HTMLDetailsElement).open">
     <summary>替换执行步骤</summary>
     <div v-if="open">
-    <p v-if="query.data.value?.authoring && !scenarioQualified" class="operator-warning" role="alert">
-      当前场景与精度不在 Bridge 声明的执行替换资格内。
-    </p>
-    <p v-if="modelBinding.status !== 'matched'" class="operator-warning" role="alert" data-model-binding-warning>
-      {{ modelBindingMessage }}
-    </p>
-    <div v-else-if="tracks.length" class="step-flow">
-      <div class="step-flow__graph" role="group" aria-label="推理执行流程">
-        <p class="step-flow__structure" title="结构来自 dense_execution 声明，不按模型名推断">{{ structureText }}</p>
-        <div class="step-flow__tracks">
-          <section v-for="track in tracks" :key="track.phase" class="step-flow__track">
-            <h3>{{ optionLabel(track.phase) }}</h3>
-            <template v-for="(segment, segmentIndex) in track.segments" :key="`${track.phase}-${segment.kind}-${segmentIndex}`">
-              <span v-if="segmentIndex > 0" class="step-flow__arrow" aria-hidden="true"></span>
-              <div :class="segment.kind === 'layer' ? 'step-flow__loop' : 'step-flow__stack'">
-                <span v-if="segment.kind === 'layer'">
-                  {{
-                    segment.layerCount && segment.layerCount > 0
-                      ? `每一层 · 共 ${segment.layerCount} 层 · ${segment.nodes.length} 个算子`
-                      : `每一层 · ${segment.nodes.length} 个算子`
-                  }}
-                </span>
-                <template v-for="(node, nodeIndex) in segment.nodes" :key="node.id">
-                  <span v-if="nodeIndex > 0" class="step-flow__arrow" aria-hidden="true"></span>
-                  <button
-                    type="button"
-                    class="step-flow__node"
-                    :data-role="node.role"
-                    :aria-current="activeId === node.id ? 'step' : undefined"
-                    :data-replaced="node.role === 'replaceable' && selectedIds.includes(node.id) ? 'true' : undefined"
-                    @click="focusNode(node)"
-                  >
-                    {{ nodeText(node.operation) }}
-                  </button>
-                </template>
-              </div>
-            </template>
-          </section>
-        </div>
-        <p v-if="query.isPending.value" role="status">等待中 · 正在读取并探测后端能力</p>
-        <p v-else-if="query.error.value" class="operator-warning" role="alert">无法连接本地执行服务，暂时不能读取替换能力。</p>
-      </div>
-      <aside class="step-flow__editor" :aria-label="activeStep ? stepText(activeStep) : '替换'">
-        <p v-if="fixedNote && !activeStep">{{ fixedNote }}</p>
-        <template v-else-if="activeStep">
-          <header>
-            <strong>{{ optionLabel(activeStep.phase) }} · {{ optionLabel(activeStep.operation) }}</strong>
-            <button v-if="covers(activeStep)" type="button" @click="restoreStep">恢复</button>
-          </header>
-          <fieldset class="step-replacement__modes">
-            <legend class="visually-hidden">替换方式</legend>
-            <label v-for="([key, label]) in availableModeLabels" :key="key">
-              <input
-                type="radio"
-                name="replacement-mode"
-                :value="key"
-                :checked="mode === key && covers(activeStep)"
-                @change="applyMode(key)"
-              />{{ label }}
-            </label>
-          </fieldset>
-          <p v-if="capabilityBlocked" class="operator-warning" role="alert">{{ currentStatus?.reason || "当前 Bridge 未声明此能力" }}</p>
-          <p v-for="issue in hostIssues" :key="issue" class="operator-warning" role="alert">{{ issue }}</p>
-          <OperatorAuthoringPanel
-            v-if="mode && covers(activeStep)"
-            embedded
-            concise
-            :forced-mode="mode"
-            :bound-steps="selectedSteps"
-            :active-step-id="activeId"
-            :backend-identity="backendIdentity"
-            :revision="revision"
-            :request="request"
-            :runtime-json="runtimeJson"
-            :topology-json="topologyJson"
-            @change="onChildChange"
-          />
-        </template>
-        <p v-else>点选流程中的一步。</p>
-        <div class="step-replacement__example">
-          <button type="button" :disabled="!mode || query.isPending.value || !query.data.value?.examples" @click="previewExample">
-            插入已验证示例
-          </button>
-          <p v-for="issue in exampleIssues.filter((item) => !hostIssues.includes(item))" :key="issue" class="operator-warning" role="alert">
-            {{ issue }}
+      <p v-if="query.data.value?.authoring && !scenarioQualified" class="operator-warning" role="alert">
+        当前场景与精度不在 Bridge 声明的执行替换资格内。
+      </p>
+      <p v-if="modelBinding.status !== 'matched'" class="operator-warning" role="alert" data-model-binding-warning>
+        {{ modelBindingMessage }}
+      </p>
+      <div v-else-if="tracks.length" class="step-flow">
+        <div class="step-flow__graph" role="group" aria-label="推理执行流程">
+          <p class="step-flow__structure" title="结构来自 dense_execution 声明，不按模型名推断">{{ structureText }}</p>
+          <div class="step-flow__tracks">
+            <section v-for="track in tracks" :key="track.phase" class="step-flow__track">
+              <h3>{{ optionLabel(track.phase) }}</h3>
+              <template
+                v-for="(segment, segmentIndex) in track.segments"
+                :key="`${track.phase}-${segment.kind}-${segmentIndex}`"
+              >
+                <span v-if="segmentIndex > 0" class="step-flow__arrow" aria-hidden="true"></span>
+                <div :class="segment.kind === 'layer' ? 'step-flow__loop' : 'step-flow__stack'">
+                  <span v-if="segment.kind === 'layer'">
+                    {{
+                      segment.layerCount && segment.layerCount > 0
+                        ? `每一层 · 共 ${segment.layerCount} 层 · ${segment.nodes.length} 个算子`
+                        : `每一层 · ${segment.nodes.length} 个算子`
+                    }}
+                  </span>
+                  <template v-for="(node, nodeIndex) in segment.nodes" :key="node.id">
+                    <span v-if="nodeIndex > 0" class="step-flow__arrow" aria-hidden="true"></span>
+                    <button
+                      type="button"
+                      class="step-flow__node"
+                      :data-role="node.role"
+                      :data-operation="node.operation"
+                      :aria-current="activeId === node.id ? 'step' : undefined"
+                      :data-replaced="node.role === 'replaceable' && selectedIds.includes(node.id) ? 'true' : undefined"
+                      @click="focusNode(node)"
+                    >
+                      {{ nodeText(node.operation) }}
+                    </button>
+                  </template>
+                </div>
+              </template>
+            </section>
+          </div>
+          <p v-if="query.isPending.value" role="status">等待中 · 正在读取并探测后端能力</p>
+          <p v-else-if="query.error.value" class="operator-warning" role="alert">
+            无法连接本地执行服务，暂时不能读取替换能力。
           </p>
-          <button v-if="exampleIssues.length" type="button" @click="confirmExample">改用这份可运行请求</button>
         </div>
-      </aside>
-    </div>
-    <p v-else role="status">请求表里还没有可替换的步骤。</p>
+        <aside class="step-flow__editor" :aria-label="activeStep ? stepText(activeStep) : '替换'">
+          <p v-if="fixedNote && !activeStep">{{ fixedNote }}</p>
+          <template v-else-if="activeStep">
+            <header>
+              <strong>{{ optionLabel(activeStep.phase) }} · {{ optionLabel(activeStep.operation) }}</strong>
+            </header>
+            <fieldset class="step-replacement__modes">
+              <legend class="visually-hidden">替换方式</legend>
+              <label v-for="[key, label] in availableModeLabels" :key="key">
+                <input
+                  type="radio"
+                  name="replacement-mode"
+                  :value="key"
+                  :checked="mode === key && covers(activeStep)"
+                  @change="applyMode(key)"
+                />{{ label }}
+              </label>
+            </fieldset>
+            <p v-if="capabilityBlocked" class="operator-warning" role="alert">
+              {{ currentStatus?.reason || "当前 Bridge 未声明此能力" }}
+            </p>
+            <p v-for="issue in hostIssues" :key="issue" class="operator-warning" role="alert">{{ issue }}</p>
+            <OperatorAuthoringPanel
+              v-if="mode && covers(activeStep)"
+              embedded
+              concise
+              :forced-mode="mode"
+              :bound-steps="selectedSteps"
+              :active-step-id="activeId"
+              :backend-identity="backendIdentity"
+              :revision="revision"
+              :request="request"
+              :runtime-json="runtimeJson"
+              :topology-json="topologyJson"
+              @change="onChildChange"
+              @align-requests="emit('alignRequests')"
+            />
+          </template>
+          <p v-else>点选流程中的一步。</p>
+          <div class="step-replacement__example">
+            <button
+              type="button"
+              :disabled="!mode || query.isPending.value || !query.data.value?.examples"
+              @click="previewExample"
+            >
+              插入已验证示例
+            </button>
+            <p
+              v-for="issue in exampleIssues.filter((item) => !hostIssues.includes(item))"
+              :key="issue"
+              class="operator-warning"
+              role="alert"
+            >
+              {{ issue }}
+            </p>
+            <button v-if="exampleIssues.length" type="button" @click="confirmExample">改用这份可运行请求</button>
+          </div>
+        </aside>
+      </div>
+      <p v-else role="status">请求表里还没有可替换的步骤。</p>
     </div>
   </details>
 </template>

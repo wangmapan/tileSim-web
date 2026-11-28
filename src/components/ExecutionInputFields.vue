@@ -36,6 +36,9 @@ const enums: Record<string, string[]> = {
   output_admission_policy: ["direct_v1", "safe_window_v1"],
   source_kind: ["generated", "compiler_derived", "observed_trace"],
   completion_condition: ["all_resources_completed", "device_task_completed", "collective_completed"],
+  tp_allreduce_algorithm: ["ring", "tree"],
+  source_mode: ["synthetic_trace", "real_trace"],
+  cost_boundary: ["matrix_kernel_only"],
 };
 function fieldPath(key: string) {
   return `${props.path || ""}/${key.replaceAll("~", "~0").replaceAll("/", "~1")}`;

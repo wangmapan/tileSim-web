@@ -4,6 +4,7 @@ import { buildReplayCoverage, payloadAvailability, payloadValue } from "./covera
 import type {
   ReplayAvailability,
   ReplayArtifactPayload,
+  ReplayCollectiveAlgorithmSummary,
   ReplayCollectiveModel,
   ReplayCollectiveStep,
   ReplayDocument,
@@ -97,6 +98,9 @@ const collectivePhaseLabels: Record<string, string> = {
   all_gather: "AllGather（全收集）",
   reduce_scatter: "Reduce-Scatter（归约分发）",
   reducescatter: "Reduce-Scatter（归约分发）",
+  tree_reduce: "Tree Reduce（树形归约）",
+  tree_reduce_scatter: "Tree Reduce（树形归约）",
+  tree_broadcast: "Tree Broadcast（树形广播）",
   broadcast: "Broadcast（广播）",
   alltoall: "AllToAll（全交换）",
   all_to_all: "AllToAll（全交换）",
@@ -190,12 +194,64 @@ function stageKindLabel(value: string | undefined): string | undefined {
   return matched?.[1];
 }
 
-function collectivePhaseLabel(value: unknown): string | undefined {
+export function collectivePhaseLabel(value: unknown): string | undefined {
   const raw = stringValue(value);
   if (!raw) return undefined;
   if (/[\u3400-\u9fff]/.test(raw)) return raw;
   const token = normalizeStageToken(raw);
   return collectivePhaseLabels[token] || raw;
+}
+
+function requestedCollectiveAlgorithm(raw: Record<string, unknown>, reported?: string): string | undefined {
+  const annotations = record(raw.resource_annotations);
+  const requested = stringValue(annotations.requested_collective_algorithm) || stringValue(annotations.algorithm_hint);
+  if (!requested) return undefined;
+  if (reported && requested.toLowerCase() === reported.toLowerCase()) return undefined;
+  return requested;
+}
+
+function collectiveAlgorithmSummaries(routes: ReplayRoute[]): ReplayCollectiveAlgorithmSummary[] {
+  const seen = new Set<string>();
+  const summaries: ReplayCollectiveAlgorithmSummary[] = [];
+  for (const route of routes) {
+    if (!route.collectiveAlgorithm && !route.requestedCollectiveAlgorithm) continue;
+    const key = `${route.collectiveId || ""}::${route.phaseId || ""}::${route.collectiveAlgorithm || ""}::${
+      route.requestedCollectiveAlgorithm || ""
+    }`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    summaries.push({
+      collectiveId: route.collectiveId || "未报告",
+      phaseId: route.phaseId,
+      reportedAlgorithm: route.collectiveAlgorithm,
+      requestedAlgorithm: route.requestedCollectiveAlgorithm,
+      sourcePath: route.sourcePath,
+    });
+  }
+  return summaries;
+}
+
+function attachCollectiveAlgorithms(
+  collective: ReplayCollectiveModel,
+  routes: ReplayRoute[],
+): ReplayCollectiveModel {
+  const byPhase = new Map(
+    routes.flatMap((route) => (route.phaseId ? [[route.phaseId, route] as const] : [])),
+  );
+  const steps = collective.steps.map((step) => {
+    const route = byPhase.get(step.phaseId);
+    if (!route?.collectiveAlgorithm && !route?.requestedCollectiveAlgorithm) return step;
+    return {
+      ...step,
+      collectiveAlgorithm: route.collectiveAlgorithm,
+      requestedCollectiveAlgorithm: route.requestedCollectiveAlgorithm,
+    };
+  });
+  return {
+    ...collective,
+    steps,
+    algorithms: collectiveAlgorithmSummaries(routes),
+  };
 }
 
 export function executionSubsystemLabel(value: string | undefined): string {
@@ -533,6 +589,8 @@ export function normalizeFabricRoutes(
     let state: ReplayRouteState = routeFallback(raw)
       ? "route_unavailable"
       : topologyState || (actualPath.length === 0 ? "no_path" : completePath ? "available" : "partial");
+    const reportedCollectiveAlgorithm = stringValue(raw.collective_algorithm);
+    const requestedAlgorithm = requestedCollectiveAlgorithm(raw, reportedCollectiveAlgorithm);
     const start = integerString(raw.start_time_ps);
     const end = integerString(raw.finish_time_ps ?? raw.end_time_ps);
     const hasRouteTimingFields =
@@ -602,6 +660,9 @@ export function normalizeFabricRoutes(
       routeId,
       requestId: stringValue(raw.request_id),
       phaseId: stringValue(raw.phase_id),
+      collectiveId: stringValue(raw.collective_id),
+      collectiveAlgorithm: reportedCollectiveAlgorithm,
+      requestedCollectiveAlgorithm: requestedAlgorithm,
       actualPath,
       linkIds,
       timing,
@@ -659,6 +720,7 @@ export function normalizeCollectiveSteps(
     availability: state,
     supported: false,
     steps: [],
+    algorithms: [],
     sourcePath,
     sourceArtifact: artifactId,
     reason,
@@ -764,6 +826,7 @@ export function normalizeCollectiveSteps(
     availability: invalidCount || duplicateCount ? "partial" : "available",
     supported: true,
     steps: normalized,
+    algorithms: [],
     sourcePath: `${artifactId}:${rows.sourcePath}`,
     sourceArtifact: artifactId,
     reason:
@@ -935,7 +998,10 @@ export function normalizeReplayDocument(input: ReplayNormalizeInput): ReplayDocu
   // Collective round/chunk records have a separate canonical source.  Never
   // pass Fabric attribution through this branch: an absent replay artifact is
   // a coverage state, not permission to reinterpret route records as steps.
-  const collective = normalizeCollectiveSteps(input.collectiveSteps, input.runId);
+  const collective = attachCollectiveAlgorithms(
+    normalizeCollectiveSteps(input.collectiveSteps, input.runId),
+    fabric.routes,
+  );
   const envelopeRunMismatch = input.envelope == null ? null : runBinding(envelope, input.runId);
   const envelopeSchemaMismatch =
     input.envelope != null && envelope.schema_version !== "tilesim.s7_execution_envelope.v1";

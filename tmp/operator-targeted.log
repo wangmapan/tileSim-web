@@ -1,0 +1,393 @@
+
+ RUN  v2.1.9 D:/tileSim-web
+
+ ✓ tests/unit/operator-authoring.test.ts (11 tests) 21ms
+ ✓ tests/components/operator-authoring.test.ts (8 tests) 162ms
+ ✓ tests/unit/execution-replay-layers.test.ts (3 tests) 9ms
+ ✓ tests/unit/execution-replay.test.ts (39 tests) 26ms
+stderr | tests/components/execution-replay.test.ts > ReplayControls > does not offer playback when all reported rows lack valid timing
+[Vue warn]: injection "Symbol(route location)" not found. 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ null ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= { runtime_trace: null, topology: null }  ... > 
+  at <VTUROOT>
+[Vue warn]: injection "Symbol(route location)" not found. 
+  at <OperatorEvidencePanel fragment-id=undefined run-id="run-execution-replay-fixture" backend-identity="fixture-backend"  ... > 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ null ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= { runtime_trace: null, topology: null }  ... > 
+  at <VTUROOT>
+
+ ✓ tests/components/execution-replay-workspace.test.ts (3 tests) 141ms
+stderr | tests/components/execution-replay.test.ts > ReplayControls > keeps the selected slow rate when the parent handles the namespaced update event
+[Vue warn]: injection "Symbol(route location)" not found. 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= { runtime_trace: null, topology: null }  ... > 
+  at <VTUROOT>
+[Vue warn]: injection "Symbol(route location)" not found. 
+  at <OperatorEvidencePanel fragment-id=undefined run-id="run-execution-replay-fixture" backend-identity="fixture-backend"  ... > 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= { runtime_trace: null, topology: null }  ... > 
+  at <VTUROOT>
+
+stderr | tests/components/execution-replay.test.ts > ReplayControls > does not start playback when a disclosure summary receives the Space key
+[Vue warn]: injection "Symbol(route location)" not found. 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= { runtime_trace: null, topology: null }  ... > 
+  at <VTUROOT>
+[Vue warn]: injection "Symbol(route location)" not found. 
+  at <OperatorEvidencePanel fragment-id=undefined run-id="run-execution-replay-fixture" backend-identity="fixture-backend"  ... > 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= { runtime_trace: null, topology: null }  ... > 
+  at <VTUROOT>
+
+stderr | tests/components/execution-replay.test.ts > ReplayControls > advances the cursor with next-step and supports keyboard navigation
+[Vue warn]: injection "Symbol(route location)" not found. 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= {
+  runtime_trace: {
+    events: [
+      [Object], [Object],
+      [Object], [Object],
+      [Object], [Object],
+      [Object], [Object],
+      [Object]
+    ]
+  },
+  topology: null
+}  ... > 
+  at <VTUROOT>
+[Vue warn]: injection "Symbol(route location)" not found. 
+  at <OperatorEvidencePanel fragment-id=undefined run-id="run-execution-replay-fixture" backend-identity="fixture-backend"  ... > 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= {
+  runtime_trace: {
+    events: [
+      [Object], [Object],
+      [Object], [Object],
+      [Object], [Object],
+      [Object], [Object],
+      [Object]
+    ]
+  },
+  topology: null
+}  ... > 
+  at <VTUROOT>
+
+stderr | tests/components/execution-replay.test.ts > ReplayControls > restarts from the beginning when playback is started at the end
+[Vue warn]: injection "Symbol(route location)" not found. 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= { runtime_trace: null, topology: null }  ... > 
+  at <VTUROOT>
+[Vue warn]: injection "Symbol(route location)" not found. 
+  at <OperatorEvidencePanel fragment-id=undefined run-id="run-execution-replay-fixture" backend-identity="fixture-backend"  ... > 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= { runtime_trace: null, topology: null }  ... > 
+  at <VTUROOT>
+
+stderr | tests/components/execution-replay.test.ts > ReplayControls > accumulates fractional frame time instead of stalling at slow speed
+[Vue warn]: injection "Symbol(route location)" not found. 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= { runtime_trace: null, topology: null }  ... > 
+  at <VTUROOT>
+[Vue warn]: injection "Symbol(route location)" not found. 
+  at <OperatorEvidencePanel fragment-id=undefined run-id="run-execution-replay-fixture" backend-identity="fixture-backend"  ... > 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= { runtime_trace: null, topology: null }  ... > 
+  at <VTUROOT>
+
+stderr | tests/components/execution-replay.test.ts > ExecutionReplayPanel layout > places the topology above the timeline and keeps evidence details collapsed
+[Vue warn]: injection "Symbol(route location)" not found. 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= {
+  runtime_trace: null,
+  topology: {
+    schema_version: 'tilesim.s6_topology_input.v1',
+    run_id: 'run-execution-replay-fixture',
+    topology: { devices: [Array], domains: [Array], links: [] }
+  }
+}  ... > 
+  at <VTUROOT>
+[Vue warn]: injection "Symbol(route location)" not found. 
+  at <OperatorEvidencePanel fragment-id=undefined run-id="run-execution-replay-fixture" backend-identity="fixture-backend"  ... > 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= {
+  runtime_trace: null,
+  topology: {
+    schema_version: 'tilesim.s6_topology_input.v1',
+    run_id: 'run-execution-replay-fixture',
+    topology: { devices: [Array], domains: [Array], links: [] }
+  }
+}  ... > 
+  at <VTUROOT>
+
+stderr | tests/components/execution-replay.test.ts > ExecutionReplayPanel layout > lets the user hide a reported layer without changing replay evidence
+[Vue warn]: injection "Symbol(route location)" not found. 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= {
+  runtime_trace: null,
+  topology: {
+    schema_version: 'tilesim.s6_topology_input.v1',
+    run_id: 'run-execution-replay-fixture',
+    topology: { devices: [Array], domains: [Array], links: [] }
+  }
+}  ... > 
+  at <VTUROOT>
+[Vue warn]: injection "Symbol(route location)" not found. 
+  at <OperatorEvidencePanel fragment-id=undefined run-id="run-execution-replay-fixture" backend-identity="fixture-backend"  ... > 
+  at <ExecutionReplayPanel runId="run-execution-replay-fixture" bundle= {
+  run: null,
+  metrics: null,
+  validation: null,
+  tail: null,
+  design_space: null,
+  execution_envelope: {
+    schema_version: 'tilesim.s7_execution_envelope.v1',
+    run_id: 'run-execution-replay-fixture',
+    start_time_ps: '9007199254740993000',
+    end_time_ps: '9007199254741000200',
+    stages: [ [Object], [Object] ]
+  },
+  run_bound_des_evidence: null,
+  unsupported: {},
+  compatibility: {}
+} inputs= {
+  runtime_trace: null,
+  topology: {
+    schema_version: 'tilesim.s6_topology_input.v1',
+    run_id: 'run-execution-replay-fixture',
+    topology: { devices: [Array], domains: [Array], links: [] }
+  }
+}  ... > 
+  at <VTUROOT>
+
+ ✓ tests/components/execution-replay.test.ts (25 tests) 628ms
+
+ Test Files  6 passed (6)
+      Tests  89 passed (89)
+   Start at  01:31:58
+   Duration  6.32s (transform 5.27s, setup 0ms, collect 18.48s, tests 988ms, environment 4.18s, prepare 904ms)
+

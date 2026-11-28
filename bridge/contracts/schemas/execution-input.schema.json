@@ -205,6 +205,20 @@
         "attention_qk_norm": {
           "enum": ["none", "rmsnorm_per_head_v1", "rmsnorm_full_width_v1"]
         },
+        "tp_allreduce_algorithm": {
+          "enum": ["ring", "tree"]
+        },
+        "attention_window_tokens": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "device_command_program": {
+          "$ref": "#/$defs/device_command_program"
+        },
+        "logical_host_work": {
+          "$ref": "#/$defs/logical_host_work"
+        },
         "attention_des": {
           "type": "object",
           "additionalProperties": false,
@@ -718,6 +732,23 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 256
+        },
+        "device_compute_lanes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4096
+          },
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "maxProperties": 4096
+        },
+        "network_proxy_progress": {
+          "$ref": "#/$defs/network_proxy_progress"
         },
         "windows": {
           "type": "array",
@@ -1260,6 +1291,144 @@
         }
       },
       "required": ["schema_version", "program_id", "model_id", "model_revision", "windows"]
+    },
+    "device_command_program": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "source_id", "source_mode", "cost_boundary", "rules"],
+      "properties": {
+        "schema_version": { "const": "tilesim.device_command_program.v1" },
+        "source_id": { "type": "string", "minLength": 1, "maxLength": 4096 },
+        "source_mode": { "enum": ["real_trace", "synthetic_trace"] },
+        "cost_boundary": { "const": "matrix_kernel_only" },
+        "rules": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "phase",
+              "operation",
+              "m",
+              "n",
+              "k",
+              "setup_bytes",
+              "kernel_commands",
+              "split_k_parts",
+              "implementation"
+            ],
+            "properties": {
+              "phase": { "enum": ["prefill", "decode"] },
+              "operation": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256,
+                "pattern": "^[^:]+$"
+              },
+              "m": { "type": "integer", "minimum": 1, "maximum": 1048576 },
+              "n": { "type": "integer", "minimum": 1, "maximum": 1048576 },
+              "k": { "type": "integer", "minimum": 1, "maximum": 1048576 },
+              "setup_bytes": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 32,
+                "items": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+              },
+              "kernel_commands": { "type": "integer", "minimum": 1, "maximum": 2 },
+              "split_k_parts": { "type": "integer", "minimum": 1, "maximum": 128 },
+              "implementation": { "type": "string", "minLength": 1, "maxLength": 256 }
+            }
+          }
+        }
+      }
+    },
+    "logical_host_work": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "source_id", "scope", "phases"],
+      "properties": {
+        "schema_version": { "const": "tilesim.logical_host_work.v1" },
+        "source_id": { "type": "string", "minLength": 1, "maxLength": 4096 },
+        "scope": { "type": "string", "minLength": 1, "maxLength": 4096 },
+        "phases": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "maxProperties": 2,
+          "properties": {
+            "prefill": { "$ref": "#/$defs/logical_host_phase" },
+            "decode": { "$ref": "#/$defs/logical_host_phase" }
+          }
+        }
+      }
+    },
+    "logical_host_phase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "logical_dispatch_ps",
+        "command_submit_ps",
+        "prepare_base_ps",
+        "prepare_per_member_ps",
+        "return_base_ps",
+        "return_per_member_ps"
+      ],
+      "properties": {
+        "logical_dispatch_ps": { "type": "integer", "minimum": 0, "maximum": 1000000000000 },
+        "command_submit_ps": { "type": "integer", "minimum": 0, "maximum": 1000000000000 },
+        "prepare_base_ps": { "type": "integer", "minimum": 0, "maximum": 1000000000000 },
+        "prepare_per_member_ps": { "type": "integer", "minimum": 0, "maximum": 1000000000000 },
+        "return_base_ps": { "type": "integer", "minimum": 0, "maximum": 1000000000000 },
+        "return_per_member_ps": { "type": "integer", "minimum": 0, "maximum": 1000000000000 }
+      }
+    },
+    "network_proxy_progress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "profile_id",
+        "domain_id",
+        "communicator_id",
+        "post_service_ps",
+        "completion_service_ps",
+        "channel_credits",
+        "channels"
+      ],
+      "properties": {
+        "profile_id": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "domain_id": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "communicator_id": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "post_service_ps": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "completion_service_ps": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "channel_credits": { "type": "integer", "minimum": 1, "maximum": 4096 },
+        "channels": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0, "maximum": 4096 },
+          "propertyNames": { "type": "string", "minLength": 1, "maxLength": 256 },
+          "minProperties": 1,
+          "maxProperties": 4096
+        },
+        "unavailable": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["begin_ps", "end_ps"],
+              "properties": {
+                "begin_ps": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "end_ps": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+              }
+            },
+            "maxItems": 4096
+          },
+          "propertyNames": { "type": "string", "minLength": 1, "maxLength": 256 },
+          "maxProperties": 4096
+        }
+      }
     }
   },
   "oneOf": [

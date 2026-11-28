@@ -21,6 +21,7 @@ export {
   normalizeFabricRoutes,
   normalizeTopologyInput,
   normalizeCollectiveSteps,
+  collectivePhaseLabel,
   sortReplayEvents,
   validateReplayBinding,
   relativePercent,

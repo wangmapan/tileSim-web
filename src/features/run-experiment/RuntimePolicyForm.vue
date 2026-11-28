@@ -26,6 +26,7 @@ const { t } = useI18n();
 const POLICY_LABEL_SOURCE: Record<string, string> = {
   batch_scheduler: "调度策略",
   max_batch_size: "批大小上限",
+  max_batch_tokens: "单步 token 预算",
   kv_capacity_tokens: "KV 容量",
   max_active_requests: "并发请求上限",
   initial_kv_tokens: "开局 KV 占用",
@@ -83,6 +84,14 @@ const localError = ref("");
 const parsed = computed(() => parseJsonDocument(props.modelValue, "Runtime trace"));
 const documentValue = computed<JsonObject | null>(() => (parsed.value.ok ? parsed.value.value : null));
 const policy = computed<JsonObject | null>(() => (documentValue.value ? runtimePolicyOf(documentValue.value) : null));
+const shouldOpen = computed(() =>
+  Boolean(
+    localError.value ||
+    !parsed.value.ok ||
+    !policy.value ||
+    props.fieldPath.startsWith("/custom_inputs/runtime_trace/policy"),
+  ),
+);
 /**
  * Only the keys the quick-control knobs cannot reach. The eight keys the knobs
  * also own are deliberately absent: rendering them here painted the same
@@ -100,6 +109,7 @@ const NUMERIC_PRESETS: Readonly<Record<string, readonly number[]>> = {
   fabric_backpressure_prefill_batch_limit: [1, 4, 8, 16, 32],
   long_context_threshold_tokens: [2048, 4096, 8192, 16384, 32768],
   decode_penalty_per_threshold: [0, 0.1, 0.25, 0.5, 1],
+  max_batch_tokens: [0, 8, 16, 32, 64, 128, 256],
 };
 function numericPresetValues(field: SchemaFieldMeta): number[] {
   return (NUMERIC_PRESETS[field.key] || []).filter(
@@ -189,11 +199,11 @@ function fieldPathFor(key: string): string {
 </script>
 
 <template>
-  <section class="structured-block structured-block--policy" :aria-label="t('进阶运行策略')">
-    <header class="structured-block__header">
+  <details class="structured-block structured-block--policy" :open="shouldOpen" :aria-label="t('进阶运行策略')">
+    <summary class="structured-block__header">
       <SlidersHorizontal :size="16" />
       <strong>{{ t("进阶运行策略") }}</strong>
-    </header>
+    </summary>
 
     <p v-if="!parsed.ok" class="structured-note structured-note--warning" role="alert">{{ parsed.error }}</p>
     <p v-else-if="!policy" class="structured-note structured-note--warning" role="alert">
@@ -258,5 +268,5 @@ function fieldPathFor(key: string): string {
 
       <p v-if="localError" class="structured-note structured-note--error" role="alert">{{ localError }}</p>
     </template>
-  </section>
+  </details>
 </template>

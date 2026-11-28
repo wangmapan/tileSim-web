@@ -8,6 +8,7 @@ import { queryClient } from "../../../lib/query-client";
 import { artifactEvidenceRoute } from "../../inspect-artifact";
 import { normalizeOperatorEvidence, evidenceValue, type OperatorEvidence } from "../model/operator-evidence";
 import { fieldLabel, optionLabel, statusText, displayValue } from "../../../components/execution-field-labels";
+import ArtifactEvidenceLink from "../../../components/ArtifactEvidenceLink.vue";
 import SourceSemanticsPanel from "./SourceSemanticsPanel.vue";
 function show(value: unknown) {
   return displayValue(value);
@@ -266,6 +267,14 @@ function replayTarget(row: OperatorEvidence) {
     },
   };
 }
+const deviceHostCommandKeys = [
+  "device_command_source_id",
+  "device_command_implementation",
+  "device_command_logical_operation_id",
+  "runtime_submission_profile_id",
+  "host_logical_dispatch_ps",
+  "host_command_submit_ps",
+] as const;
 const detailKeys = [
   "kernel_view",
   "kernel_block_count",
@@ -323,7 +332,13 @@ const detailKeys = [
   "profile_source_mode",
   "profile_calibration_level",
   "profile_claim_scope",
-];
+].filter((key) => !deviceHostCommandKeys.includes(key as (typeof deviceHostCommandKeys)[number]));
+const deviceHostEvidence = computed(() => {
+  if (!selected.value) return [];
+  return deviceHostCommandKeys
+    .filter((key) => selected.value!.attributes[key] !== undefined)
+    .map((key) => [key, selected.value!.attributes[key]] as const);
+});
 </script>
 <template>
   <section class="operator-evidence" aria-label="算子 Kernel 执行片段证据">
@@ -503,6 +518,30 @@ const detailKeys = [
             </dd></template
           >
         </dl>
+        <details v-if="deviceHostEvidence.length" open>
+          <summary>设备命令与宿主提交（后端报告）</summary>
+          <p class="operator-evidence__cost-note">
+            <span>声明模型成本</span> 对应 host_logical_dispatch_ps；<span>设备实测时间</span> 对应
+            host_command_submit_ps。仅展示后端已报告字段。
+          </p>
+          <dl>
+            <template v-for="[key, value] in deviceHostEvidence" :key="key">
+              <dt :title="key">
+                {{ fieldLabel(key) }}
+                <span v-if="key === 'host_logical_dispatch_ps'" class="operator-evidence__tag">声明模型成本</span>
+                <span v-else-if="key === 'host_command_submit_ps'" class="operator-evidence__tag">设备实测时间</span>
+              </dt>
+              <dd>
+                {{ show(value) }}
+                <ArtifactEvidenceLink
+                  v-if="selected.pointer"
+                  :source-path="`request-attribution:${selected.pointer}/attributes/${key}`"
+                  label="指针"
+                />
+              </dd>
+            </template>
+          </dl>
+        </details>
         <details v-if="bufferEvidence.length" open>
           <summary>缓冲池与占用</summary>
           <dl>
@@ -540,6 +579,18 @@ const detailKeys = [
 .operator-evidence label {
   font-size: 12px;
   line-height: 1.6;
+}
+.operator-evidence__cost-note {
+  margin: 8px 0;
+  color: var(--muted);
+}
+.operator-evidence__tag {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--muted);
+  font-size: 10px;
 }
 .operator-evidence-filter {
   display: flex;

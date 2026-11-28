@@ -296,6 +296,7 @@ function placementAssignmentLabel(assignments: typeof pdPlacementAssignments.val
         :label="t('吞吐')"
         :value="metricValue(dashboardView.metrics.throughputRequestsPerSecond, 'req/s')"
         :hint="completionHint(dashboardView.metrics.completedRequestCount, dashboardView.metrics.requestCount)"
+        hint-inline
         :tone="dashboardView.metrics.throughputRequestsPerSecond.availability === 'available' ? 'accent' : 'muted'"
         accent
       />
@@ -366,7 +367,7 @@ function placementAssignmentLabel(assignments: typeof pdPlacementAssignments.val
       </dl>
     </details>
 
-    <details class="panel metrics-visualization-disclosure">
+    <details class="panel metrics-visualization-disclosure" open>
       <summary class="panel-header">
         <h2>{{ t("请求延迟分布") }}</h2>
         <ChevronDown :size="17" />

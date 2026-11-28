@@ -2,6 +2,7 @@ import type { Document, SourceMode } from "./model";
 import type { OperatorExecutionDescriptor } from "../../contracts/generated/bridge-contracts";
 
 export type AuthoringCatalog = NonNullable<OperatorExecutionDescriptor["authoring"]>;
+export type ModelExecutionCatalog = NonNullable<NonNullable<OperatorExecutionDescriptor["model_catalog"]>[string]>;
 
 export type ReplacementMode = Exclude<SourceMode, "default">;
 export interface InferenceStep {
@@ -47,11 +48,7 @@ export function readRequests(value: unknown): RequestRow[] {
 }
 
 export type DenseModelBindingStatus =
-  | "matched"
-  | "missing_runtime_model"
-  | "multiple_runtime_models"
-  | "missing_dense_model"
-  | "mismatch";
+  "matched" | "missing_runtime_model" | "multiple_runtime_models" | "missing_dense_model" | "mismatch";
 
 export interface DenseModelBinding {
   status: DenseModelBindingStatus;
@@ -67,6 +64,38 @@ export function runtimeModelIds(value: unknown): string[] {
         .filter(Boolean),
     ),
   ];
+}
+
+export function modelCatalogForRuntime(
+  descriptor: OperatorExecutionDescriptor | null | undefined,
+  runtime: unknown,
+): ModelExecutionCatalog | null {
+  const ids = runtimeModelIds(runtime);
+  if (ids.length !== 1) return null;
+  return descriptor?.model_catalog?.[ids[0]] ?? null;
+}
+
+export function authoringForRuntime(
+  descriptor: OperatorExecutionDescriptor | null | undefined,
+  runtime: unknown,
+): AuthoringCatalog | null {
+  const model = modelCatalogForRuntime(descriptor, runtime);
+  const authoring = model?.authoring ?? descriptor?.authoring;
+  return authoring && authoring.status === "available" ? authoring : null;
+}
+
+export function examplesForRuntime(
+  descriptor: OperatorExecutionDescriptor | null | undefined,
+  runtime: unknown,
+): NonNullable<OperatorExecutionDescriptor["examples"]> | null {
+  return modelCatalogForRuntime(descriptor, runtime)?.examples ?? descriptor?.examples ?? null;
+}
+
+export function customInputsForRuntime(
+  descriptor: OperatorExecutionDescriptor | null | undefined,
+  runtime: unknown,
+): NonNullable<OperatorExecutionDescriptor["custom_inputs"]> | null {
+  return modelCatalogForRuntime(descriptor, runtime)?.custom_inputs ?? descriptor?.custom_inputs ?? null;
 }
 
 export function denseModelBinding(dense: DenseStructure | null | undefined, runtime: unknown): DenseModelBinding {
@@ -135,8 +164,8 @@ export type DenseStructure = {
   head_dim?: number;
   prefill_kernel_layout?: string;
   attention_qk_norm?: string;
-  moe_des?: { enabled?: boolean };
-  attention_des?: { enabled?: boolean };
+  moe_des?: { enabled?: boolean; [key: string]: unknown };
+  attention_des?: { enabled?: boolean; [key: string]: unknown };
   [key: string]: unknown;
 };
 
@@ -212,7 +241,8 @@ export function semanticTracks(runtimeText: string, catalog?: AuthoringCatalog |
       const participants = Array.isArray(row.participants) ? new Set(row.participants).size : 0;
       return Number(row.tp_degree) > 1 || participants > 1;
     });
-    const track = catalog.flow.tracks.find((candidate) => candidate.phase === step.phase && candidate.parallel === parallel) ||
+    const track =
+      catalog.flow.tracks.find((candidate) => candidate.phase === step.phase && candidate.parallel === parallel) ||
       catalog.flow.tracks.find((candidate) => candidate.phase === step.phase);
     if (!track) continue;
     const segments = track.segments.map((segment) => ({
@@ -241,7 +271,10 @@ export function inferenceSteps(
   } catch {
     return [];
   }
-  const replaceable = kind === "operation" && catalog?.status === "available" ? catalog.replaceable_operations.map((item) => item.operation) : [];
+  const replaceable =
+    kind === "operation" && catalog?.status === "available"
+      ? catalog.replaceable_operations.map((item) => item.operation)
+      : [];
   const steps: InferenceStep[] = [];
   readRequests(parsed).forEach((row) => {
     const requestId = typeof row?.request_id === "string" && row.request_id ? row.request_id : "";
@@ -285,6 +318,90 @@ export function alignExecutionDense(document: Document, runtimeText: string): Do
   return next;
 }
 
+function integerValue(value: unknown, fallback: number): number {
+  const number = Number(value);
+  return Number.isSafeInteger(number) && number > 0 ? number : fallback;
+}
+
+function groupedBlock(dimension: number): number {
+  const start = Math.max(1, Math.ceil(dimension / 8));
+  for (let block = start; block <= dimension; block += 1) {
+    if (Math.ceil(dimension / block) % 8 === 0) return block;
+  }
+  return dimension;
+}
+
+/** Align source-program GEMM dimensions with the declared Dense task shape. */
+export function alignTilelangSourceArguments(document: Document, runtimeText: string): Document {
+  const dense = readDenseExecution(document);
+  if (!dense) return document;
+  const hidden = integerValue(dense.hidden_size, 1);
+  const intermediate = integerValue(dense.intermediate_size, hidden);
+  const heads = integerValue(dense.attention_heads, 1);
+  const kvHeads = integerValue(dense.kv_heads, heads);
+  const headDim = integerValue(dense.head_dim, Math.max(1, Math.floor(hidden / heads)));
+  const queryWidth = heads * headDim;
+  const keyWidth = kvHeads * headDim;
+  const requests = readRequests(runtimeText);
+  const next = clone(document);
+  const alignedKernels: Array<Record<string, unknown>> = [];
+  for (const original of (next.tilelang_kernels || []) as Array<Record<string, unknown>>) {
+    const phase = original.phase === "decode" ? "decode" : "prefill";
+    const phaseRows = requests.filter((row) => row.phase === "request" || row.phase === phase);
+    const tokenValues = [
+      ...new Set(
+        phaseRows.map((row) => integerValue(phase === "decode" ? row.decode_tokens : row.prompt_tokens, 1)),
+      ),
+    ];
+    const kernels = tokenValues.length ? tokenValues : [1];
+    for (const [variantIndex, tokens] of kernels.entries()) {
+      const kernel = clone(original);
+      const source = asRecord(kernel.source);
+      const args = asRecord(source?.arguments);
+      if (!source || !args) {
+        alignedKernels.push(kernel);
+        continue;
+      }
+      const templateShape = Number(args.M) === 8 && Number(args.N) === 8 && Number(args.K) === 8;
+      const tp = integerValue(phaseRows[0]?.tp_degree, 1);
+      const operation = typeof kernel.operation === "string" ? kernel.operation : "";
+      let m = tokens;
+      let n = hidden;
+      let k = hidden;
+      if (operation === "norm_qkv") {
+        n = Math.floor((queryWidth + 2 * keyWidth) / tp);
+      } else if (operation === "attention_output") {
+        k = Math.floor(queryWidth / tp);
+      } else if (operation === "norm_gate_up") {
+        n = Math.floor((2 * intermediate) / tp);
+      } else if (operation === "activation_down") {
+        k = Math.floor(intermediate / tp);
+      } else if (operation === "final_norm_lm_head") {
+        m = 1;
+        n = Math.floor(integerValue(dense.vocab_size, hidden) / tp);
+      }
+      args.M = Math.max(1, m);
+      args.N = Math.max(1, n);
+      args.K = Math.max(1, k);
+      if (templateShape && (m !== 8 || n !== 8 || k !== 8)) {
+        args.block_M = Math.max(1, m);
+        args.block_N = groupedBlock(Math.max(1, n));
+        args.block_K = groupedBlock(Math.max(1, k));
+      }
+      if (kernels.length > 1) {
+        const base = typeof kernel.selection_id === "string" ? kernel.selection_id : `${phase}_${operation}`;
+        kernel.selection_id = `${base}_m${tokens}`;
+      } else if (variantIndex > 0) {
+        kernel.selection_id = `${String(kernel.selection_id || `${phase}_${operation}`)}_m${tokens}`;
+      }
+      source.arguments = args;
+      kernel.source = source;
+      alignedKernels.push(kernel);
+    }
+  }
+  next.tilelang_kernels = alignedKernels;
+  return next;
+}
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
@@ -363,8 +480,7 @@ export function bindExecutionDocument(
     const program = next.execution_partition_program;
     const current = (program?.windows || []) as Array<Record<string, unknown>>;
     const template =
-      current[0] ||
-      (example?.execution_partition_program?.windows as Array<Record<string, unknown>> | undefined)?.[0];
+      current[0] || (example?.execution_partition_program?.windows as Array<Record<string, unknown>> | undefined)?.[0];
     if (!program || !template) return next;
     const seen = new Set<string>();
     program.windows = steps.flatMap((step) => {

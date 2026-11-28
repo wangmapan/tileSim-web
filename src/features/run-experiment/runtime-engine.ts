@@ -14,6 +14,73 @@ export const RUN_ENGINE_PROFILES = {
 export type RunEngine = keyof typeof RUN_ENGINE_PROFILES;
 export type RunEngineMode = "generic" | "dynamic" | "replay";
 
+export function enableDynamicRequests(
+  document: JsonObject,
+  preferredEngine?: RunEngine,
+  participantDevices: string[] = [],
+): void {
+  const current = document.engine_type;
+  const engine: RunEngine =
+    typeof current === "string" && current in RUN_ENGINE_PROFILES
+      ? (current as RunEngine)
+      : preferredEngine || "vllm";
+  const profile = RUN_ENGINE_PROFILES[engine];
+  document.engine_type = engine;
+  document.engine_semantic_version = profile.version;
+  if (!Array.isArray(document.requested_features)) document.requested_features = [];
+  const policy =
+    document.policy && typeof document.policy === "object" && !Array.isArray(document.policy)
+      ? (document.policy as JsonObject)
+      : {};
+  document.policy = policy;
+  if (!(Number(policy.kv_capacity_tokens) > 0)) policy.kv_capacity_tokens = 4096;
+  if (!(Number(policy.max_active_requests) > 0)) policy.max_active_requests = 1;
+  if (!(Number(policy.max_batch_size) > 0)) policy.max_batch_size = 1;
+  policy.initial_kv_tokens = 0;
+  for (const value of Array.isArray(document.requests) ? document.requests : []) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) continue;
+    const row = value as JsonObject;
+    row.phase = "request";
+    if (!(Number(row.prompt_tokens) > 0)) row.prompt_tokens = 1;
+    if (!(Number(row.decode_tokens) >= 0)) row.decode_tokens = 1;
+    const prompt = Number(row.prompt_tokens);
+    const decode = Number(row.decode_tokens);
+    if (!(Number(row.kv_tokens) >= prompt + decode)) row.kv_tokens = prompt + decode;
+    const existingParticipants = Array.isArray(row.participants) ? row.participants : [];
+    const allowedParticipants = new Set(participantDevices);
+    const participants = [
+      ...new Set(
+        existingParticipants.filter(
+          (item): item is string =>
+            typeof item === "string" && item.length > 0 && (!allowedParticipants.size || allowedParticipants.has(item)),
+        ),
+      ),
+    ];
+    const selected = participants.length ? participants : participantDevices.slice(0, 1);
+    const normalizedParticipants = selected.length ? selected : ["gpu0"];
+    row.participants = normalizedParticipants;
+    row.tp_degree = normalizedParticipants.length;
+  }
+}
+
+export function switchToReplayRequests(document: JsonObject, phase: "prefill" | "decode"): void {
+  const engine = document.engine_type;
+  if (!(typeof engine === "string" && engine in RUN_ENGINE_PROFILES)) {
+    delete document.engine_type;
+    delete document.engine_semantic_version;
+    delete document.requested_features;
+  } else {
+    const profile = RUN_ENGINE_PROFILES[engine as RunEngine];
+    document.engine_semantic_version = profile.version;
+    document.requested_features = [];
+  }
+  for (const value of Array.isArray(document.requests) ? document.requests : []) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) continue;
+    const row = value as JsonObject;
+    if (row.phase === "request") row.phase = phase;
+  }
+}
+
 export function engineModeOf(document: JsonObject): RunEngineMode {
   if (!document.engine_type || document.engine_type === "legacy_generic") return "generic";
   const requests = Array.isArray(document.requests) ? document.requests : [];
@@ -106,6 +173,12 @@ export function alignRuntimeForDenseExecution(
   modelId?: string,
   dense?: JsonObject,
 ): void {
+  const declaredDense =
+    dense ||
+    (draft.dense_execution && typeof draft.dense_execution === "object" && !Array.isArray(draft.dense_execution)
+      ? (draft.dense_execution as JsonObject)
+      : undefined);
+  const operatorSafeDefaults = !declaredDense;
   const current = typeof draft.engine_type === "string" ? draft.engine_type : "";
   const engine: RunEngine = current in RUN_ENGINE_PROFILES ? (current as RunEngine) : "vllm";
   const profile = RUN_ENGINE_PROFILES[engine];
@@ -115,8 +188,8 @@ export function alignRuntimeForDenseExecution(
   const policy = (draft.policy && typeof draft.policy === "object" && !Array.isArray(draft.policy) ? draft.policy : {}) as JsonObject;
   draft.policy = policy;
   if (!(Number(policy.kv_capacity_tokens) > 0)) policy.kv_capacity_tokens = 4096;
-  if (!(Number(policy.max_active_requests) > 0)) policy.max_active_requests = 1;
-  if (!(Number(policy.max_batch_size) > 0)) policy.max_batch_size = 1;
+  if (operatorSafeDefaults || !(Number(policy.max_active_requests) > 0)) policy.max_active_requests = 1;
+  if (operatorSafeDefaults || !(Number(policy.max_batch_size) > 0)) policy.max_batch_size = 1;
   // A non-zero opening cache is rejected as an unsupported dense workload.
   policy.initial_kv_tokens = 0;
   const devices = topologyDeviceIds(topology);
@@ -127,6 +200,11 @@ export function alignRuntimeForDenseExecution(
     const row = value as JsonObject;
     row.phase = "request";
     if (modelId) row.model_id = modelId;
+    if (operatorSafeDefaults) {
+      row.prompt_tokens = 8;
+      row.decode_tokens = 1;
+      row.kv_tokens = 9;
+    }
     if (!(Number(row.prompt_tokens) > 0)) row.prompt_tokens = 1;
     if (!(Number(row.decode_tokens) > 0)) row.decode_tokens = 1;
     const prompt = Number(row.prompt_tokens);
@@ -142,8 +220,12 @@ export function alignRuntimeForDenseExecution(
       : [];
     const unique = [...new Set(existing)];
     const pool = unique.length ? unique : devices;
-    const requested = pool.length ? Math.min(Math.max(Number(row.tp_degree) || pool.length, 1), pool.length) : 1;
-    const width = Math.min(requested, denseParallelWidth(dense, requested));
+    const requested = operatorSafeDefaults
+      ? 1
+      : pool.length
+        ? Math.min(Math.max(Number(row.tp_degree) || pool.length, 1), pool.length)
+        : 1;
+    const width = Math.min(requested, denseParallelWidth(declaredDense, requested));
     row.tp_degree = width;
     row.participants = pool.length ? pool.slice(0, width) : ["gpu0"];
     rows.push(row);
@@ -156,4 +238,7 @@ export function alignRuntimeForDenseExecution(
       row.tp_degree = width;
     }
   }
+  // dense_execution belongs to execution_input and the Bridge descriptor. It
+  // is not part of the runtime_trace custom-input schema.
+  delete draft.dense_execution;
 }

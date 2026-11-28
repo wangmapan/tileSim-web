@@ -80,6 +80,12 @@ export interface ReplayRoute {
   routeId: string;
   requestId?: string;
   phaseId?: string;
+  /** Backend-reported collective identity on Fabric timeline records. */
+  collectiveId?: string;
+  /** Reported collective algorithm (for example ring or tree). */
+  collectiveAlgorithm?: string;
+  /** Requested algorithm when the backend reports it separately from the executed algorithm. */
+  requestedCollectiveAlgorithm?: string;
   actualPath: string[];
   linkIds: string[];
   timing?: { startPs: string; endPs: string };
@@ -91,12 +97,24 @@ export interface ReplayRoute {
   events: ReplayFabricEvent[];
 }
 
+export interface ReplayCollectiveAlgorithmSummary {
+  collectiveId: string;
+  phaseId?: string;
+  reportedAlgorithm?: string;
+  requestedAlgorithm?: string;
+  sourcePath: string;
+}
+
 export interface ReplayCollectiveStep {
   stepId: string;
   collectiveId: string;
   phaseId: string;
   /** Human-readable label from the backend-reported collective phase. */
   phaseLabel?: string;
+  /** Reported algorithm joined from the canonical Fabric timeline when available. */
+  collectiveAlgorithm?: string;
+  /** Requested algorithm when reported alongside the executed algorithm. */
+  requestedCollectiveAlgorithm?: string;
   round: string;
   chunk: string;
   timing: { startPs: string; endPs: string };
@@ -113,6 +131,8 @@ export interface ReplayCollectiveModel {
   availability: ReplayAvailability;
   supported: boolean;
   steps: ReplayCollectiveStep[];
+  /** Distinct collective algorithms reported on Fabric records. */
+  algorithms?: ReplayCollectiveAlgorithmSummary[];
   sourcePath: string;
   sourceArtifact: string;
   reason: string;

@@ -82,6 +82,18 @@ MODEL_CANDIDATE_SCHEMA_IDENTITIES = {
     "exploration_model_context": "tilesim.agent_harness.exploration_model_context.v1",
 }
 SCHEMA_IDENTITIES.update({f"exploration_{name}": identity for name, identity in EXPLORATION_SCHEMA_IDENTITIES.items()})
+SCHEMA_IDENTITIES.update({
+    "exploration_fixed_resources": DEPLOYMENT_EXPLORATION_SCHEMA_IDENTITIES["fixed_resources"],
+    "deployment_candidate": DEPLOYMENT_EXPLORATION_SCHEMA_IDENTITIES["deployment_candidate"],
+    "workload_scenario": DEPLOYMENT_EXPLORATION_SCHEMA_IDENTITIES["workload_scenario"],
+    "run_strategy": DEPLOYMENT_EXPLORATION_SCHEMA_IDENTITIES["run_strategy"],
+    "exploration_constraint": DEPLOYMENT_EXPLORATION_SCHEMA_IDENTITIES["constraint"],
+    "exploration_aggregation": DEPLOYMENT_EXPLORATION_SCHEMA_IDENTITIES["aggregation"],
+    "exploration_recommendation": DEPLOYMENT_EXPLORATION_SCHEMA_IDENTITIES["recommendation"],
+    "exploration_plan": DEPLOYMENT_EXPLORATION_SCHEMA_IDENTITIES["plan"],
+    "exploration_confirmation": DEPLOYMENT_EXPLORATION_SCHEMA_IDENTITIES["confirmation"],
+    "deployment_exploration_evaluation": DEPLOYMENT_EXPLORATION_SCHEMA_IDENTITIES["evaluation"],
+})
 SCHEMA_IDENTITIES.update(MODEL_CANDIDATE_SCHEMA_IDENTITIES)
 # Stage 4 owns a successor namespace so the proposal-era WP-A identities remain
 # immutable while the durable optimization records gain their own revision.

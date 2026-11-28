@@ -1,0 +1,232 @@
+[TileSim Web] "POST /api/agent/intent HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/intent HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/intent HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/intent HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/intent HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/intent HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/intent HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/intent HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/intent HTTP/1.1" 400 -
+[TileSim Web] "GET /api/agent/assistant-model-catalogue HTTP/1.1" 503 -
+[TileSim Web] "GET /api/agent/assistant-model HTTP/1.1" 200 -
+[TileSim Web] "POST /api/agent/assistant-model-selection HTTP/1.1" 200 -
+[TileSim Web] "GET /api/agent/assistant-model HTTP/1.1" 200 -
+[TileSim Web] "GET /api/agent/assistant-model HTTP/1.1" 200 -
+[TileSim Web] "GET /api/agent/assistant-model-catalogue HTTP/1.1" 503 -
+[TileSim Web] "GET /api/agent/assistant-model-catalogue HTTP/1.1" 503 -
+[TileSim Web] "GET /api/agent/assistant-model-catalogue HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/assistant-model-selection HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/assistant-model-selection HTTP/1.1" 200 -
+[TileSim Web] "POST /api/agent/assistant-model-selection HTTP/1.1" 200 -
+[TileSim Web] "GET /api/agent/assistant-model HTTP/1.1" 200 -
+[TileSim Web] "GET /api/agent/assistant-model HTTP/1.1" 200 -
+[TileSim Web] "POST /api/agent/assistant-model-selection HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/assistant-model-selection HTTP/1.1" 200 -
+[TileSim Web] "POST /api/agent/assistant-model-selection HTTP/1.1" 200 -
+[TileSim Web] "GET /api/agent/assistant-model HTTP/1.1" 200 -
+[TileSim Web] "GET /api/agent/assistant-model HTTP/1.1" 200 -
+[TileSim Web] "GET /api/agent/assistant-model-catalogue HTTP/1.1" 200 -
+[TileSim Web] "GET /api/agent/assistant-model-catalogue HTTP/1.1" 200 -
+[TileSim Web] "POST /api/agent/assistant-model-selection HTTP/1.1" 200 -
+[TileSim Web] "POST /api/agent/assistant-model-selection HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/assistant-model-selection HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/assistant-model-selection HTTP/1.1" 503 -
+[TileSim Web] "POST /api/agent/assistant-model-selection HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/assistant-model-selection HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/assistant-model-selection HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/assistant-model-selection HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/assistant-model-selection HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/assistant-model-selection HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/assistant-model-selection HTTP/1.1" 200 -
+[TileSim Web] "POST /api/agent/scenario-chat HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/scenario-chat HTTP/1.1" 200 -
+[TileSim Web] "POST /api/agent/scenario-plan HTTP/1.1" 503 -
+[TileSim Web] "POST /api/agent/scenario-chat HTTP/1.1" 200 -
+[TileSim Web] "POST /api/agent/scenario-chat HTTP/1.1" 200 -
+[TileSim Web] "GET /api/agent/assistant-model HTTP/1.1" 200 -
+[TileSim Web] "GET /api/agent/assistant-model HTTP/1.1" 200 -
+[TileSim Web] "POST /api/agent/scenario-plan HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/scenario-chat HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/result-analysis HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/scenario-plan HTTP/1.1" 200 -
+[TileSim Web] "POST /api/agent/scenario-plan HTTP/1.1" 200 -
+[TileSim Web] "POST /api/agent/scenario-chat HTTP/1.1" 503 -
+[TileSim Web] "POST /api/agent/scenario-chat HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/scenario-chat HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/scenario-chat HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/scenario-chat HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/scenario-chat HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/scenario-chat HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/scenario-chat HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/scenario-chat HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/scenario-chat HTTP/1.1" 200 -
+[TileSim Web] "POST /api/agent/scenario-plan HTTP/1.1" 503 -
+[TileSim Web] "POST /api/agent/scenario-plan HTTP/1.1" 200 -
+[TileSim Web] "POST /api/agent/scenario-plan HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/scenario-plan HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/scenario-plan HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/scenario-plan HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/scenario-plan HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/result-analysis HTTP/1.1" 503 -
+[TileSim Web] "POST /api/agent/result-analysis HTTP/1.1" 200 -
+[TileSim Web] "POST /api/agent/scenario-chat HTTP/1.1" 200 -
+[TileSim Web] "POST /api/agent/scenario-chat HTTP/1.1" 200 -
+[TileSim Web] "POST /api/agent/scenario-chat HTTP/1.1" 200 -
+[TileSim Web] "DELETE /api/runs/run-delete-active HTTP/1.1" 409 -
+[TileSim Web] "GET /api/agent/orchestration-capabilities HTTP/1.1" 503 -
+[TileSim Web] "GET /api/runs/run-contract-test/artifacts HTTP/1.1" 200 -
+[TileSim Web] "GET /api/runs/run-contract-test/files/not-allow-listed HTTP/1.1" 404 -
+[TileSim Web] "GET /api/runs/run-contract-test/files/metadata HTTP/1.1" 404 -
+[TileSim Web] "GET /api/catalog HTTP/1.1" 200 -
+[TileSim Web] "GET /api/capabilities HTTP/1.1" 200 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 200 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 200 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 200 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 200 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 200 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 202 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 400 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 400 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 400 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 400 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 400 -
+[TileSim Web] "GET /execution?run=run-deep-link HTTP/1.1" 200 -
+[TileSim Web] "GET /api/runs/run-f6b-rejections/artifacts HTTP/1.1" 200 -
+[TileSim Web] "GET /api/runs/run-f6b-rejections/files/metrics HTTP/1.1" 409 -
+[TileSim Web] "GET /api/agent/evidence-capabilities HTTP/1.1" 200 -
+[TileSim Web] "GET /api/manifest HTTP/1.1" 200 -
+[TileSim Web] "POST /api/runs/run-f9-claims-recovery/agent/evidence-analyses HTTP/1.1" 200 -
+[TileSim Web] "POST /api/runs/run-f9-claims-recovery/agent/evidence-analyses HTTP/1.1" 200 -
+[TileSim Web] "POST /api/runs/run-f9-claims-recovery/agent/evidence-analyses HTTP/1.1" 409 -
+[TileSim Web] "GET /api/agent/evidence-capabilities HTTP/1.1" 200 -
+[TileSim Web] "POST /api/runs/run-f9-invalid-provider-output/agent/evidence-analyses HTTP/1.1" 502 -
+[TileSim Web] "POST /api/runs/run-f9-unavailable/agent/evidence-analyses HTTP/1.1" 503 -
+[TileSim Web] "POST /api/runs/run-f9-unavailable/agent/evidence-analyses HTTP/1.1" 503 -
+[TileSim Web] "POST /api/runs/run-f9-unavailable/agent/evidence-analyses HTTP/1.1" 409 -
+[TileSim Web] "POST /api/runs/run-f9-fail-closed/agent/evidence-analyses HTTP/1.1" 429 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 202 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 200 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 400 -
+[TileSim Web] "GET /api/runs/run-isolated-restart HTTP/1.1" 200 -
+[TileSim Web] "GET /api/runs/run-isolated-restart/events HTTP/1.1" 200 -
+[TileSim Web] "GET /api/agent/orchestration-capabilities HTTP/1.1" 200 -
+[TileSim Web] "GET /api/manifest HTTP/1.1" 200 -
+[TileSim Web] "GET /api/manifest HTTP/1.1" 200 -
+[TileSim Web] "GET /api/manifest HTTP/1.1" 200 -
+[TileSim Web] "GET /api/experiment-schema HTTP/1.1" 200 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 202 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 409 -
+[TileSim Web] "GET /api/runs/run-partial-artifacts/artifacts HTTP/1.1" 200 -
+[TileSim Web] "GET /api/runs/run-partial-artifacts/files/validation HTTP/1.1" 409 -
+[TileSim Web] "DELETE /api/agent/operations/op-56626292fcda417e83febb9c7216c1d8 HTTP/1.1" 200 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 202 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 429 -
+[TileSim Web] "GET /api/runs/run-malformed-primary/reports HTTP/1.1" 500 -
+[TileSim Web] "GET /api/runs/run-malformed-optional/reports HTTP/1.1" 200 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 202 -
+.........E...........................................................................................................................................................................................
+======================================================================
+ERROR: test_selection_rejects_malformed_assistant_session_header (test_server.AssistantModelCatalogueEndpointTest.test_selection_rejects_malformed_assistant_session_header)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\tileSim-web\bridge\test_server.py", line 6056, in test_selection_rejects_malformed_assistant_session_header
+    status, body, _ = self.post(
+                      ^^^^^^^^^^
+  File "D:\tileSim-web\bridge\test_server.py", line 5887, in post
+    with urllib.request.urlopen(request, timeout=5) as response:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\mapanwang\AppData\Local\Programs\Python\Python312\Lib\urllib\request.py", line 215, in urlopen
+    return opener.open(url, data, timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\mapanwang\AppData\Local\Programs\Python\Python312\Lib\urllib\request.py", line 515, in open
+    response = self._open(req, data)
+               ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\mapanwang\AppData\Local\Programs\Python\Python312\Lib\urllib\request.py", line 532, in _open
+    result = self._call_chain(self.handle_open, protocol, protocol +
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\mapanwang\AppData\Local\Programs\Python\Python312\Lib\urllib\request.py", line 492, in _call_chain
+    result = func(*args)
+             ^^^^^^^^^^^
+  File "C:\Users\mapanwang\AppData\Local\Programs\Python\Python312\Lib\urllib\request.py", line 1373, in http_open
+    return self.do_open(http.client.HTTPConnection, req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\mapanwang\AppData\Local\Programs\Python\Python312\Lib\urllib\request.py", line 1348, in do_open
+    r = h.getresponse()
+        ^^^^^^^^^^^^^^^
+  File "C:\Users\mapanwang\AppData\Local\Programs\Python\Python312\Lib\http\client.py", line 1430, in getresponse
+    response.begin()
+  File "C:\Users\mapanwang\AppData\Local\Programs\Python\Python312\Lib\http\client.py", line 331, in begin
+    version, status, reason = self._read_status()
+                              ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\mapanwang\AppData\Local\Programs\Python\Python312\Lib\http\client.py", line 292, in _read_status
+    line = str(self.fp.readline(_MAXLINE + 1), "iso-8859-1")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\mapanwang\AppData\Local\Programs\Python\Python312\Lib\socket.py", line 720, in readinto
+    return self._sock.recv_into(b)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+ConnectionAbortedError: [WinError 10053] ��������е�������ֹ��һ���ѽ��������ӡ�
+
+----------------------------------------------------------------------
+Ran 197 tests in 74.264s
+
+FAILED (errors=1)
+[TileSim Web] "POST /api/runs HTTP/1.1" 200 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 202 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 400 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 202 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 409 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 400 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 500 -
+[TileSim Web] "DELETE /api/runs/run-delete-fixture HTTP/1.1" 200 -
+[TileSim Web] "DELETE /api/runs/run-delete-fixture HTTP/1.1" 404 -
+[TileSim Web] "GET /api/runs/run-sse-terminal/events HTTP/1.1" 200 -
+[TileSim Web] "GET /api/runs/run-sse-terminal/events HTTP/1.1" 200 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 202 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 202 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 202 -
+[TileSim Web] "GET /api/trace-packages HTTP/1.1" 200 -
+[TileSim Web] "GET /api/trace-packages HTTP/1.1" 200 -
+[TileSim Web] "GET /api/trace-packages HTTP/1.1" 200 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 202 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 409 -
+[TileSim Web] "POST /api/trace-packages/invalid-package/inspect HTTP/1.1" 422 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 422 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 202 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 400 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 400 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 400 -
+[TileSim Web] "POST /api/runs HTTP/1.1" 400 -
+[TileSim Web] "GET /api/not-real HTTP/1.1" 404 -
+[TileSim Web] "GET /api/week7/evidence-map HTTP/1.1" 200 -
+[TileSim Web] "POST /api/week7/calibration-example HTTP/1.1" 200 -
+[TileSim Web] "POST /api/week7/orchestration-example HTTP/1.1" 200 -
+[TileSim Web] "POST /api/week7/calibration-example HTTP/1.1" 429 -
+[TileSim Web] "GET /api/week7/evidence-map HTTP/1.1" 503 -
+[TileSim Web] "POST /api/week7/orchestration-example HTTP/1.1" 504 -
+[TileSim Web] "POST /api/agent/run-intake-preview HTTP/1.1" 200 -
+[TileSim Web] "POST /api/agent/run-intake-preview HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/run-intake-preview HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/run-intake-preview HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/run-intake-preview HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/run-intake-preview HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/run-intake-preview HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/run-intake-preview HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/run-intake-preview HTTP/1.1" 400 -
+[TileSim Web] "GET /api/manifest HTTP/1.1" 200 -
+[TileSim Web] "POST /api/agent/run-intake-preview HTTP/1.1" 200 -
+[TileSim Web] "POST /api/agent/run-intake-preview HTTP/1.1" 503 -
+[TileSim Web] "POST /api/agent/run-intake-preview HTTP/1.1" 200 -
+[TileSim Web] "POST /api/agent/run-intake-preview HTTP/1.1" 200 -
+[TileSim Web] "POST /api/agent/run-intake-preview HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/run-intake-preview HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/run-intake-preview HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/run-intake-preview HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/run-intake-preview HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/run-intake-preview HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/run-intake-preview HTTP/1.1" 400 -
+[TileSim Web] "POST /api/agent/run-intake-preview HTTP/1.1" 200 -
+[TileSim Web] "POST /api/agent/run-intake-preview HTTP/1.1" 200 -
+[TileSim Web] "POST /api/agent/run-intake-preview HTTP/1.1" 200 -
+[TileSim Web] "POST /api/agent/run-intake-preview HTTP/1.1" 200 -
+[TileSim Web] "POST /api/agent/run-intake-preview HTTP/1.1" 200 -
+[TileSim Web] "POST /api/agent/run-intake-preview HTTP/1.1" 200 -

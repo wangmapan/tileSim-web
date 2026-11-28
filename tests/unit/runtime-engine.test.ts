@@ -20,6 +20,8 @@ import {
   dynamicEngineIssue,
   engineModeOf,
   RUN_ENGINE_PROFILES,
+  enableDynamicRequests,
+  switchToReplayRequests,
 } from "../../src/features/run-experiment/runtime-engine";
 
 const topology = {
@@ -204,7 +206,7 @@ describe("published runtime engine closure", () => {
     ).toBe(false);
   });
 
-  it("shows scheduling semantics and restores a versioned draft after remount without converting replay", async () => {
+  it("shows scheduling semantics and converts dynamic requests to replay phases", async () => {
     const runtime = JSON.stringify({
       policy,
       requests: [row],
@@ -228,12 +230,26 @@ describe("published runtime engine closure", () => {
     expect((wrapper.get("[data-engine-mode]").element as HTMLSelectElement).value).toBe("dynamic");
     expect(wrapper.text()).toContain("policy.batch_scheduler");
     await wrapper.get("[data-engine-mode]").setValue("replay");
-    expect(wrapper.get('[role="alert"]').text()).toContain("不会把动态请求改写");
+    expect(wrapper.get('[role="alert"]').text()).toContain("已将动态请求切换为阶段回放");
+    expect((wrapper.get("[data-engine-mode]").element as HTMLSelectElement).value).toBe("replay");
     wrapper.unmount();
     const restored = mount(RuntimeEngineForm, { props: { modelValue: runtime } });
     await nextTick();
     expect((restored.get("[data-engine-profile]").element as HTMLSelectElement).value).toBe("sglang");
     restored.unmount();
+  });
+
+  it("fills dynamic request prerequisites and can return to replay phases", () => {
+    const draft = {
+      requests: [{ request_id: "r", phase: "prefill", participants: ["gpu0"] }],
+    } as unknown as Record<string, unknown>;
+    const requests = draft.requests as Array<Record<string, unknown>>;
+    enableDynamicRequests(draft, "vllm", ["gpu0"]);
+    expect(requests[0]).toMatchObject({ phase: "request", prompt_tokens: 1, decode_tokens: 1, kv_tokens: 2, tp_degree: 1 });
+    expect(dynamicEngineIssue(draft)).toBeNull();
+    switchToReplayRequests(draft, "decode");
+    expect(engineModeOf(draft)).toBe("replay");
+    expect(requests[0].phase).toBe("decode");
   });
 
   it("converts a prefill trace into dense dynamic requests", () => {
@@ -250,9 +266,29 @@ describe("published runtime engine closure", () => {
     expect(draft.requests[0].decode_tokens).toBeGreaterThan(0);
     expect(draft.requests[0].message_size_bytes).toBe(0);
     expect(draft.policy.initial_kv_tokens).toBe(0);
+    expect((draft as Record<string, unknown>).dense_execution).toBeUndefined();
     expect(draft.engine_type).toBe("vllm");
     expect(dynamicEngineIssue(draft, topology)).toBeNull();
     expect(engineModeOf(draft)).toBe("dynamic");
+  });
+
+  it("uses bounded single-request defaults when a normal trace enters operator mode", () => {
+    const draft = structuredClone(generic) as typeof generic & { requests: Array<Record<string, unknown>> };
+    draft.policy.max_active_requests = 8;
+    draft.policy.max_batch_size = 4;
+    draft.requests[0].participants = ["gpu0", "gpu1"];
+    draft.requests[0].tp_degree = 2;
+    alignRuntimeForDenseExecution(draft, {
+      topology: { devices: [{ device_id: "gpu0" }, { device_id: "gpu1" }] },
+    });
+    expect(draft.policy).toMatchObject({ max_active_requests: 1, max_batch_size: 1 });
+    expect(draft.requests[0]).toMatchObject({
+      tp_degree: 1,
+      participants: ["gpu0"],
+      prompt_tokens: 8,
+      decode_tokens: 1,
+      kv_tokens: 9,
+    });
   });
 
   it("turns every row into a dynamic request when that mode is chosen", async () => {

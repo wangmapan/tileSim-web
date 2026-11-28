@@ -92,6 +92,7 @@ export {
 } from "./scenario-recommendation";
 export type { ModelPlanInput, ScenarioRecommendation } from "./scenario-recommendation";
 export { looksInterrogative } from "./instruction-questions";
+export { alignRuntimeForDenseExecution } from "./runtime-engine";
 export {
   applyParameterEdits,
   planParameterEdits,

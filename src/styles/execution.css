@@ -642,6 +642,9 @@
   gap: 10px;
   margin: 0 23px 18px;
 }
+.execution-runtime-disclosure > summary {
+  display: none;
+}
 .analysis-visualization-stack {
   display: grid;
   gap: 12px;

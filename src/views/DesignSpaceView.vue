@@ -91,7 +91,7 @@ function displayedKnobValue(value: unknown, availability: string) {
       <StatusPill :value="report.evidence_tier" />
     </section>
 
-    <details class="panel design-visualization-disclosure">
+    <details class="panel design-visualization-disclosure" open>
       <summary class="panel-header">
         <h2>{{ t("候选对比图") }}</h2>
         <span>{{ t("按需查看") }}</span>

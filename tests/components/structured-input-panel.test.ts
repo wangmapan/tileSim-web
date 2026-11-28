@@ -325,6 +325,7 @@ describe("structured input panel", () => {
       "",
       "prefill",
       "decode",
+      "request",
     ]);
 
     const dynamic = mountPanel({
@@ -351,7 +352,18 @@ describe("structured input panel", () => {
       [...dynamic.get('select[aria-label="阶段 1"]').element.querySelectorAll("option")].map(
         (option) => (option as HTMLOptionElement).value,
       ),
-    ).toEqual(["request"]);
+    ).toEqual(["prefill", "decode", "request"]);
+  });
+
+  it("converts the request table to versioned dynamic requests when request is selected", async () => {
+    const mounted = mountPanel({ structuredInput: true });
+    await openModule(mounted.wrapper, "requests");
+    const phase = mounted.wrapper.get('select[aria-label="阶段 1"]');
+    await phase.setValue("request");
+    const parsed = JSON.parse(mounted.runtimeJson.value);
+    expect(parsed.engine_type).toBe("vllm");
+    expect(parsed.engine_semantic_version).toBe("vllm.0.6.semantic.v1");
+    expect(parsed.requests.every((row: { phase?: string }) => row.phase === "request")).toBe(true);
   });
 
   it("uses module cards to show one structured editor at a time", async () => {
@@ -461,14 +473,15 @@ describe("structured input panel", () => {
     const paths = wrapper
       .findAll(".structured-block--policy [data-input-path]")
       .map((node) => node.attributes("data-input-path"));
-    // The eight keys the quick controls already own must not appear; the nine
+    // The eight keys the quick controls already own must not appear; the ten
     // the knobs cannot reach are visible without any extra click.
     for (const key of ["max_batch_size", "batch_scheduler", "kv_admission_watermark"]) {
       expect(paths).not.toContain(`/custom_inputs/runtime_trace/policy/${key}`);
     }
     expect(paths).toContain("/custom_inputs/runtime_trace/policy/prefill_starvation_threshold_ps");
     expect(paths).toContain("/custom_inputs/runtime_trace/policy/kv_fragmentation_overhead");
-    expect(paths).toHaveLength(9);
+    expect(paths).toContain("/custom_inputs/runtime_trace/policy/max_batch_tokens");
+    expect(paths).toHaveLength(10);
   });
 
   it("shows backend defaults without writing omitted policy fields, then restores omission on clear", async () => {
@@ -515,7 +528,7 @@ describe("structured input panel", () => {
   it("keeps the advanced run-policy grid visible", () => {
     const { wrapper } = mountPanel({ structuredInput: true });
     expect(wrapper.find(".policy-advanced-toggle").exists()).toBe(false);
-    expect(wrapper.findAll(".structured-block--policy [data-input-path]")).toHaveLength(9);
+    expect(wrapper.findAll(".structured-block--policy [data-input-path]")).toHaveLength(10);
   });
 
   it("accepts a legal policy value", async () => {

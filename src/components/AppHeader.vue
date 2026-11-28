@@ -48,7 +48,7 @@ async function onImport(event) {
       <p>{{ t(headerKicker) }}</p>
       <div>
         <h1>
-          {{ state.view === "experiment" ? t("新建实验") : t(currentTitle) }}
+          {{ state.view === "experiment" ? t("确认并运行") : t(currentTitle) }}
         </h1>
       </div>
     </div>

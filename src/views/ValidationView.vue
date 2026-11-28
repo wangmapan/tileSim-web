@@ -104,7 +104,7 @@ function semanticHelp(field: string, value: unknown) {
       </ul>
     </section>
 
-    <details class="panel validation-evidence-disclosure" data-help-anchor="validation-details">
+    <details class="panel validation-evidence-disclosure" data-help-anchor="validation-details" open>
       <summary>
         <div>
           <h2>{{ t("详细依据") }}</h2>

@@ -5,6 +5,13 @@ export const coreEnglishCatalog: Readonly<Record<string, string>> = {
     "This is versioned runtime semantics for the simulation; it does not start an inference service. DES is per-request fidelity, while resolved fidelity comes from the run result.",
   "batch_scheduler 控制通用运行时；缺省为 decode_priority。":
     "batch_scheduler controls the generic runtime; the default is decode_priority.",
+  "稠密 DES 事件预算超限：网络反压回调预留已超过 1000 万事件。请减少并行卡数、层数、请求或 token 数，并检查所选网络域的反压区间上限。":
+    "The dense DES event budget is exceeded: reserved network backpressure callbacks exceed 10 million events. Reduce TP, layers, requests, or token counts, and check the selected network domain's pressure-interval limit.",
+  连续批处理: "Continuous batching",
+  前缀感知调度: "Prefix-aware scheduling",
+  在途批处理: "In-flight batching",
+  "分页 KV 缓存": "Paged KV cache",
+  容量感知调度: "Capacity-aware scheduling",
   "由所选画像调度；policy.batch_scheduler 不覆盖画像。先填写正数容量、请求 token、足额 KV 与 TP/参与设备。":
     "Scheduling follows the selected profile; policy.batch_scheduler does not override it. Fill positive capacities, request tokens, sufficient KV, and TP/participants first.",
   "回放按观测记录顺序，不会重新执行引擎调度；请勿将合成记录标作真实观测。":

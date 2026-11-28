@@ -116,7 +116,9 @@ export const executionReplayFabricRouteFixture = {
       timeline: [
         {
           request_id: "req-0",
+          collective_id: "collective-0",
           phase_id: "phase-0",
+          collective_algorithm: "ring",
           start_time_ps: "9007199254740993000",
           finish_time_ps: "9007199254740997000",
           actual_path: ["gpu-0", "switch-0", "gpu-1"],
