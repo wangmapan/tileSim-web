@@ -18,8 +18,9 @@ Agent Harness 阶段 5 local-dev 批处理已通过 `LOCAL_PHASE5_PASS`，但仍
 1. [`../AGENTS.md`](../AGENTS.md)：仓库规则与完整门禁。
 2. [`AI_HANDOFF.md`](AI_HANDOFF.md)：当前代码、阶段、风险和下一步。
 3. [`getting-started/AI_DEPLOYMENT_AND_HANDOFF.md`](getting-started/AI_DEPLOYMENT_AND_HANDOFF.md)：干净克隆、部署、验证与 AI 接手。
-4. [`getting-started/AI_FRONTEND_DEVELOPMENT_REFERENCE.md`](getting-started/AI_FRONTEND_DEVELOPMENT_REFERENCE.md)：**前端开发任务**的代码地图、状态归属、本机可跑命令与硬约束速查。
-5. 当前任务对应目录。
+4. [`getting-started/AI_QUICK_DEPLOY.md`](getting-started/AI_QUICK_DEPLOY.md)：从远端恢复 Web、Bridge 和独立 TileSim 后端并启动本地环境的最短路径。
+5. [`getting-started/AI_FRONTEND_DEVELOPMENT_REFERENCE.md`](getting-started/AI_FRONTEND_DEVELOPMENT_REFERENCE.md)：**前端开发任务**的代码地图、状态归属、本机可跑命令与硬约束速查。
+6. 当前任务对应目录。
 
 ## 目录分类
 
@@ -43,6 +44,7 @@ Agent Harness 阶段 5 local-dev 批处理已通过 `LOCAL_PHASE5_PASS`，但仍
 ### 接手与开发参考（`getting-started/`）
 
 - [`getting-started/AI_DEPLOYMENT_AND_HANDOFF.md`](getting-started/AI_DEPLOYMENT_AND_HANDOFF.md)：干净克隆、一键部署、图形启动器与常见故障。
+- [`getting-started/AI_QUICK_DEPLOY.md`](getting-started/AI_QUICK_DEPLOY.md)：AI 从远端恢复 Web、Bridge、独立后端仓库并启动本地环境的快速部署指南。
 - [`getting-started/AI_FRONTEND_DEVELOPMENT_REFERENCE.md`](getting-started/AI_FRONTEND_DEVELOPMENT_REFERENCE.md)：前端开发的接手一页图 ——
   代码地图（`views`/`features`/`stores`/`contracts` 边界）、路由 ↔ view 对照、状态归属（TanStack Query vs Pinia）、
   契约与生成物规则、**无 pnpm 环境的等价可跑命令**、实测门禁基线、本机特有的坑、按任务的文档路由与证据红线。

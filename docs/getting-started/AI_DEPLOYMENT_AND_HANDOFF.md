@@ -1,5 +1,7 @@
 # TileSim Web：AI 部署与接手手册
 
+> 新 AI 只需要快速从远端恢复并启动本地环境时，先读 [`AI_QUICK_DEPLOY.md`](AI_QUICK_DEPLOY.md)。本文保留完整部署、发布和交接背景。
+
 > 当前复核日期：2026-10-24
 >
 > 当前工作树部署状态：`deployment_ready_to_retry`（最近一次 102/102 CTest 已通过；此前启动器因把 Rust `target` 构建产物计入 Web 源码摘要而误报变化，现已修复）
