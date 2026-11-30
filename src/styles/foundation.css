@@ -435,12 +435,46 @@ summary:focus-visible {
   display: grid;
   gap: 4px;
 }
+.nav-group__items {
+  display: grid;
+  gap: 4px;
+}
+.nav-group-enter-active,
+.nav-group-leave-active {
+  overflow: hidden;
+  transition:
+    opacity var(--motion-disclosure) var(--ease-standard),
+    transform var(--motion-disclosure) var(--ease-standard);
+}
+.nav-group-enter-from,
+.nav-group-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
 .nav-caption {
-  margin: 0 9px 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 2px 9px 4px;
+  border: 0;
   color: var(--nav-muted);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
   font-size: var(--text-micro);
   font-weight: 600;
   letter-spacing: 0;
+}
+.nav-caption:hover,
+.nav-caption:focus-visible {
+  color: var(--nav-text);
+}
+.nav-caption svg {
+  flex: 0 0 auto;
+  opacity: 0.8;
 }
 .nav-link {
   display: grid;
@@ -588,32 +622,23 @@ summary:focus-visible {
   gap: 12px;
   min-width: 0;
 }
-.page-heading > p {
-  margin: 0;
-  padding-right: 12px;
-  border-right: 1px solid var(--line-strong);
-  color: var(--muted);
-  font-weight: 400;
-  letter-spacing: 0;
-  white-space: nowrap;
-}
 .page-heading h1 {
+  flex: none;
   margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: 0;
+  font-size: clamp(18px, 1.5vw, 24px);
+  font-weight: 650;
   line-height: 1.35;
+}
+.page-heading .page-run {
+  min-width: 0;
+  max-width: 28ch;
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid var(--line-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
-}
-.page-heading > div {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 10px;
-}
-.page-heading span {
   color: var(--muted);
-  font-size: var(--text-xs);
+  font: 500 var(--text-xs)/1.5 var(--font-mono);
 }
 @keyframes nav-group-in {
   from {
@@ -885,8 +910,8 @@ html[data-theme="custom"] .app-header {
   margin-top: 24px;
 }
 @media (max-width: 1180px) {
-  .page-heading > p {
-    display: none;
+  .page-heading .page-run {
+    max-width: 16ch;
   }
   .header-actions {
     gap: 2px;

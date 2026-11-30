@@ -18,6 +18,14 @@ from contracts.agent_orchestration_phase2.validator import ContractValidationErr
 from contracts.validation import RequestValidationError
 from services import run_intake as run_intake_service
 
+# Windows ignores the executable bit, so ``Path(server.__file__)`` doubled as a
+# stand-in CLI there. POSIX requires the execute bit, so use a real executable
+# stub instead. No test executes the stand-in: the process runner is always injected.
+_CLI_STANDIN_DIR = tempfile.TemporaryDirectory(prefix="tilesim-bridge-cli-")
+CLI_STANDIN = Path(_CLI_STANDIN_DIR.name) / "TileSimCLI"
+CLI_STANDIN.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+CLI_STANDIN.chmod(0o755)
+
 
 def trace_package_inspect_report(
     package_id: str = "synthetic-package",
@@ -1299,7 +1307,7 @@ class BridgeApiContractTest(unittest.TestCase):
         if key is not None:
             headers["Idempotency-Key"] = key
         with (
-            mock.patch.object(server, "TILESIM_CLI", Path(server.__file__)),
+            mock.patch.object(server, "TILESIM_CLI", CLI_STANDIN),
             mock.patch.object(server, "backend_identity", return_value={"versions_match": True}),
             mock.patch.object(
                 server,
@@ -1549,7 +1557,7 @@ class BridgeApiContractTest(unittest.TestCase):
         with (
             mock.patch.object(server.subprocess, "run", return_value=completed),
             mock.patch.object(server, "backend_identity", return_value=identity),
-            mock.patch.object(server, "TILESIM_CLI", Path(server.__file__)),
+            mock.patch.object(server, "TILESIM_CLI", CLI_STANDIN),
             mock.patch.object(server, "TILESIM_ROOT", Path(server.__file__).parent),
         ):
             status, payload, _ = self.request("/api/trace-packages")
@@ -1760,7 +1768,7 @@ class BridgeApiContractTest(unittest.TestCase):
             ("/api/week7/orchestration-example", "POST", "orchestration_example"),
         ]
         with (
-            mock.patch.object(server, "TILESIM_CLI", Path(server.__file__)),
+            mock.patch.object(server, "TILESIM_CLI", CLI_STANDIN),
             mock.patch.object(server, "backend_identity", return_value={"versions_match": True}),
             mock.patch.object(server, "execute_week7_operation", side_effect=lambda operation: responses[operation]),
         ):
@@ -1771,7 +1779,7 @@ class BridgeApiContractTest(unittest.TestCase):
 
     def test_week7_endpoint_fails_closed_on_backend_identity_mismatch(self) -> None:
         with (
-            mock.patch.object(server, "TILESIM_CLI", Path(server.__file__)),
+            mock.patch.object(server, "TILESIM_CLI", CLI_STANDIN),
             mock.patch.object(server, "backend_identity", return_value={"versions_match": False}),
             mock.patch.object(server, "execute_week7_operation") as execute,
         ):
@@ -1784,7 +1792,7 @@ class BridgeApiContractTest(unittest.TestCase):
         self.assertTrue(server.week7_operation_lock.acquire(blocking=False))
         try:
             with (
-                mock.patch.object(server, "TILESIM_CLI", Path(server.__file__)),
+                mock.patch.object(server, "TILESIM_CLI", CLI_STANDIN),
                 mock.patch.object(server, "backend_identity", return_value={"versions_match": True}),
             ):
                 status, payload, _ = self.request("/api/week7/calibration-example", method="POST")
@@ -1801,7 +1809,7 @@ class BridgeApiContractTest(unittest.TestCase):
             retryable=True,
         )
         with (
-            mock.patch.object(server, "TILESIM_CLI", Path(server.__file__)),
+            mock.patch.object(server, "TILESIM_CLI", CLI_STANDIN),
             mock.patch.object(server, "backend_identity", return_value={"versions_match": True}),
             mock.patch.object(server, "execute_week7_operation", side_effect=error),
         ):
@@ -2054,7 +2062,7 @@ class BridgeApiContractTest(unittest.TestCase):
                 results.append(result)
 
         with (
-            mock.patch.object(server, "TILESIM_CLI", Path(server.__file__)),
+            mock.patch.object(server, "TILESIM_CLI", CLI_STANDIN),
             mock.patch.object(server, "backend_identity", return_value={"versions_match": True}),
             mock.patch.object(
                 server,
@@ -3749,7 +3757,7 @@ class RunIntakeLoweringCliCallServiceTest(unittest.TestCase):
         return server.execution.run_intake_cli_validation(
             document,
             slot=server.week7_operation_lock if slot is None else slot,
-            tilesim_cli=Path(server.__file__) if tilesim_cli is None else tilesim_cli,
+            tilesim_cli=CLI_STANDIN if tilesim_cli is None else tilesim_cli,
             tilesim_root=self.tilesim_root if tilesim_root is None else tilesim_root,
             process_runner=process_runner,
         )
@@ -4050,7 +4058,7 @@ class RunIntakeLoweringCliCallServiceTest(unittest.TestCase):
         )
         command = captured["command"]
         self.assertEqual(len(command), 4)
-        self.assertEqual(Path(command[0]).resolve(), Path(server.__file__).resolve())
+        self.assertEqual(Path(command[0]).resolve(), CLI_STANDIN.resolve())
         self.assertEqual(command[1], "validate-run-intake")
         self.assertEqual(command[2], "--run-intake")
         staged = captured["staged_path"]

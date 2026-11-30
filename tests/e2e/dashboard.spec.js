@@ -587,6 +587,13 @@ test("workbench keeps bounded real-value previews and accessible analysis paths"
   });
   const failures = await openFixture(page, fixture, "overview");
   await page.setViewportSize({ width: 1100, height: 900 });
+  const preview = page.getByRole("list", { name: "通信域利用率摘要" }).getByRole("listitem");
+  await expect(preview).toHaveCount(6);
+  await expect(preview.first()).toHaveText(/domain-0-.*0%$/);
+  await expect(page.locator(".overview-network-table")).toBeHidden();
+  const details = page.getByText("查看预览明细（6/40 个域）", { exact: true });
+  await details.click();
+  await expect(page.locator(".overview-network-table")).toBeVisible();
   await expect(page.locator(".overview-domain-list tr")).toHaveCount(6);
   await expect(page.locator(".overview-domain-list tr").first()).toContainText("0%");
   await expect(page.locator(".overview-domain-list tr").last()).toContainText("domain-5-");
@@ -617,7 +624,7 @@ test("overview keeps a usable first-viewport comparison and keyboard route round
   const fixture = fixtureCase("synthetic-s1-s6-complete");
   addWeek8Contracts(fixture, "req-0");
   const failures = await openFixture(page, fixture, "overview");
-  const firstDomainRow = page.locator(".overview-domain-list tr").first();
+  const firstDomainRow = page.getByRole("list", { name: "通信域利用率摘要" }).getByRole("listitem").first();
   // Readiness: `openFixture` only waits for `domcontentloaded`, and the overview keeps mounting
   // sections for a few frames after that, so a single `boundingBox()` sample can land while the
   // list is detached mid re-render. Sample the geometry through a retrying read instead. The
@@ -637,6 +644,11 @@ test("overview keeps a usable first-viewport comparison and keyboard route round
       .not.toBeNull();
     expect(bounds.y + bounds.height).toBeLessThanOrEqual(900);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await expect(page.locator(".page-heading .page-run")).toHaveText(new RegExp(runId));
+    await expect(page.locator(".overview-stage .button--primary")).toHaveCount(1);
+    if (process.env.TILESIM_VISUAL_PHASE === "after" && width === 1440) {
+      await page.screenshot({ path: "runtime/visual-review/after/overview-report-1440.png" });
+    }
   }
   for (const [label, route] of [
     ["查看执行过程", "execution"],

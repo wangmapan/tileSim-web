@@ -319,54 +319,6 @@ function placementAssignmentLabel(assignments: typeof pdPlacementAssignments.val
         :tone="dashboardView.metrics.endToEndP95Ps.availability === 'available' ? 'accent' : 'muted'"
       />
     </section>
-    <nav class="metric-evidence-links" :aria-label="t('汇总指标证据')" data-help-anchor="metrics-evidence">
-      <ArtifactEvidenceLink
-        :source-path="dashboardView.metrics.throughputRequestsPerSecond.sourcePaths[0]"
-        label="吞吐证据"
-      />
-      <ArtifactEvidenceLink :source-path="dashboardView.metrics.ttftP95Ps.sourcePaths[0]" label="首 Token 延迟证据" />
-      <ArtifactEvidenceLink :source-path="dashboardView.metrics.tpotP95Ps.sourcePaths[0]" label="每 Token 延迟证据" />
-      <ArtifactEvidenceLink :source-path="dashboardView.metrics.endToEndP95Ps.sourcePaths[0]" label="端到端 P95 证据" />
-    </nav>
-
-    <ReportCoveragePanel section="metrics" :bundle="state.bundle" />
-
-    <details class="panel metrics-provenance" data-help-anchor="metrics-provenance">
-      <summary class="panel-header">
-        <div>
-          <h2>{{ t("指标来源与声明范围") }}</h2>
-          <small>{{ t("来源模式 · 校准级别 · 声明范围") }}</small>
-        </div>
-        <ChevronDown :size="17" />
-      </summary>
-      <dl class="metrics-pd-summary metrics-provenance-grid">
-        <div class="metrics-summary-item">
-          <dt>{{ t("来源模式") }}</dt>
-          <dd :class="provenanceValueClass(metricsTraceProvenance.source_mode)">
-            {{ provenanceLabel(metricsTraceProvenance.source_mode) }}
-          </dd>
-        </div>
-        <div class="metrics-summary-item">
-          <dt>{{ t("校准级别") }}</dt>
-          <dd :class="provenanceValueClass(metricsTraceProvenance.calibration_level)">
-            {{ provenanceLabel(metricsTraceProvenance.calibration_level) }}
-          </dd>
-        </div>
-        <div class="metrics-summary-item">
-          <dt>{{ t("声明范围") }}</dt>
-          <dd :class="provenanceValueClass(metricsTraceProvenance.allowed_claim_scope)">
-            {{ provenanceLabel(metricsTraceProvenance.allowed_claim_scope) }}
-          </dd>
-        </div>
-        <div class="metrics-summary-item">
-          <dt>{{ t("Trace 类型") }}</dt>
-          <dd :class="provenanceValueClass(metricsTraceProvenance.trace_kind)">
-            {{ provenanceLabel(metricsTraceProvenance.trace_kind) }}
-          </dd>
-        </div>
-      </dl>
-    </details>
-
     <details class="panel metrics-visualization-disclosure" open>
       <summary class="panel-header">
         <h2>{{ t("请求延迟分布") }}</h2>
@@ -378,7 +330,6 @@ function placementAssignmentLabel(assignments: typeof pdPlacementAssignments.val
     <article class="panel" data-help-anchor="metrics-requests">
       <header class="panel-header panel-header--row">
         <div>
-          <p class="section-kicker">{{ t("逐个请求") }}</p>
           <h2>{{ t("请求级结果") }}</h2>
           <InlineHelp :text="t('比较每个请求第一次开始响应、连续生成和全部完成所需的时间。')" />
         </div>
@@ -445,6 +396,54 @@ function placementAssignmentLabel(assignments: typeof pdPlacementAssignments.val
         </table>
       </div>
     </article>
+
+    <nav class="metric-evidence-links" :aria-label="t('汇总指标证据')" data-help-anchor="metrics-evidence">
+      <ArtifactEvidenceLink
+        :source-path="dashboardView.metrics.throughputRequestsPerSecond.sourcePaths[0]"
+        label="吞吐证据"
+      />
+      <ArtifactEvidenceLink :source-path="dashboardView.metrics.ttftP95Ps.sourcePaths[0]" label="首 Token 延迟证据" />
+      <ArtifactEvidenceLink :source-path="dashboardView.metrics.tpotP95Ps.sourcePaths[0]" label="每 Token 延迟证据" />
+      <ArtifactEvidenceLink :source-path="dashboardView.metrics.endToEndP95Ps.sourcePaths[0]" label="端到端 P95 证据" />
+    </nav>
+
+    <ReportCoveragePanel section="metrics" :bundle="state.bundle" />
+
+    <details class="panel metrics-provenance" data-help-anchor="metrics-provenance">
+      <summary class="panel-header">
+        <div>
+          <h2>{{ t("指标来源与声明范围") }}</h2>
+          <small>{{ t("来源模式 · 校准级别 · 声明范围") }}</small>
+        </div>
+        <ChevronDown :size="17" />
+      </summary>
+      <dl class="metrics-pd-summary metrics-provenance-grid">
+        <div class="metrics-summary-item">
+          <dt>{{ t("来源模式") }}</dt>
+          <dd :class="provenanceValueClass(metricsTraceProvenance.source_mode)">
+            {{ provenanceLabel(metricsTraceProvenance.source_mode) }}
+          </dd>
+        </div>
+        <div class="metrics-summary-item">
+          <dt>{{ t("校准级别") }}</dt>
+          <dd :class="provenanceValueClass(metricsTraceProvenance.calibration_level)">
+            {{ provenanceLabel(metricsTraceProvenance.calibration_level) }}
+          </dd>
+        </div>
+        <div class="metrics-summary-item">
+          <dt>{{ t("声明范围") }}</dt>
+          <dd :class="provenanceValueClass(metricsTraceProvenance.allowed_claim_scope)">
+            {{ provenanceLabel(metricsTraceProvenance.allowed_claim_scope) }}
+          </dd>
+        </div>
+        <div class="metrics-summary-item">
+          <dt>{{ t("Trace 类型") }}</dt>
+          <dd :class="provenanceValueClass(metricsTraceProvenance.trace_kind)">
+            {{ provenanceLabel(metricsTraceProvenance.trace_kind) }}
+          </dd>
+        </div>
+      </dl>
+    </details>
 
     <details class="panel metrics-diagnostics metrics-detail-disclosure" data-help-anchor="metrics-waits">
       <summary class="panel-header">

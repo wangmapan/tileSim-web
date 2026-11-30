@@ -93,8 +93,14 @@ export function currentTheme(): AppTheme {
 export function setAppearance(appearance: AppAppearance) {
   appearanceState.value = appearance;
   if (typeof window !== "undefined") window.localStorage.setItem(APPEARANCE_STORAGE_KEY, appearance);
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  root.classList.add("switching-appearance");
   applyAppearance(appearance);
   applyTheme(themeState.value);
+  // Resolve the new foregrounds and surfaces together before restoring hover transitions.
+  void root.offsetWidth;
+  root.classList.remove("switching-appearance");
 }
 
 export function toggleAppearance() {

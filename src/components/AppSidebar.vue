@@ -3,6 +3,8 @@ import {
   Activity,
   Braces,
   ChartNoAxesCombined,
+  ChevronDown,
+  ChevronRight,
   FlaskConical,
   Gauge,
   History,
@@ -14,7 +16,7 @@ import {
   ScanSearch,
   Workflow,
 } from "@lucide/vue";
-import { computed, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { navItems, useDashboard } from "../store/dashboard";
 import { useResultPageAccess } from "../features/result-surface";
 import { useI18n } from "../i18n";
@@ -40,6 +42,7 @@ const icons = {
   evidence_lab: ScanSearch,
   history: History,
 };
+const groupOpen = ref({});
 const navGroups = computed(() => {
   const groups = [];
   for (const item of navItems) {
@@ -52,6 +55,23 @@ const navGroups = computed(() => {
   }
   return groups;
 });
+
+function isGroupOpen(label) {
+  return groupOpen.value[label] ?? true;
+}
+
+function toggleGroup(label) {
+  groupOpen.value[label] = !isGroupOpen(label);
+}
+
+watch(
+  () => state.view,
+  (view) => {
+    const activeItem = navItems.find((item) => item.id === view);
+    if (activeItem) groupOpen.value[activeItem.group] = true;
+  },
+  { immediate: true },
+);
 const bridgeDetail = computed(() => {
   const health = state.bridge.identity;
   if (!health) return t("未连接本地执行服务");
@@ -89,20 +109,33 @@ const bridgeDetail = computed(() => {
 
     <nav :aria-label="t('主导航')">
       <section v-for="group in navGroups" :key="group.label" class="nav-group">
-        <p class="nav-caption">{{ t(group.label) }}</p>
         <button
-          v-for="item in group.items"
-          :key="item.id"
-          class="nav-link"
-          :class="{ active: state.view === item.id, 'is-disabled': access[item.id] && !access[item.id].enabled }"
-          :disabled="Boolean(access[item.id] && !access[item.id].enabled)"
-          :aria-current="state.view === item.id ? 'page' : undefined"
-          :title="access[item.id] && !access[item.id].enabled ? t(access[item.id].reason) : t(item.description)"
-          @click="access[item.id]?.enabled !== false && setView(item.id)"
+          class="nav-caption"
+          type="button"
+          :aria-expanded="isGroupOpen(group.label)"
+          @click="toggleGroup(group.label)"
         >
-          <component :is="icons[item.id]" :size="18" stroke-width="1.8" />
-          <strong>{{ t(item.label) }}</strong>
+          <span>{{ t(group.label) }}</span>
+          <ChevronDown v-if="isGroupOpen(group.label)" :size="14" aria-hidden="true" />
+          <ChevronRight v-else :size="14" aria-hidden="true" />
         </button>
+        <Transition name="nav-group">
+          <div v-show="isGroupOpen(group.label)" class="nav-group__items">
+            <button
+              v-for="item in group.items"
+              :key="item.id"
+              class="nav-link"
+              :class="{ active: state.view === item.id, 'is-disabled': access[item.id] && !access[item.id].enabled }"
+              :disabled="Boolean(access[item.id] && !access[item.id].enabled)"
+              :aria-current="state.view === item.id ? 'page' : undefined"
+              :title="access[item.id] && !access[item.id].enabled ? t(access[item.id].reason) : t(item.description)"
+              @click="access[item.id]?.enabled !== false && setView(item.id)"
+            >
+              <component :is="icons[item.id]" :size="18" stroke-width="1.8" />
+              <strong>{{ t(item.label) }}</strong>
+            </button>
+          </div>
+        </Transition>
       </section>
     </nav>
 
