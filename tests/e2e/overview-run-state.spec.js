@@ -96,7 +96,7 @@ test("a failed run exposes keyboard-accessible diagnostics and its partial metri
   await state.locator("summary").focus();
   await page.keyboard.press("Enter");
   await expect(state.getByText("stack frame 42")).toBeVisible();
-  await expect(page.getByRole("button", { name: "查看性能指标" })).toBeVisible();
-  await page.getByRole("button", { name: "查看性能指标" }).click();
+  await expect(page.getByRole("button", { name: "查看性能与瓶颈" })).toBeVisible();
+  await page.getByRole("button", { name: "查看性能与瓶颈" }).click();
   await expect(page).toHaveURL(new RegExp(`/metrics\\?run=${runId}$`));
 });

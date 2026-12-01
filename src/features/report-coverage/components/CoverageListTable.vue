@@ -4,6 +4,7 @@ import RecordPager from "../../../components/ui/RecordPager.vue";
 import { useRecordPage } from "../../../components/ui/useRecordPage";
 import { useI18n } from "../../../i18n";
 import type { CoverageCell, CoverageList } from "../types";
+import { coverageAvailabilityImpact, coverageFieldLabel, coverageListLabel } from "../display";
 import AvailabilityBadge from "./AvailabilityBadge.vue";
 
 const props = defineProps<{ list: CoverageList }>();
@@ -24,14 +25,18 @@ const rows = computed(() =>
 );
 const { page, pages, visibleRecords } = useRecordPage(rows);
 const available = computed(() => props.list.availability === "available");
+
+function emptyNote() {
+  return available.value ? t("当前没有这类记录。") : coverageAvailabilityImpact(props.list.availability);
+}
 </script>
 
 <template>
   <section class="coverage-list">
     <header class="coverage-list__header">
       <div>
-        <h4>{{ t(props.list.title) }}</h4>
-        <p v-if="props.list.description">{{ t(props.list.description) }}</p>
+        <h4>{{ coverageListLabel(props.list.title) }}</h4>
+        <p v-if="props.list.availability !== 'available'">{{ coverageAvailabilityImpact(props.list.availability) }}</p>
       </div>
       <span class="coverage-list__count">{{ t("{count} 条", { count: props.list.records.length }) }}</span>
     </header>
@@ -46,7 +51,7 @@ const available = computed(() => props.list.availability === "available");
               scope="col"
               :class="{ numeric: column.numeric, mono: column.mono }"
             >
-              {{ column.label }}
+              {{ coverageFieldLabel(column.label) }}
             </th>
           </tr>
         </thead>
@@ -67,7 +72,7 @@ const available = computed(() => props.list.availability === "available");
     </div>
     <div v-else class="coverage-empty">
       <AvailabilityBadge v-if="!available" :availability="props.list.availability" compact />
-      <p>{{ t(props.list.emptyNote) }}</p>
+      <p>{{ emptyNote() }}</p>
     </div>
     <RecordPager v-model:page="page" :pages="pages" :label="t('{title} 分页', { title: t(props.list.title) })" />
   </section>

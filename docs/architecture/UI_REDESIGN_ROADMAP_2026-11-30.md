@@ -732,9 +732,30 @@ Bridge 和后端不因为纯页面样式改动而重新生成契约。涉及请�
 - 去掉整页背景网格、概览指标框与通信域摘要行线。History 空状态只显示状态和对应操作；Validation 用标题、计数和间距组织详细依据。原始证据页直接从工件选择开始，保留搜索、完整复制、身份校验与 Pointer 定位。
 - 全量 Vitest 1568 项通过、23 项跳过。7 项桌面 Chrome 回归通过，覆盖三个桌面宽度的概览首屏、键盘下钻、History 刷新、验证缺口、绑定工件的证据深链以及缺失 Pointer 的持久提示。
 
+### 第十二轮：分析入口收敛与用户层/诊断层分离（2026-12-01）
+
+- 六个分析入口按用户任务重新分层。执行过程改名为「执行与资源」，性能指标改名为「性能与瓶颈」。
+- 「网络与通信」和「慢请求原因」仍保留原路由、Agent 页面身份和证据深链，但从普通用户侧边栏隐藏，作为性能工作区的专业下钻目标。后续整合页应复用现有指标、通信和归因模型，不删除原始证据能力。
+- 「结果可信度」继续保留独立入口。它回答结果可以支持到什么范围，覆盖所有分析页，不与某一类性能数据合并。Overview 的入口改为「查看结果边界」，主瓶颈入口改为「查看原因」。
+- 普通用户层只显示结果、影响、状态和下一步。`source path`、JSON Pointer、schema identity、SHA-256、`status = ...`、`derivation`、raw check ID、后端原文、Profile lineage 和 Worker 索引状态归入诊断详情或原始证据页。
+- `available`、真实 `0`、`missing`、`expected_absence`、`not_covered`、`unsupported schema` 和 `not applicable` 继续保持独立语义。显示层将 `sample_unavailable` 转译为「当前没有足够样本比较请求级延迟」等用户语言，原始状态只在诊断上下文保留。
+- `requested fidelity` 与 `resolved fidelity` 继续分别保留。用户层表达为「请求的模拟精度」与「实际使用的模拟精度」，原始字段赋值只在诊断详情展示。
+- 本轮只完成导航入口和用户文案的第一步收敛，未改变路由契约、报告字段、EvidenceRef、SHA 校验、Pointer 定位或原始 JSON 能力。
+
 ### 下一批
 
-- 进入阶段 6，按桌面验收矩阵复核其余分析页面。
+- 将 `/metrics` 组织为「总体指标 / 通信瓶颈 / 慢请求原因」三个同页下钻区域，优先复用现有 `/fabric` 与 `/attribution` 页面模型。
+- 收敛 `ReportCoveragePanel` 和 `CoverageListTable` 的默认文案与字段标签，默认展示「数据完整度」和对用户影响，原始字段名与 source path 仅在诊断详情出现。
+- 继续清理 Execution、Validation、Fabric、Attribution 页面中的后端原文、技术字段和内部状态码，同时保留受控诊断入口。
+- 按桌面验收矩阵复核重命名后的入口、旧深链、键盘导航、双语和证据链接。
+
+### 第十三轮实施（2026-12-01）
+
+- Report coverage 默认层改为「数据完整度」，展示可用信息数量、用户可读字段名称和缺失信息对结果判断的影响。
+- `source path`、JSON Pointer、原始字段名、EvidenceRef 和后端补充说明移入每个覆盖分组的「查看技术详情」中。列表诊断层保留原始列索引和工件入口，五态 availability 仍分别显示。
+- 空列表统一使用「当前没有这类记录」，避免把后端字段名和内部实现说明带入普通用户路径。
+- 性能与瓶颈页已提供通信瓶颈和慢请求原因的轻量下钻入口，Fabric 与 Attribution 的原路由、深链和 Agent page identity 继续有效。
+- 受影响的覆盖、指标和导航组件测试通过，`vue-tsc --noEmit`、变更文件格式检查和 `git diff --check` 通过。全量门禁与桌面 Chrome 回归待本轮收尾执行。
 
 ## 12. 参考文档
 

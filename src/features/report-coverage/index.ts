@@ -7,6 +7,7 @@ export {
   availabilityTone,
 } from "./model-api";
 export type { AvailabilityTone } from "./model-api";
+export { coverageAvailabilityImpact, coverageFieldLabel, coverageGroupLabel, coverageListLabel } from "./display";
 export {
   buildCoverage,
   buildEnvelopeCoverage,

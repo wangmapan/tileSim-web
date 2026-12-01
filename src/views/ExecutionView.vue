@@ -232,7 +232,7 @@ async function exportInterpretationReport() {
 <template>
   <EmptyState
     v-if="!hasResult"
-    title="还没有执行过程可看"
+    title="还没有执行结果可看"
     description="请先打开一次已完成的实验，或运行一个新实验。"
     action-label="新建实验"
     action-to="/experiment"
@@ -241,7 +241,7 @@ async function exportInterpretationReport() {
     <section class="panel execution-map-panel">
       <header class="panel-header panel-header--row">
         <div>
-          <h2>{{ t("请求执行路线") }}</h2>
+          <h2>{{ t("执行与资源") }}</h2>
         </div>
         <div class="execution-map-actions">
           <div class="panel-count">

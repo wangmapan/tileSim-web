@@ -29,6 +29,34 @@ export const reportCoverageEnglishCatalog: Readonly<Record<string, string>> = {
   是: "Yes",
   否: "No",
   报告字段覆盖: "Reported field coverage",
+  数据完整度: "Data completeness",
+  "{available}/{total} 项信息可用": "{available} of {total} information items available",
+  运行结果的数据完整度: "Run-result data completeness",
+  性能结果的数据完整度: "Performance-result data completeness",
+  结果边界的数据完整度: "Result-boundary data completeness",
+  慢请求原因的数据完整度: "Slow-request-cause data completeness",
+  执行记录的数据完整度: "Execution-record data completeness",
+  "查看哪些结果已经提供，以及缺少信息会影响什么判断。":
+    "See which results are available and how missing information affects interpretation.",
+  "查看哪些性能信息可以直接比较，以及哪些请求缺少足够样本。":
+    "See which performance signals can be compared and which requests lack enough samples.",
+  "查看结果可以支持到什么范围，以及仍需注意的限制。":
+    "See the range the result can support and the remaining limitations.",
+  "查看慢请求原因的依据是否完整，以及哪些原因仍待确认。":
+    "See whether the evidence for slow requests is complete and which causes remain unconfirmed.",
+  "查看执行记录是否足以还原本次运行的关键过程。":
+    "See whether the execution record is sufficient to reconstruct the key parts of this run.",
+  "信息已提供，可以直接阅读。": "Information is available for direct reading.",
+  "这部分内容不属于当前请求范围，不影响已提供结果。":
+    "This information is outside the current request scope and does not affect the reported result.",
+  "当前仿真范围没有覆盖这部分内容，相关比较会受限。":
+    "The current simulation scope does not cover this information, so related comparisons are limited.",
+  "报告缺少这部分内容，相关判断需要谨慎。":
+    "The report is missing this information, so related conclusions require care.",
+  "当前版本无法读取这部分内容，可在原始记录中查看。":
+    "This version cannot read this information. Check the raw record for details.",
+  相关信息: "Related information",
+  相关记录: "Related records",
   "生产适用性需单独验证。": "Production use requires separate validation.",
   未覆盖环节数: "Stages outside coverage",
   详细依据: "Supporting evidence",
@@ -41,6 +69,7 @@ export const reportCoverageEnglishCatalog: Readonly<Record<string, string>> = {
   "（未写出）": "(not written)",
   "（空列表）": "(empty list)",
   "报告提供了该列表，但条目数为 0。": "The report provided this list, but it has 0 entries.",
+  "当前没有这类记录。": "There are no records of this type.",
   后端未写出该字段: "The backend did not write this field",
   "后端未提供逐窗口 stream_records。": "The backend provided no per-window stream_records.",
 

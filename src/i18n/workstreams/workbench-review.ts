@@ -22,6 +22,15 @@ export const workbenchReviewEnglishCatalog: Readonly<Record<string, string>> = {
   "延迟沿用报告字段，不相加解释为请求耗时。":
     "Delays retain their reported meaning; they are not summed into request latency.",
   查看网络与通信: "Inspect the network",
+  性能诊断: "Performance diagnosis",
+  性能下钻: "Performance drill-down",
+  "先看整体速度，再定位通信等待和慢请求原因。":
+    "Start with overall speed, then locate communication waits and slow-request causes.",
+  查看通信瓶颈: "View communication bottlenecks",
+  查看慢请求原因: "View slow-request causes",
+  请求表现: "Request performance",
+  "比较每个请求开始响应、连续生成和完成所需的时间。":
+    "Compare the time each request takes to start responding, generate continuously, and complete.",
   "按报告顺序显示前 {count} 个域；占用不等于拥塞或瓶颈排名。":
     "First {count} domains in report order. Utilization is not a congestion or bottleneck ranking.",
   尚无通信域占用记录: "No domain utilization records",

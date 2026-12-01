@@ -135,7 +135,7 @@ const primarySubsystemName = computed(() => {
               :class="failedRun ? 'button--secondary' : 'button--primary'"
               @click="setView('attribution')"
             >
-              {{ t("查看归因证据") }}<ArrowRight :size="16" />
+              {{ t("查看原因") }}<ArrowRight :size="16" />
             </button>
           </article>
           <article v-else class="finding-panel">
@@ -185,12 +185,12 @@ const primarySubsystemName = computed(() => {
 
       <nav class="overview-analysis-index" :aria-label="t('分析路径')" data-help-anchor="overview-actions">
         <button v-if="access.execution?.enabled !== false" class="button" @click="setView('execution')">
-          {{ t("查看执行过程") }}<Workflow :size="16" />
+          {{ t("查看执行与资源") }}<Workflow :size="16" />
         </button>
         <button v-if="access.metrics?.enabled !== false" class="button" @click="setView('metrics')">
-          {{ t("查看性能指标") }}<ArrowRight :size="16" />
+          {{ t("查看性能与瓶颈") }}<ArrowRight :size="16" />
         </button>
-        <button class="button" @click="setView('validation')">{{ t("结果可信度") }}</button>
+        <button class="button" @click="setView('validation')">{{ t("查看结果边界") }}</button>
         <button v-if="state.isDemo" class="button" @click="setView('history')">{{ t("打开已有运行") }}</button>
       </nav>
 

@@ -25,7 +25,7 @@ describe("Overview report selection during server rendering", () => {
   it("retains metric-only imports and the populated built-in demo with no run ID", async () => {
     applyBundle({ metrics: demoBundle.metrics });
     const imported = await renderToString(h(OverviewView));
-    expect(imported).toContain("查看性能指标");
+    expect(imported).toContain("查看性能与瓶颈");
     expect(imported).not.toContain("尚未载入运行报告");
     applyBundle(demoBundle, { isDemo: true });
     const demo = await renderToString(h(OverviewView));

@@ -46,6 +46,7 @@ const groupOpen = ref({});
 const navGroups = computed(() => {
   const groups = [];
   for (const item of navItems) {
+    if (item.visible === false) continue;
     let group = groups.find((entry) => entry.label === item.group);
     if (!group) {
       group = { label: item.group, items: [] };

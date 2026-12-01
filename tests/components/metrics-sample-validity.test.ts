@@ -57,7 +57,7 @@ describe("request metric sample validity", () => {
     });
     expect(wrapper.text()).toContain("0 ps");
     expect(wrapper.text()).toContain("有效样本");
-    expect(wrapper.text()).toContain("未采样");
+    expect(wrapper.text()).toContain("当前没有足够样本比较");
     expect(wrapper.text()).toContain("不可用");
     expect(wrapper.text()).toContain("9,007.2 s");
     expect(wrapper.text()).toContain("remote 4 ps");

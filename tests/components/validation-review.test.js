@@ -95,6 +95,9 @@ describe("validation report review", () => {
       .find((item) => item.text().includes("Individual validation records"));
     await checks.get("summary").trigger("click");
     expect(checks.get(".check-row a").attributes("data-source")).toBe("validation:/checks/0");
-    expect(details.get(".coverage-panel").text()).toContain("evidence_refs");
+    const coverage = details.get(".coverage-panel");
+    const checkCoverage = coverage.get('[data-coverage-group="validation-checks-refs"] .coverage-diagnostics');
+    await checkCoverage.get("summary").trigger("click");
+    expect(checkCoverage.text()).toContain("evidence_refs");
   });
 });

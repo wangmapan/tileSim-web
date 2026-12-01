@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronDown, TimerReset } from "@lucide/vue";
+import { ArrowRight, ChevronDown, Network, Target, TimerReset } from "@lucide/vue";
 import { computed } from "vue";
 import EmptyState from "../components/EmptyState.vue";
 import InlineHelp from "../components/InlineHelp.vue";
@@ -20,7 +20,7 @@ import {
 import { useEvidenceSelectionStore } from "../stores/evidence-selection";
 import { availabilityDescription, availabilityLabel, ReportCoveragePanel } from "../features/report-coverage";
 
-const { state, dashboardView } = useDashboard();
+const { state, dashboardView, setView } = useDashboard();
 const { t } = useI18n();
 const evidenceSelection = useEvidenceSelectionStore();
 const requestLatencyVisualization = computed(() => buildRequestLatencyVisualization(state.bundle.metrics));
@@ -76,7 +76,7 @@ function requestSampleState(request: RequestMetric, field: RequestLatencyField) 
       : field === "tpot_ps"
         ? request.has_tpot_sample
         : request.has_end_to_end_latency_sample;
-  if (flag === false) return "未采样";
+  if (flag === false) return "当前没有足够样本比较";
   if (flag === true && isLosslessInteger(request[field])) {
     const provenance = request.metric_provenance?.[field];
     const source = request[`${field}_source`];
@@ -104,7 +104,7 @@ function requestSampleState(request: RequestMetric, field: RequestLatencyField) 
 
 function requestLatency(request: RequestMetric, field: RequestLatencyField) {
   const stateLabel = requestSampleState(request, field);
-  if (stateLabel === "未采样" || stateLabel === "不可用") return stateLabel;
+  if (stateLabel === "当前没有足够样本比较" || stateLabel === "不可用") return stateLabel;
   return formatPicoseconds(request[field]);
 }
 
@@ -285,12 +285,28 @@ function placementAssignmentLabel(assignments: typeof pdPlacementAssignments.val
 <template>
   <EmptyState
     v-if="!state.bundle.metrics"
-    title="还没有性能结果"
+    title="还没有性能与瓶颈结果"
     description="请先打开一次已完成的实验，或运行一个新实验。"
     action-label="新建实验"
     action-to="/experiment"
   />
   <div v-else class="view-stack">
+    <section class="analysis-page-intro" data-help-anchor="metrics-heading">
+      <div>
+        <p class="section-kicker">{{ t("性能诊断") }}</p>
+        <h1>{{ t("性能与瓶颈") }}</h1>
+        <p>{{ t("先看整体速度，再定位通信等待和慢请求原因。") }}</p>
+      </div>
+      <nav class="analysis-page-intro__links" :aria-label="t('性能下钻')">
+        <button type="button" class="text-button" @click="setView('fabric')">
+          <Network :size="15" />{{ t("查看通信瓶颈") }}<ArrowRight :size="15" />
+        </button>
+        <button type="button" class="text-button" @click="setView('attribution')">
+          <Target :size="15" />{{ t("查看慢请求原因") }}<ArrowRight :size="15" />
+        </button>
+      </nav>
+    </section>
+
     <section class="stat-grid" data-help-anchor="metrics-summary">
       <StatCard
         :label="t('吞吐')"
@@ -330,8 +346,8 @@ function placementAssignmentLabel(assignments: typeof pdPlacementAssignments.val
     <article class="panel" data-help-anchor="metrics-requests">
       <header class="panel-header panel-header--row">
         <div>
-          <h2>{{ t("请求级结果") }}</h2>
-          <InlineHelp :text="t('比较每个请求第一次开始响应、连续生成和全部完成所需的时间。')" />
+          <h2>{{ t("请求表现") }}</h2>
+          <InlineHelp :text="t('比较每个请求开始响应、连续生成和完成所需的时间。')" />
         </div>
         <div class="panel-count">
           <TimerReset :size="16" />{{
@@ -781,3 +797,35 @@ function placementAssignmentLabel(assignments: typeof pdPlacementAssignments.val
     </details>
   </div>
 </template>
+
+<style scoped>
+.analysis-page-intro {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 2px;
+}
+.analysis-page-intro h1 {
+  margin: 4px 0 0;
+  font-size: clamp(24px, 2.4vw, 34px);
+  line-height: 1.2;
+}
+.analysis-page-intro p:not(.section-kicker) {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.analysis-page-intro__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  justify-content: flex-end;
+}
+.analysis-page-intro__links .text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+</style>

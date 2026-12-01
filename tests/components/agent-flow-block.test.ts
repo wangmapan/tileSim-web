@@ -166,7 +166,7 @@ describe("Agent flow typed block", () => {
         ],
       },
     });
-    expect(wrapper.text()).toContain("性能指标");
+    expect(wrapper.text()).toContain("性能与瓶颈");
     expect(wrapper.text()).toContain("网络与通信");
     expect(wrapper.text()).not.toContain("metrics");
     expect(wrapper.text()).not.toContain("fabric");

@@ -651,9 +651,9 @@ test("overview keeps a usable first-viewport comparison and keyboard route round
     }
   }
   for (const [label, route] of [
-    ["查看执行过程", "execution"],
-    ["查看性能指标", "metrics"],
-    ["结果可信度", "validation"],
+    ["查看执行与资源", "execution"],
+    ["查看性能与瓶颈", "metrics"],
+    ["查看结果边界", "validation"],
   ]) {
     const button = page.locator(".overview-analysis-index").getByRole("button", { name: label, exact: true });
     await expect(button).toHaveCount(1);

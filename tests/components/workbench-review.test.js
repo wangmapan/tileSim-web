@@ -116,7 +116,7 @@ describe("overview workbench", () => {
   it("retains one overview control per analysis destination", () => {
     const wrapper = mount(OverviewView);
     const labels = wrapper.findAll("button").map((button) => button.text());
-    for (const label of ["查看执行过程", "查看性能指标", "结果可信度", "查看网络与通信"]) {
+    for (const label of ["查看执行与资源", "查看性能与瓶颈", "查看结果边界", "查看网络与通信"]) {
       expect(labels.filter((text) => text === label)).toHaveLength(1);
     }
   });
