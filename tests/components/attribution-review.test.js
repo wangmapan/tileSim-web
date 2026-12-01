@@ -57,6 +57,9 @@ describe("attribution evidence presentation", () => {
     }));
     const wrapper = await openReview();
     const rows = wrapper.findAll(".ranking-row");
+    expect(wrapper.get(".attribution-primary-cause .evidence-stub").attributes("data-source")).toBe(
+      "tail-cause-chain:/attribution_ranking/4",
+    );
     expect(rows[0].get(".rank-bar span").element.style.width).toBe("0%");
     expect(rows[0].text()).toContain("0%");
     expect(rows[1].find(".rank-bar span").exists()).toBe(false);
@@ -71,6 +74,27 @@ describe("attribution evidence presentation", () => {
     expect(rows[0].text()).toContain("9,007,199,254,740,993");
     expect(rows.map((row) => row.get(".rank-index").text())).toEqual(["5", "4", "3", "2", "1"]);
     expect(wrapper.get(".attribution-primary-summary").text()).toContain("不代表真实系统准确率");
+  });
+
+  it("highlights only an unambiguous reported causal leader and preserves an explicit zero share", async () => {
+    const output = { subsystem: "S8", rank: 1 };
+    const leader = { subsystem: "S0", rank: "1", component_code: "reported-leader", share: 0 };
+    state.bundle.tail.attribution_ranking = [output, leader];
+    const wrapper = await openReview();
+    const headline = () => wrapper.find(".attribution-primary-cause");
+    expect(headline().text()).toContain("reported-leader");
+    expect(headline().text()).toContain("0%");
+    state.bundle.tail.attribution_ranking = [{ ...leader, share: undefined }];
+    await wrapper.vm.$nextTick();
+    expect(headline().text()).not.toContain("0%");
+    for (const entries of [[leader, { ...leader, subsystem: "S1" }], [{ ...leader, rank: 2 }], [output]]) {
+      state.bundle.tail.attribution_ranking = entries;
+      await wrapper.vm.$nextTick();
+      expect(headline().exists()).toBe(false);
+    }
+    setLocale("en-US");
+    await wrapper.vm.$nextTick();
+    expect(wrapper.get(".attribution-output-disclosure > summary").text()).not.toContain("条记录");
   });
 
   it("paginates original evidence positions and defers audit and cause details", async () => {
@@ -90,6 +114,7 @@ describe("attribution evidence presentation", () => {
       title: `cause-${index}`,
     }));
     const wrapper = await openReview();
+    expect(wrapper.get(".attribution-primary-cause").text()).toContain("component-0");
     expect(wrapper.findAll(".ranking-row")).toHaveLength(25);
     expect(wrapper.findAll(".attribution-output-plane tbody tr")).toHaveLength(1);
     expect(wrapper.findAll(".attribution-audit-grid, .cause-chain li")).toHaveLength(0);

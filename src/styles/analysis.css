@@ -542,6 +542,21 @@
 .attribution-intro > div {
   min-width: 0;
 }
+.attribution-intro:has(.attribution-primary-cause) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+}
+.attribution-primary-cause {
+  display: grid;
+  gap: 5px;
+  overflow-wrap: anywhere;
+}
+.attribution-primary-cause > strong {
+  font: 600 var(--text-lg) var(--font-mono);
+}
+.attribution-primary-cause > span {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
 .attribution-reading-note {
   grid-column: 1 / -1;
   padding-top: 10px;
@@ -561,6 +576,9 @@
 .attribution-ranking-table {
   min-width: 860px;
   table-layout: fixed;
+}
+.attribution-table-scroll thead th {
+  color: var(--ink-soft);
 }
 .attribution-ranking-table th {
   text-transform: none;

@@ -2643,6 +2643,10 @@ test("S0-S6 attribution chart and S7-S9 output records remain visibly partitione
   await causalPanel.locator(".visualization-data > summary").click();
   await expect(causalPanel.locator(".visualization-table-scroll tbody tr")).toHaveCount(1);
   await expect(causalPanel.locator(".visualization-table-scroll tbody tr")).toContainText("S6");
+  await expect(page.locator(".attribution-output-plane")).toBeHidden();
+  await page.locator(".attribution-output-disclosure > summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".attribution-output-plane")).toBeVisible();
   await expect(page.locator(".attribution-output-plane tbody tr")).toHaveCount(3);
   await expect(page.locator(".attribution-output-plane tbody")).toContainText("统一仿真内核模块");
   await expect(page.locator(".attribution-output-plane tbody")).toContainText("校准验证与指标归因模块");

@@ -24,10 +24,12 @@ export const attributionReviewEnglishCatalog: Readonly<Record<string, string>> =
   "直接展示归因报告的审计结论；守恒通过不代表传播链完整。":
     "Shows the reported audit result; conservation does not establish complete propagation.",
   有序解释: "Ordered explanation",
+  "{count} 条记录": "{count} records",
   "{count} 条原因记录": "{count} cause records",
   报告贡献项: "Reported contributions",
   "保留报告顺序与原始排名；份额条使用固定 0–100% 范围，不重新归一化。":
     "Preserves report order and original ranks. Share bars use a fixed 0–100% range without renormalization.",
+  报告排名第一的贡献项: "Top-ranked reported contribution",
   报告排名: "Reported rank",
   贡献项与说明: "Contribution and detail",
   报告份额: "Reported share",
