@@ -1897,6 +1897,12 @@ async function expectNoUnexpectedTextOverflow(page) {
         }
         const style = getComputedStyle(element);
         if (style.clip !== "auto") return false;
+        if (
+          element.matches(".page-run") &&
+          style.textOverflow === "ellipsis" &&
+          element.title === element.textContent.trim()
+        )
+          return false;
         if (["auto", "scroll"].includes(style.overflowX)) return false;
         return element.scrollWidth > element.clientWidth + 1;
       })
@@ -2038,6 +2044,32 @@ test("synthetic evidence view is stable, accessible, and field-complete", async 
   await expect(page).toHaveScreenshot(`synthetic-evidence-${testInfo.project.name}.png`, { fullPage: true });
 });
 
+test("validation scope leads to the reported gap in the same run", async ({ page }) => {
+  const fixture = fixtureCase("synthetic-s1-s6-complete");
+  fixture.reports.validation.claim_scope_summary = "Only the reported synthetic workload is covered.";
+  const failures = await openFixture(page, fixture, "validation");
+  const scope = page.locator('[data-help-anchor="validation-scope"]');
+  await expect(scope).toContainText(fixture.reports.validation.claim_scope_summary);
+  await expect(scope.locator('[data-help-anchor="validation-gaps"] dd')).toHaveText("1");
+  for (const width of [1180, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(scope.locator("h2")).toBeInViewport();
+    await expectNoUnexpectedTextOverflow(page);
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations.filter((item) => ["serious", "critical"].includes(item.impact))).toEqual([]);
+    if (width === 1180) await page.getByRole("button", { name: "切换到深色模式" }).click();
+  }
+  const gaps = page.locator(".gap-panel");
+  await expect(gaps).toBeHidden();
+  await page.locator(".validation-evidence-disclosure > summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(gaps).toBeVisible();
+  await gaps.getByRole("link").click();
+  await expect(page).toHaveURL(/raw-evidence\?run=run-fixture-f1&evidence_artifact=validation/);
+  await expect(page.locator(".artifact-evidence-target")).toContainText("/open_gaps/0");
+  expect(failures).toEqual([]);
+});
+
 test("semantic glossary stays bilingual and traceable across the five primary result pages", async ({ page }) => {
   const fixture = fixtureCase("synthetic-s1-s6-complete");
   fixture.reports.validation.trace_provenance.trace_kind = "future_trace_kind";
@@ -2069,6 +2101,7 @@ test("semantic glossary stays bilingual and traceable across the five primary re
 
   await page.goto(`/fabric?run=${runId}`, { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("heading", { name: "Longest communication wait" })).toBeVisible();
+  await page.locator(".fabric-visualization-disclosure > summary").click();
   const fabricDetails = page.locator(".visualization-data").first();
   await fabricDetails.locator("summary").click();
   await expect(fabricDetails).toContainText("Field presentation method");
@@ -2086,7 +2119,7 @@ test("semantic glossary stays bilingual and traceable across the five primary re
   await page.goto(`/validation?run=${runId}`, { waitUntil: "domcontentloaded" });
   await expect(page.locator(".provenance-grid")).toContainText("Input source mode");
   await expect(page.locator(".provenance-grid")).toContainText("Calibration level");
-  await expect(page.locator(".provenance-grid")).toContainText("Allowed claim scope");
+  await expect(page.locator(".validation-claim")).toContainText("Allowed claim scope");
   await expect(page.locator(".provenance-grid")).toContainText("Technical field: calibration_level = uncalibrated");
   await expect(page.locator("html")).toHaveAttribute("data-appearance", "dark");
   await expectNoUnexpectedTextOverflow(page);
@@ -2532,6 +2565,10 @@ test("hash-bound evidence links locate JSON Pointers and survive reload", async 
   await expect(page.locator(".artifact-virtual-line--active")).toContainText("throughput_requests_per_second");
 
   await page.getByRole("button", { name: /结果可信度/ }).click();
+  const details = page.locator(".validation-evidence-disclosure");
+  await expect(details).not.toHaveAttribute("open", "");
+  await details.locator(":scope > summary").focus();
+  await page.keyboard.press("Enter");
   await expect(page.locator(".validation-disclosure").first()).not.toHaveAttribute("open", "");
   await page.locator(".validation-disclosure").filter({ hasText: "逐项验证记录" }).locator("summary").click();
   await expect(page.locator(".check-row .artifact-evidence-link").first()).toBeVisible();

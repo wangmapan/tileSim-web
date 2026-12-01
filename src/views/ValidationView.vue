@@ -1,120 +1,117 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import { AlertTriangle, Check, ChevronDown, CircleMinus, Layers3, ShieldCheck } from "@lucide/vue";
 import EmptyState from "../components/EmptyState.vue";
 import StatusPill from "../components/StatusPill.vue";
-import { formatPercent } from "../lib/format";
+import { formatNumber, formatPercent } from "../lib/format";
 import { useDashboard } from "../store/dashboard";
 import { useI18n } from "../i18n";
 import ArtifactEvidenceLink from "../components/ArtifactEvidenceLink.vue";
 import InlineHelp from "../components/InlineHelp.vue";
-import { validationCheckSource } from "../features/execution-inspector";
 import {
-  backendExplanationPresentation,
+  backendExplanationPresentation as backendExplanation,
   executionLayerName,
-  semanticFieldPresentation,
+  semanticFieldPresentation as semanticField,
+  validationCheckSource,
 } from "../features/execution-inspector";
 import { ReportCoveragePanel } from "../features/report-coverage";
-const { state, evidence } = useDashboard();
+
+const { state } = useDashboard();
 const { t } = useI18n();
-
-function semanticField(field: string, value: unknown) {
-  return semanticFieldPresentation(field, value);
-}
-
-function backendExplanation(value: string | null | undefined) {
-  return backendExplanationPresentation(value);
-}
-
-function semanticHelp(field: string, value: unknown) {
-  const presentation = semanticField(field, value);
-  return [presentation.fieldDescription, presentation.valueDescription, presentation.technicalText]
-    .filter(Boolean)
-    .join(" · ");
+const report = computed(() => state.bundle.validation);
+const claim = computed(() => semanticField("allowed_claim_scope", report.value?.trace_provenance?.allowed_claim_scope));
+const claimSummary = computed(() => report.value?.claim_scope_summary?.trim());
+const provenance = computed(() => [
+  semanticField("source_mode", report.value?.trace_provenance?.source_mode),
+  semanticField("calibration_level", report.value?.trace_provenance?.calibration_level),
+  semanticField("validation_lane", report.value?.validation_lane),
+]);
+function fieldHelp(field: ReturnType<typeof semanticField>) {
+  return [field.fieldDescription, field.valueDescription, field.technicalText].filter(Boolean).join(" · ");
 }
 </script>
 
 <template>
   <EmptyState
-    v-if="!state.bundle.validation"
+    v-if="!report"
     title="还没有可信度信息"
     description="请先打开一次已完成的实验，页面会说明结果来源和限制。"
     action-label="新建实验"
     action-to="/experiment"
   />
-  <div v-else class="view-stack">
-    <section class="provenance-grid" data-help-anchor="validation-scope">
-      <article data-help-anchor="validation-provenance" class="provenance-semantic">
-        <small>
-          {{ semanticField("source_mode", evidence.sourceMode).fieldLabel }}
-        </small>
-        <strong>{{ semanticField("source_mode", evidence.sourceMode).valueLabel }}</strong>
-        <InlineHelp
-          class="provenance-help"
-          placement="start"
-          :text="semanticHelp('source_mode', evidence.sourceMode)"
-          :label="t('输入来源模式说明')"
-        />
-      </article>
-      <article
-        v-for="item in [
-          { field: 'calibration_level', value: evidence.calibration },
-          { field: 'allowed_claim_scope', value: evidence.claimScope },
-        ]"
-        :key="item.field"
-        class="provenance-semantic"
-      >
-        <small>
-          {{ semanticField(item.field, item.value).fieldLabel }}
-        </small>
-        <strong>{{ semanticField(item.field, item.value).valueLabel }}</strong>
-        <InlineHelp
-          class="provenance-help"
-          :text="semanticHelp(item.field, item.value)"
-          :label="`${semanticField(item.field, item.value).fieldLabel}${t('说明')}`"
-        />
-      </article>
-      <article>
-        <small>{{ t("证据完整度") }}</small>
-        <strong>{{ formatPercent(state.bundle.validation.completeness) }}</strong>
-        <InlineHelp
-          class="provenance-help"
-          placement="end"
-          :text="t('字段覆盖，非准确率')"
-          :label="t('证据完整度说明')"
-        />
-      </article>
+  <div v-else :key="report.report_id" class="view-stack">
+    <section class="panel validation-summary" data-help-anchor="validation-scope" aria-labelledby="validation-claim">
+      <div class="validation-overview">
+        <header class="validation-claim">
+          <small>{{ claim.fieldLabel }}</small>
+          <InlineHelp :text="fieldHelp(claim)" :label="t('{field}说明', { field: claim.fieldLabel })" />
+          <h2 id="validation-claim">
+            {{
+              claim.knownValue
+                ? claim.valueLabel
+                : report.trace_provenance?.allowed_claim_scope || claimSummary || claim.valueLabel
+            }}
+          </h2>
+          <p v-if="claimSummary && report.trace_provenance?.allowed_claim_scope">{{ claimSummary }}</p>
+          <p class="validation-boundary">{{ t("生产适用性需单独验证。") }}</p>
+        </header>
+        <dl class="validation-coverage-summary">
+          <div data-help-anchor="validation-gaps">
+            <dt>{{ t("未闭合的证据缺口") }}</dt>
+            <dd>{{ Array.isArray(report.open_gaps) ? formatNumber(report.open_gaps.length) : t("未报告") }}</dd>
+          </div>
+          <div>
+            <dt>
+              {{ t("报告字段覆盖") }}
+              <small>{{ t("字段覆盖，非准确率") }}</small>
+            </dt>
+            <dd>{{ report.completeness == null ? t("未报告") : formatPercent(report.completeness) }}</dd>
+          </div>
+          <div v-if="report.resolution_control?.not_covered_count != null">
+            <dt>{{ t("未覆盖环节数") }}</dt>
+            <dd>{{ formatNumber(report.resolution_control.not_covered_count) }}</dd>
+          </div>
+        </dl>
+      </div>
+      <div class="provenance-grid" data-help-anchor="validation-provenance">
+        <article v-for="(field, index) in provenance" :key="field.field" class="provenance-semantic">
+          <small>{{ field.fieldLabel }}</small>
+          <strong>{{ field.valueLabel }}</strong>
+          <InlineHelp
+            class="provenance-help"
+            :placement="index === 0 ? 'start' : index === provenance.length - 1 ? 'end' : 'center'"
+            :text="fieldHelp(field)"
+            :label="t('{field}说明', { field: field.fieldLabel })"
+          />
+        </article>
+      </div>
     </section>
 
-    <section v-if="state.bundle.validation.open_gaps?.length" class="gap-panel" data-help-anchor="validation-gaps">
-      <header>
-        <AlertTriangle :size="19" />
-        <div>
-          <strong>{{ t("未闭合的证据缺口") }}</strong>
-        </div>
-      </header>
-      <ul>
-        <li v-for="(gap, index) in state.bundle.validation.open_gaps" :key="gap">
-          <span>
-            <small>{{ backendExplanation(gap).label }}</small>
-            {{ backendExplanation(gap).text }}
-            <code v-if="backendExplanation(gap).mapped">{{ t("后端原文") }}: {{ gap }}</code>
-          </span>
-          <ArtifactEvidenceLink :source-path="'validation:/open_gaps/' + index" />
-        </li>
-      </ul>
-    </section>
-
-    <details class="panel validation-evidence-disclosure" data-help-anchor="validation-details" open>
+    <details class="panel validation-evidence-disclosure" data-help-anchor="validation-details">
       <summary>
         <div>
           <h2>{{ t("详细依据") }}</h2>
-          <p>{{ t("模拟精度、逐项检查与字段覆盖") }}</p>
+          <p>{{ t("证据缺口、模拟精度、逐项检查与字段覆盖") }}</p>
         </div>
-        <span class="panel-count">{{ t("按需查看") }}</span>
         <ChevronDown :size="17" />
       </summary>
+      <section v-if="report.open_gaps?.length" class="gap-panel">
+        <header>
+          <AlertTriangle :size="19" /><strong>{{ t("未闭合的证据缺口") }}</strong>
+        </header>
+        <ul>
+          <li v-for="(gap, index) in report.open_gaps" :key="index">
+            <span>
+              <small>{{ backendExplanation(gap).label }}</small>
+              {{ backendExplanation(gap).text }}
+              <code v-if="backendExplanation(gap).mapped">{{ t("后端原文") }}: {{ gap }}</code>
+            </span>
+            <ArtifactEvidenceLink :source-path="'validation:/open_gaps/' + index" />
+          </li>
+        </ul>
+      </section>
       <details
-        v-if="state.bundle.validation.resolution_entries?.length"
+        v-if="report.resolution_entries?.length"
         class="panel validation-disclosure"
         data-help-anchor="validation-fidelity"
       >
@@ -123,17 +120,14 @@ function semanticHelp(field: string, value: unknown) {
             <h2>{{ t("各环节实际使用的模拟精度") }}</h2>
             <p>{{ t("请求精度 → 实际精度") }}</p>
           </div>
-          <span>{{ t("{count} 个环节", { count: state.bundle.validation.resolution_entries.length }) }}</span>
+          <span>{{ t("{count} 个环节", { count: report.resolution_entries.length }) }}</span>
           <span class="validation-summary-icons"><Layers3 :size="21" /><ChevronDown :size="17" /></span>
         </summary>
         <div class="fidelity-matrix">
-          <div
-            v-for="(entry, index) in state.bundle.validation.resolution_entries"
-            :key="entry.subsystem"
-            class="fidelity-row"
-          >
+          <div v-for="(entry, index) in report.resolution_entries" :key="index" class="fidelity-row">
             <strong class="fidelity-module">
               <span>{{ executionLayerName(entry.subsystem) }}</span>
+              <StatusPill v-if="entry.resolution" :value="entry.resolution" />
             </strong>
             <span class="fidelity-value">
               <b>{{ semanticField("requested_fidelity", entry.requested_fidelity).valueLabel }}</b>
@@ -147,7 +141,9 @@ function semanticHelp(field: string, value: unknown) {
             <p>
               <small>{{ backendExplanation(entry.detail).label }}</small>
               {{ backendExplanation(entry.detail).text }}
-              <code v-if="backendExplanation(entry.detail).mapped">{{ t("后端原文") }}: {{ entry.detail }}</code>
+              <code v-if="entry.detail && backendExplanation(entry.detail).mapped"
+                >{{ t("后端原文") }}: {{ entry.detail }}</code
+              >
             </p>
             <ArtifactEvidenceLink :source-path="'validation:/resolution_entries/' + index" />
           </div>
@@ -160,14 +156,16 @@ function semanticHelp(field: string, value: unknown) {
             <h2>{{ t("逐项验证记录") }}</h2>
           </div>
           <div class="panel-count">
-            <ShieldCheck :size="16" />{{ t("{count} 项检查", { count: state.bundle.validation.checks?.length || 0 }) }}
+            <ShieldCheck :size="16" />{{
+              Array.isArray(report.checks) ? t("{count} 项检查", { count: report.checks.length }) : t("未报告")
+            }}
           </div>
           <span class="validation-summary-icons"><ChevronDown :size="17" /></span>
         </summary>
-        <div class="check-list">
+        <div v-if="report.checks?.length" class="check-list">
           <div
-            v-for="check in state.bundle.validation.checks || []"
-            :key="check.check_id"
+            v-for="(check, index) in report.checks"
+            :key="index"
             class="check-row"
             :class="`check-row--${check.status}`"
           >
@@ -180,18 +178,91 @@ function semanticHelp(field: string, value: unknown) {
               <p>
                 <small>{{ backendExplanation(check.detail).label }}</small>
                 {{ backendExplanation(check.detail).text }}
-                <code v-if="backendExplanation(check.detail).mapped">{{ t("后端原文") }}: {{ check.detail }}</code>
+                <code v-if="check.detail && backendExplanation(check.detail).mapped"
+                  >{{ t("后端原文") }}: {{ check.detail }}</code
+                >
               </p>
             </div>
             <StatusPill :value="check.status" />
-            <ArtifactEvidenceLink
-              :source-path="validationCheckSource(state.bundle.validation.checks || [], check.check_id)"
-            />
+            <ArtifactEvidenceLink :source-path="validationCheckSource(report.checks, check.check_id)" />
           </div>
         </div>
+        <p v-else class="validation-empty-records">
+          {{ report.checks ? t("报告提供了该列表，但条目数为 0。") : t("后端未写出该字段") }}
+        </p>
       </details>
 
       <ReportCoveragePanel section="validation" :bundle="state.bundle" />
     </details>
   </div>
 </template>
+
+<style scoped>
+.validation-summary {
+  padding: 0;
+  overflow: visible;
+}
+.validation-overview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 18px 32px;
+  padding: 20px 22px;
+}
+.validation-claim {
+  flex: 1 1 260px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.validation-claim h2 {
+  margin: 6px 0;
+  font-size: 1.5rem;
+}
+.validation-claim p {
+  margin: 4px 0 0;
+  color: var(--ink-soft);
+}
+.validation-claim .validation-boundary,
+.validation-claim small,
+.validation-coverage-summary dt,
+.validation-coverage-summary small,
+.validation-empty-records {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.validation-coverage-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  margin: 0;
+}
+.validation-coverage-summary dt small {
+  display: block;
+  font-size: var(--text-xs);
+}
+.validation-coverage-summary dd {
+  margin: 5px 0 2px;
+  font: 650 var(--text-lg)/1.4 var(--font-mono);
+}
+.validation-summary .provenance-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+.provenance-grid article {
+  background: transparent;
+}
+.validation-evidence-disclosure > summary {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.gap-panel {
+  margin: 16px 20px;
+  overflow-wrap: anywhere;
+}
+.validation-empty-records {
+  margin: 0;
+  padding: 12px 22px;
+}
+</style>

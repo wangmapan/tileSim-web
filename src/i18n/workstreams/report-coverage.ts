@@ -29,6 +29,11 @@ export const reportCoverageEnglishCatalog: Readonly<Record<string, string>> = {
   是: "Yes",
   否: "No",
   报告字段覆盖: "Reported field coverage",
+  "生产适用性需单独验证。": "Production use requires separate validation.",
+  未覆盖环节数: "Stages outside coverage",
+  详细依据: "Supporting evidence",
+  "证据缺口、模拟精度、逐项检查与字段覆盖": "Evidence gaps, fidelity, individual checks and field coverage",
+  "{field}说明": "About {field}",
   "{fields} 个字段 · {records} 条记录": "{fields} fields · {records} records",
   "{title} 分页": "{title} pagination",
 
