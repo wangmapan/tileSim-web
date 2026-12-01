@@ -278,3 +278,28 @@ test("versioned engine JSON preview keeps requested DES separate and invalid inp
   await expect(page.locator(".run-submit")).toBeDisabled();
   expect(posts).toBe(0);
 });
+
+test("recovers a dangling topology reference from the structured tab by keyboard", async ({ page }) => {
+  await installTopologyApi(page);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/experiment", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "JSON 输入", exact: true }).click();
+  const broken = structuredClone(topologyEnvelope);
+  broken.topology.domains[0].member_devices.push("absent-gpu");
+  const source = `\n${JSON.stringify(broken)}\n`;
+  const json = page.locator(".topology-editor__json textarea");
+  const runtime = page.locator(".json-grid textarea").first();
+  const trace = await runtime.inputValue();
+  await json.fill(source);
+  await page.getByRole("button", { name: "快捷控制", exact: true }).click();
+  await page.getByRole("tab", { name: "拓扑" }).click();
+  await expect(page.locator(".topology-editor__error").first()).toContainText("absent-gpu");
+  const action = page.getByRole("button", { name: "编辑拓扑 JSON" });
+  await action.focus();
+  await page.keyboard.press("Enter");
+  await expect(json).toBeFocused();
+  await expect(json).toHaveValue(source);
+  await expect(runtime).toHaveValue(trace);
+  await json.fill(JSON.stringify(topologyEnvelope));
+  await expect(page.locator(".topology-device")).toHaveCount(3);
+});

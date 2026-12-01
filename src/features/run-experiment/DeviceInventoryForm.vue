@@ -3,7 +3,7 @@ import { computed, ref, watch } from "vue";
 import { Server, Plus, Trash2 } from "@lucide/vue";
 import { useI18n } from "../../i18n";
 import InlineHelp from "../../components/InlineHelp.vue";
-import { topologyDeviceFields, topologyDeviceMaxItems, type SchemaFieldMeta } from "./input-schema-meta";
+import { topologyDeviceMaxItems } from "./input-schema-meta";
 import {
   participantDeviceIdsOf,
   deviceReferences,
@@ -11,7 +11,6 @@ import {
   parseJsonDocument,
   patchJsonDocument,
   removeDevice,
-  renameDevice,
   setGpuCount,
   topologyDevicesOf,
   StructuredInputError,
@@ -21,34 +20,21 @@ import {
 import type { TopologyNodeType } from "./topology-node-types";
 
 const props = withDefaults(
-  defineProps<{ modelValue: string; fieldPath?: string; topologyNodeTypes?: readonly TopologyNodeType[] }>(),
-  { fieldPath: "", topologyNodeTypes: () => [] },
+  defineProps<{
+    modelValue: string;
+    fieldPath?: string;
+    topologyNodeTypes?: readonly TopologyNodeType[];
+    selectedId?: string | null;
+  }>(),
+  { fieldPath: "", topologyNodeTypes: () => [], selectedId: null },
 );
 const emit = defineEmits<{
   (event: "update:modelValue", value: string): void;
   (event: "notice", payload: { tone: "info" | "warning"; message: string }): void;
+  (event: "select-device", id: string): void;
   (event: "device-count-change", payload: { ids: string[] }): void;
 }>();
 const { t } = useI18n();
-
-/**
- * Plain-language labels. The contract key stays available as a hover tooltip so
- * the field can still be matched against a backend diagnostic Pointer.
- */
-const DEVICE_LABEL_SOURCE: Record<string, string> = {
-  device_id: "设备编号",
-  device_type: "设备类型",
-  group_id: "计算组",
-};
-
-const editableFields: SchemaFieldMeta[] = topologyDeviceFields.filter((field) => field.kind === "string");
-/** Non-string device fields (if the contract ever adds one) are reported, not silently dropped. */
-const unrenderedFields = computed(() => topologyDeviceFields.filter((field) => field.kind !== "string"));
-
-function deviceLabel(meta: SchemaFieldMeta): string {
-  const source = DEVICE_LABEL_SOURCE[meta.key];
-  return source ? t(source) : meta.key;
-}
 
 const localError = ref("");
 const parsed = computed(() => parseJsonDocument(props.modelValue, "Fabric topology"));
@@ -80,27 +66,6 @@ watch(
   },
   { immediate: true },
 );
-const deviceTypeSuggestions = computed(() => {
-  const values = new Set<string>(nodeTypeChoices.value.map((entry) => entry.value));
-  for (const value of devices.value || []) {
-    if (value && typeof value === "object" && !Array.isArray(value)) {
-      const type = (value as JsonObject).device_type;
-      if (typeof type === "string" && type.trim()) values.add(type.trim());
-    }
-  }
-  return [...values];
-});
-const groupSuggestions = computed(() => {
-  const values = new Set<string>();
-  for (const value of devices.value || []) {
-    if (value && typeof value === "object" && !Array.isArray(value)) {
-      const group = (value as JsonObject).group_id;
-      if (typeof group === "string" && group.trim()) values.add(group.trim());
-    }
-  }
-  return [...values];
-});
-
 function rowAt(index: number): JsonObject | null {
   const value = devices.value?.[index];
   return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonObject) : null;
@@ -181,12 +146,16 @@ function addDeviceOfType(deviceType: string) {
     return;
   }
   try {
+    let addedId = "";
     const next = patchJsonDocument(props.modelValue, "Fabric topology", (draft) => {
-      if (choice.value.toLowerCase() === "gpu" && choice.participant) setGpuCount(draft, deviceCount.value + 1, choice);
-      else addTopologyDevice(draft, choice.value, choice.prefix);
+      addedId =
+        choice.value.toLowerCase() === "gpu" && choice.participant
+          ? setGpuCount(draft, deviceCount.value + 1, choice).added[0]
+          : addTopologyDevice(draft, choice.value, choice.prefix);
     });
     emit("update:modelValue", next);
     localError.value = "";
+    if (addedId) emit("select-device", addedId);
     emit("notice", {
       tone: "info",
       message:
@@ -202,49 +171,6 @@ function addDeviceOfType(deviceType: string) {
 
 function addOneDevice() {
   addDeviceOfType(selectedNewDeviceType.value);
-}
-
-function updateField(field: SchemaFieldMeta, index: number, event: Event) {
-  const raw = (event.target as HTMLInputElement).value;
-  if (field.key === "device_id") {
-    const next = raw.trim();
-    const current = deviceId(index);
-    if (next === current) return;
-    if (!next) {
-      localError.value = t("设备编号不能为空。");
-      return;
-    }
-    try {
-      const updated = patchJsonDocument(props.modelValue, "Fabric topology", (draft) =>
-        renameDevice(draft, current, next),
-      );
-      emit("update:modelValue", updated);
-      localError.value = "";
-      emit("notice", {
-        tone: "info",
-        message: t("已把 {from} 改名为 {to}，并同步更新了 domains 与 links 中的引用。", { from: current, to: next }),
-      });
-      announceDeviceIds(updated);
-    } catch (error) {
-      localError.value = error instanceof StructuredInputError ? error.message : String(error);
-    }
-    return;
-  }
-  const value = raw.trim();
-  try {
-    const updated = patchJsonDocument(props.modelValue, "Fabric topology", (draft) => {
-      const target = topologyDevicesOf(draft)?.[index];
-      if (!target || typeof target !== "object" || Array.isArray(target)) return;
-      // Optional string fields with maxLength: an empty box means "omit the key".
-      if (!value) delete (target as JsonObject)[field.key];
-      else (target as JsonObject)[field.key] = value;
-    });
-    emit("update:modelValue", updated);
-    localError.value = "";
-    announceDeviceIds(updated);
-  } catch (error) {
-    localError.value = error instanceof StructuredInputError ? error.message : String(error);
-  }
 }
 
 function dropDevice(index: number) {
@@ -272,10 +198,6 @@ function dropDevice(index: number) {
   } catch (error) {
     localError.value = error instanceof StructuredInputError ? error.message : String(error);
   }
-}
-
-function cellPath(index: number, key: string): string {
-  return `/custom_inputs/topology/topology/devices/${index}/${key}`;
 }
 </script>
 
@@ -343,52 +265,16 @@ function cellPath(index: number, key: string): string {
     <template v-else>
       <ul class="device-inventory__rows">
         <li v-for="index in rowIndexes" :key="`device-row-${index}`" class="device-inventory-row">
-          <span class="device-inventory-row__index">{{ index + 1 }}</span>
-          <label
-            v-for="field in editableFields"
-            :key="`${index}-${field.key}`"
-            :data-input-path="cellPath(index, field.key)"
-            :title="field.key"
+          <button
+            type="button"
+            class="device-choice"
+            :aria-pressed="selectedId === deviceId(index)"
+            :title="deviceId(index)"
+            @click="emit('select-device', deviceId(index))"
           >
-            <span>{{ deviceLabel(field) }}</span>
-            <select
-              v-if="field.key === 'device_type'"
-              :value="cellValue(index, field.key)"
-              :aria-label="`${deviceLabel(field)} ${index + 1}`"
-              :aria-invalid="fieldPath === cellPath(index, field.key)"
-              @change="updateField(field, index, $event)"
-            >
-              <option value="">{{ t("未指定") }}</option>
-              <option v-for="choice in nodeTypeChoices" :key="`${index}-${choice.value}`" :value="choice.value">
-                {{ choice.label }}
-              </option>
-              <option
-                v-if="
-                  cellValue(index, field.key) &&
-                  !nodeTypeChoices.some((choice) => choice.value === cellValue(index, field.key))
-                "
-                :value="cellValue(index, field.key)"
-              >
-                {{ cellValue(index, field.key) }}
-              </option>
-            </select>
-            <input
-              v-else
-              type="text"
-              spellcheck="false"
-              :value="cellValue(index, field.key)"
-              :list="
-                field.key === 'device_type'
-                  ? 'topology-device-type-suggestions'
-                  : field.key === 'group_id'
-                    ? 'topology-device-group-suggestions'
-                    : undefined
-              "
-              :aria-label="`${deviceLabel(field)} ${index + 1}`"
-              :aria-invalid="fieldPath === cellPath(index, field.key)"
-              @change="updateField(field, index, $event)"
-            />
-          </label>
+            <strong>{{ deviceId(index) }}</strong>
+            <small>{{ cellValue(index, "group_id") || t("未分配") }}</small>
+          </button>
           <button
             type="button"
             class="icon-button"
@@ -401,21 +287,6 @@ function cellPath(index: number, key: string): string {
       </ul>
     </template>
 
-    <datalist id="topology-device-type-suggestions">
-      <option v-for="value in deviceTypeSuggestions" :key="value" :value="value" />
-    </datalist>
-    <datalist id="topology-device-group-suggestions">
-      <option v-for="value in groupSuggestions" :key="value" :value="value" />
-    </datalist>
-
     <p v-if="localError" class="structured-note structured-note--error" role="alert">{{ localError }}</p>
-    <p v-else-if="unrenderedFields.length" class="structured-note structured-note--warning">
-      {{
-        t("契约里还有 {count} 个非字符串设备字段没有控件，请直接在原始 JSON 里编辑：{fields}", {
-          count: unrenderedFields.length,
-          fields: unrenderedFields.map((field) => field.key).join("、"),
-        })
-      }}
-    </p>
   </section>
 </template>

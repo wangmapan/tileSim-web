@@ -113,6 +113,7 @@ export const structuredInputEnglishCatalog: Readonly<Record<string, string>> = {
   连接本地服务后可运行: "Connect the local service to run",
   /* Quick-control tab: entry point, channel note, empty-document hint. */
   "导入拓扑 JSON": "Import topology JSON",
+  "编辑拓扑 JSON": "Edit topology JSON",
   整数: "integer",
   "每个请求 / 显卡数量 / 拓扑连线": "Per-request / device count / topology links",
   "本次提交方式：结构化输入（custom_inputs）。上方旋钮改的参数会同步写入 policy，Fabric 参数写入 module_bindings。":

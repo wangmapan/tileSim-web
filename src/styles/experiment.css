@@ -470,7 +470,7 @@
   align-items: start;
   min-width: 0;
 }
-.topology-workspace:not(:has(.topology-device-inspector)) {
+.topology-workspace:not(:has(.topology-device-inspector, .topology-link-panel)) {
   grid-template-columns: minmax(210px, 260px) minmax(0, 1fr);
   grid-template-areas: "resources canvas";
 }
@@ -528,24 +528,39 @@
   margin: 0;
   justify-content: center;
 }
-.topology-resource-list .device-inventory-row {
+.device-inventory .device-inventory-row {
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) auto;
-  gap: 6px;
-  align-items: end;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
 }
-.topology-resource-list .device-inventory-row label {
-  grid-column: 2 / -1;
+.device-choice {
+  display: grid;
   min-width: 0;
+  gap: 2px;
+  padding: 6px;
+  background: transparent;
+  border: 0;
+  color: var(--ink);
+  text-align: start;
+  cursor: pointer;
 }
-.topology-resource-list .device-inventory-row__index {
-  grid-row: 1;
-  align-self: center;
+.device-choice strong,
+.device-choice small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.topology-resource-list .device-inventory-row .icon-button {
-  grid-column: 3;
-  grid-row: 1;
-  align-self: center;
+.device-choice small {
+  color: var(--ink-soft);
+}
+.device-inventory-row:has(.device-choice[aria-pressed="true"]) {
+  border-color: var(--accent);
+}
+.topology-device-inspector header code {
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
 .topology-device-inspector,
 .topology-workspace > .topology-link-panel {
@@ -2029,6 +2044,7 @@
 }
 .topology-device:hover .topology-device__hit-area,
 .topology-device:focus .topology-device__hit-area,
+.topology-device.inspected .topology-device__hit-area,
 .topology-device.pending .topology-device__hit-area {
   fill: color-mix(in srgb, var(--accent-soft) 38%, transparent);
   stroke: var(--accent);
@@ -3708,12 +3724,7 @@ details > summary:hover {
   border-radius: 7px;
   background: var(--panel-strong);
 }
-.device-inventory-row__index {
-  min-width: 18px;
-  color: var(--muted);
-  font-size: var(--text-xs);
-}
-.device-inventory-row label {
+.topology-device-inspector label {
   display: grid;
   flex: 1 1 150px;
   gap: 4px;
@@ -3722,8 +3733,8 @@ details > summary:hover {
   font-size: var(--text-xs);
   font-weight: 600;
 }
-.device-inventory-row input,
-.device-inventory-row select {
+.topology-device-inspector input,
+.topology-device-inspector select {
   width: 100%;
   min-height: 30px;
   padding: 4px 8px;

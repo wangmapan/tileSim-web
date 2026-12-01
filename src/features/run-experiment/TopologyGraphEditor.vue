@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import {
   ChevronRight,
   LayoutGrid,
@@ -14,6 +14,7 @@ import {
 } from "@lucide/vue";
 import { useI18n } from "../../i18n";
 import InlineHelp from "../../components/InlineHelp.vue";
+import TopologyDeviceProperties from "./TopologyDeviceProperties.vue";
 import DeviceInventoryForm from "./DeviceInventoryForm.vue";
 import TopologyLinkProperties from "./TopologyLinkProperties.vue";
 import bridgeIllustration from "../../assets/topology-nodes/bridge.png";
@@ -164,6 +165,7 @@ const emptyWorkbenchDocument = JSON.stringify({
 });
 const workbenchModelValue = computed(() => (props.modelValue.trim() ? props.modelValue : emptyWorkbenchDocument));
 const selected = computed(() => (selectedLink.value === null ? null : links.value[selectedLink.value] || null));
+const deviceProperties = ref<InstanceType<typeof TopologyDeviceProperties> | null>(null);
 const selectedDevice = computed(() =>
   selectedDeviceId.value ? devices.value.find((device) => device.device_id === selectedDeviceId.value) || null : null,
 );
@@ -473,6 +475,7 @@ watch(
       }
     } else {
       selectedLink.value = null;
+      selectedDeviceId.value = null;
       positions.value = {};
       arrangementApplied.value = false;
       arrangementSignature.value = "";
@@ -761,7 +764,7 @@ function completeConnection(source: string, target: string) {
       { src_device: source, dst_device: target, domain_id: decision.domain.domain_id },
     ];
   });
-  selectedLink.value = links.value.length - 1;
+  selectLink(links.value.length - 1);
 }
 function selectConnectionDevice(device: TopologyDevice) {
   if (props.readOnly) return;
@@ -775,6 +778,22 @@ function clickDevice(device: TopologyDevice) {
   }
   selectDevice(device);
 }
+async function inspectResource(id: string) {
+  selectedLink.value = null;
+  pendingConnection.value = null;
+  selectedDeviceId.value = id;
+  await nextTick();
+  deviceProperties.value?.focusId();
+}
+watch(
+  [() => props.fieldPath, devices],
+  ([path, rows]) => {
+    const match = /^\/custom_inputs\/topology\/topology\/devices\/(\d+)(?:\/|$)/.exec(path);
+    const device = match && rows[Number(match[1])];
+    if (device) selectDevice(device);
+  },
+  { immediate: true },
+);
 function selectLink(index: number) {
   selectedLink.value = index;
   selectedDeviceId.value = null;
@@ -834,10 +853,10 @@ function linkKeydown(event: KeyboardEvent, index: number) {
   if (props.readOnly) return;
   if (event.key === "Enter" || event.key === " ") {
     event.preventDefault();
-    selectedLink.value = index;
+    selectLink(index);
   } else if (event.key === "Delete" || event.key === "Backspace") {
     event.preventDefault();
-    selectedLink.value = index;
+    selectLink(index);
     deleteSelected();
   }
 }
@@ -1330,7 +1349,10 @@ function dropModule(index: number) {
         ><span>{{ t("计算组") }}</span>
       </div>
     </div>
-    <p v-if="showGraph && parsed.error" class="topology-editor__error" role="alert">{{ parsed.error }}</p>
+    <template v-if="showGraph && parsed.error">
+      <p class="topology-editor__error" role="alert">{{ parsed.error }}</p>
+      <slot v-if="!hasGraph" name="invalid-document-action" />
+    </template>
     <div v-if="showGraphWorkspace" class="topology-workspace">
       <DeviceInventoryForm
         v-if="!isFullscreen && !readOnly"
@@ -1338,6 +1360,8 @@ function dropModule(index: number) {
         :model-value="workbenchModelValue"
         :field-path="fieldPath"
         :topology-node-types="props.topologyNodeTypes"
+        :selected-id="selectedDeviceId"
+        @select-device="inspectResource"
         @update:model-value="updateFromWorkbench"
         @device-count-change="handleWorkbenchDeviceCount"
         @notice="handleWorkbenchNotice"
@@ -1477,7 +1501,7 @@ function dropModule(index: number) {
             </div>
           </div>
         </div>
-        <aside v-if="isFullscreen" class="topology-workbench__sidebar" :aria-label="t('拓扑节点')">
+        <aside v-if="isFullscreen && !readOnly" class="topology-workbench__sidebar" :aria-label="t('拓扑节点')">
           <header class="topology-workbench__panel-header">
             <div>
               <strong>{{ t("拓扑节点") }}</strong>
@@ -1487,6 +1511,8 @@ function dropModule(index: number) {
             :model-value="modelValue"
             :field-path="fieldPath"
             :topology-node-types="props.topologyNodeTypes"
+            :selected-id="selectedDeviceId"
+            @select-device="inspectResource"
             @update:model-value="updateFromWorkbench"
             @device-count-change="handleWorkbenchDeviceCount"
             @notice="handleWorkbenchNotice"
@@ -1626,7 +1652,7 @@ function dropModule(index: number) {
                 class="topology-device"
                 :class="[
                   `topology-device--${topologyNodeCategory(device.device_type)}`,
-                  { pending: pendingConnection === device.device_id },
+                  { pending: pendingConnection === device.device_id, inspected: selectedDeviceId === device.device_id },
                 ]"
                 :transform="`translate(${positions[device.device_id]?.x || 0},${positions[device.device_id]?.y || 0})`"
                 :tabindex="readOnly ? -1 : 0"
@@ -1700,7 +1726,25 @@ function dropModule(index: number) {
       <div v-if="showGraph && !hasGraph && readOnly" class="topology-editor__empty">
         <MousePointer2 :size="18" /><span>{{ t("输入合法拓扑 JSON 后，这里会显示节点与连接。") }}</span>
       </div>
-      <aside v-if="selectedDevice && !isFullscreen" class="topology-device-inspector" :aria-label="t('选中对象详情')">
+      <Teleport v-if="selectedDevice && !readOnly" :to="editorRegion || 'body'" :disabled="!isFullscreen">
+        <TopologyDeviceProperties
+          ref="deviceProperties"
+          :class="{ 'topology-workbench__properties': isFullscreen }"
+          :model-value="modelValue"
+          :index="devices.indexOf(selectedDevice)"
+          :devices="devices"
+          :node-type-choices="props.topologyNodeTypes"
+          :field-path="fieldPath"
+          @select-device="selectedDeviceId = $event"
+          @update:model-value="updateFromWorkbench"
+          @notice="handleWorkbenchNotice"
+        />
+      </Teleport>
+      <aside
+        v-if="selectedDevice && readOnly && !isFullscreen"
+        class="topology-device-inspector"
+        :aria-label="t('选中对象详情')"
+      >
         <header>
           <strong>{{ t("选中对象") }}</strong>
           <span>{{ t("设备") }}</span>

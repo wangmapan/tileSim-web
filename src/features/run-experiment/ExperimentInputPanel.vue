@@ -57,7 +57,7 @@ const pairingPrompt = ref(null);
 const structuredNotice = ref("");
 const structuredNoticeTone = ref("info");
 const controlFields = computed(() => (props.controlGroups || []).flatMap((group) => group.fields));
-const moduleOrder = ["runtime", "requests", "topology", "fabric"];
+const moduleOrder = ["runtime", "topology", "fabric", "requests"];
 const moduleSubsystem = {
   runtime: ["S0", "S1"],
   fabric: "S6",
@@ -394,7 +394,23 @@ watch(
   { deep: true, immediate: true },
 );
 
+const canRecoverTopology = computed(() => structuredInputVisible.value && !props.readOnly && !pairingPending.value);
+let focusTopologyOnMount = false;
+function openTopologyJson() {
+  if (!canRecoverTopology.value) return;
+  focusTopologyOnMount = true;
+  mode.value = "json";
+}
+
+// The out-in transition mounts the JSON fields after the controls have left.
+function focusTopologyJson({ el }) {
+  if (!focusTopologyOnMount) return;
+  focusTopologyOnMount = false;
+  if (canRecoverTopology.value) el.querySelector("textarea")?.focus();
+}
+
 watch(mode, (next) => {
+  if (next !== "json") focusTopologyOnMount = false;
   if (next !== "controls") setPairingPrompt([]);
 });
 
@@ -403,7 +419,13 @@ const experimentModelId = computed(() => {
   if (!parsed.ok) return "";
   const ids = new Set();
   for (const row of runtimeRequestsOf(parsed.value) || []) {
-    if (row && typeof row === "object" && !Array.isArray(row) && typeof row.model_id === "string" && row.model_id.trim())
+    if (
+      row &&
+      typeof row === "object" &&
+      !Array.isArray(row) &&
+      typeof row.model_id === "string" &&
+      row.model_id.trim()
+    )
       ids.add(row.model_id.trim());
   }
   return ids.size === 1 ? [...ids][0] : "";
@@ -577,7 +599,8 @@ function setExperimentModel(event) {
                       :data-field-path="field.requestJsonPointer"
                     >
                       <span
-                        >{{ t(field.label) }}<small v-if="field.unit && field.unit !== 'dimensionless'">{{ field.unit }}</small></span
+                        >{{ t(field.label)
+                        }}<small v-if="field.unit && field.unit !== 'dimensionless'">{{ field.unit }}</small></span
                       >
                       <select
                         v-if="field.kind === 'select'"
@@ -659,7 +682,18 @@ function setExperimentModel(event) {
                     :topology-node-types="props.topologyNodeTypes"
                     @device-count-change="onDeviceCountChange"
                     @notice="onBlockNotice"
-                  />
+                  >
+                    <template #invalid-document-action>
+                      <button
+                        type="button"
+                        class="button button--secondary button--small topology-json-recovery"
+                        :disabled="!canRecoverTopology"
+                        @click="openTopologyJson"
+                      >
+                        {{ t("编辑拓扑 JSON") }}
+                      </button>
+                    </template>
+                  </TopologyGraphEditor>
                 </template>
                 <template v-else-if="activeModule === 'fabric'">
                   <DomainInventoryForm v-model="topologyJson" :field-path="fieldPath" @notice="onBlockNotice" />
@@ -725,7 +759,7 @@ function setExperimentModel(event) {
                 ><code>{{ fieldPath }}</code> · {{ errorMessage }}</small
               >
             </label>
-            <div class="topology-input-column">
+            <div class="topology-input-column" @vue:mounted="focusTopologyJson">
               <!--
             The JSON tab owns typing: the graph is a read-only preview that
             follows the textarea, so topology input happens in exactly one way —
@@ -762,6 +796,10 @@ function setExperimentModel(event) {
   margin: 0;
   padding: 0;
   border: 0;
+}
+
+.topology-json-recovery {
+  justify-self: start;
 }
 
 .form-section[aria-readonly="true"] {

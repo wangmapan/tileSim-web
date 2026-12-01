@@ -1597,6 +1597,7 @@ async function installFixtureApi(
     evidenceAgentConfigured = false,
     evidenceAgentHandler = null,
     tracePackageRunHandler = null,
+    capabilities = f8Capabilities,
     agentOrchestrationSnapshot = null,
   } = {},
 ) {
@@ -1714,7 +1715,7 @@ async function installFixtureApi(
         model_ids: ["llama3-8b"],
       };
     } else if (path === "/api/capabilities") {
-      payload = f8Capabilities;
+      payload = capabilities;
     } else if (path === "/api/experiment-schema") {
       payload = createF8ExperimentDescriptor();
     } else if (path.startsWith("/api/templates/")) {
@@ -3111,6 +3112,53 @@ test("quick-control tab hosts the structured editors and swaps the submission ch
   expect(restoredRequest.custom_inputs).toBeDefined();
 
   expect(browserFailures).toEqual([]);
+});
+
+test("resource selection focuses one editable device and keeps its identity through a rename", async ({ page }) => {
+  const failures = await openFixture(page, fixtureCase("synthetic-s1-s6-complete"), "experiment", {
+    capabilities: {
+      ...f8Capabilities,
+      topology_node_types: [{ device_type: "Switch", role: "network", id_prefix: "sw", participant: false }],
+    },
+  });
+  await page.setViewportSize({ width: 1180, height: 900 });
+  await page.locator("[role='tab'][data-module='topology']").click();
+  const resource = page.locator(".topology-resource-list");
+  const choice = resource.locator(".device-choice").first();
+  await choice.focus();
+  await page.keyboard.press("Enter");
+  const inspector = page.locator(".topology-device-inspector");
+  const id = inspector.getByRole("textbox", { name: "设备编号 1" });
+  await expect(id).toBeFocused();
+  await expect(choice).toHaveAttribute("aria-pressed", "true");
+  await id.fill("gpu1");
+  await id.press("Tab");
+  await expect(inspector.getByRole("alert")).toBeVisible();
+  await expect(id).toHaveValue("gpu0");
+  const preview = page.locator(".experiment-request-preview pre");
+  await expect(preview).toContainText('"device_id": "gpu0"');
+  await resource.getByRole("button", { name: "新增节点", exact: true }).click();
+  const added = inspector.getByRole("textbox", { name: "设备编号 5" });
+  await expect(added).toBeFocused();
+  const longId = "new-device-" + "abcdef".repeat(18);
+  await added.fill(longId);
+  await added.press("Tab");
+  const group = inspector.getByRole("combobox", { name: "计算组 5" });
+  await group.fill("compute-west");
+  await group.press("Tab");
+  await expect(resource.locator('[aria-pressed="true"]')).toHaveAttribute("title", longId);
+  await expect(inspector.locator("header code")).toHaveText(longId);
+  const request = JSON.parse(await preview.textContent());
+  expect(request.custom_inputs.topology.topology.devices[4]).toMatchObject({
+    device_id: longId,
+    group_id: "compute-west",
+  });
+  await expect(page.locator(".topology-device")).toHaveCount(5);
+  await expect(page.locator(".topology-link-panel")).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1180);
+  const results = await new AxeBuilder({ page }).include(".topology-workspace").analyze();
+  expect(results.violations).toEqual([]);
+  expect(failures).toEqual([]);
 });
 
 test("quick-control tab connects, edits and deletes topology links without a JSON box", async ({ page }) => {
