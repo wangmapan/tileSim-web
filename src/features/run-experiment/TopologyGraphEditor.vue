@@ -1358,7 +1358,6 @@ function dropModule(index: number) {
         v-if="!isFullscreen && !readOnly"
         class="topology-resource-list"
         :model-value="workbenchModelValue"
-        :field-path="fieldPath"
         :topology-node-types="props.topologyNodeTypes"
         :selected-id="selectedDeviceId"
         @select-device="inspectResource"
@@ -1509,7 +1508,6 @@ function dropModule(index: number) {
           </header>
           <DeviceInventoryForm
             :model-value="modelValue"
-            :field-path="fieldPath"
             :topology-node-types="props.topologyNodeTypes"
             :selected-id="selectedDeviceId"
             @select-device="inspectResource"

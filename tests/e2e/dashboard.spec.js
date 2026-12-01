@@ -2020,7 +2020,7 @@ test("synthetic evidence view is stable, accessible, and field-complete", async 
   );
 
   await page.getByRole("button", { name: "原始证据", exact: true }).click();
-  await expect(page.locator(".json-artifact-panel")).toHaveAttribute("open", "");
+  await expect(page.locator(".json-artifact-standalone-header")).toBeVisible();
   await page.locator(".json-artifact-panel select").selectOption("metrics");
   await expect(page.locator(".json-artifact-meta")).toContainText("Worker 已索引");
   await page.locator(".json-artifact-panel select").evaluate((select) => {
@@ -2553,7 +2553,8 @@ test("hash-bound evidence links locate JSON Pointers and survive reload", async 
   await expect(page.getByRole("heading", { name: "原始证据", exact: true, level: 1 })).toBeVisible();
   await expect(page.getByRole("button", { name: "原始证据", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(page.locator(".execution-view")).toHaveCount(0);
-  await expect(page.locator(".json-artifact-panel")).toHaveAttribute("open", "");
+  await expect(page.locator(".json-artifact-standalone-header")).toBeVisible();
+  await expect(page.locator(".json-artifact-meta")).toContainText("SHA-256");
   await expect(page.locator(".artifact-evidence-target")).toContainText("/summary/throughput_requests_per_second");
   await expect(page.locator(".artifact-virtual-line--active")).toContainText("throughput_requests_per_second");
 
@@ -2606,7 +2607,8 @@ test("raw evidence is a standalone workspace tool, while execution remains focus
 
   await page.getByRole("button", { name: "原始证据", exact: true }).click();
   await expect(page).toHaveURL(/\/raw-evidence\?run=run-fixture-f1$/);
-  await expect(page.locator(".json-artifact-panel")).toHaveAttribute("open", "");
+  await expect(page.locator(".json-artifact-standalone-header")).toBeVisible();
+  await expect(page.locator(".json-artifact-panel > summary")).toHaveCount(0);
   await expect(page.locator(".artifact-virtual-viewer")).toBeVisible();
   await expectNoUnexpectedTextOverflow(page);
   await page.setViewportSize({ width: 1100, height: 900 });
@@ -2619,7 +2621,7 @@ test("raw evidence is a standalone workspace tool, while execution remains focus
 test("demo metrics remains inspectable after lossless integer normalization", async ({ page }) => {
   await page.goto("/raw-evidence", { waitUntil: "domcontentloaded" });
   const panel = page.locator(".json-artifact-panel");
-  await expect(panel).toHaveAttribute("open", "");
+  await expect(panel.locator(".json-artifact-standalone-header")).toBeVisible();
   await panel.locator("select").selectOption("metrics");
   await expect(panel.locator(".artifact-virtual-viewer")).toBeVisible();
   await expect(panel.locator(".json-artifact-meta")).toContainText("Worker 已索引");

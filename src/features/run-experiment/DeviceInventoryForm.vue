@@ -22,11 +22,10 @@ import type { TopologyNodeType } from "./topology-node-types";
 const props = withDefaults(
   defineProps<{
     modelValue: string;
-    fieldPath?: string;
     topologyNodeTypes?: readonly TopologyNodeType[];
     selectedId?: string | null;
   }>(),
-  { fieldPath: "", topologyNodeTypes: () => [], selectedId: null },
+  { topologyNodeTypes: () => [], selectedId: null },
 );
 const emit = defineEmits<{
   (event: "update:modelValue", value: string): void;

@@ -1276,12 +1276,15 @@
 .raw-evidence-view {
   gap: 14px;
 }
-.json-artifact-panel > summary {
+.json-artifact-panel > summary,
+.json-artifact-standalone-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   padding: 16px 20px;
+}
+.json-artifact-panel > summary {
   cursor: pointer;
   list-style: none;
 }
@@ -1292,14 +1295,26 @@
   display: grid;
   gap: 2px;
 }
-.json-artifact-panel summary strong {
+.json-artifact-panel summary strong,
+.json-artifact-standalone-header strong {
   color: var(--ink);
   font-size: var(--text-base);
 }
 .json-artifact-panel summary small,
-.json-artifact-panel > summary > span:last-child {
+.json-artifact-panel > summary > span:last-child,
+.json-artifact-standalone-header small {
   color: var(--muted);
   font-size: var(--text-sm);
+}
+.json-artifact-standalone-header strong,
+.json-artifact-standalone-header small {
+  display: block;
+}
+.json-artifact-standalone-header strong {
+  margin-bottom: 2px;
+}
+.json-artifact-standalone-header {
+  align-items: baseline;
 }
 .json-artifact-body {
   padding: 16px 20px 20px;
@@ -1354,6 +1369,23 @@
   margin: 12px 0 8px;
   color: var(--muted);
   font-size: var(--text-xs);
+}
+.json-artifact-meta__identity,
+.json-artifact-meta__activity {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  min-width: 0;
+}
+.json-artifact-meta__identity {
+  flex: 1 1 100%;
+}
+.json-artifact-meta__activity {
+  flex: 1 1 auto;
+}
+.json-artifact-meta code {
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
 }
 .json-artifact-meta > .guided-help-trigger {
   margin-left: auto;
@@ -1649,6 +1681,7 @@
     padding: 0 16px 15px;
   }
   .json-artifact-panel > summary,
+  .json-artifact-standalone-header,
   .json-artifact-body {
     padding-right: 16px;
     padding-left: 16px;

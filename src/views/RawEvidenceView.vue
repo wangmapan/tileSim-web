@@ -4,6 +4,6 @@ import JsonArtifactPanel from "../components/JsonArtifactPanel.vue";
 
 <template>
   <div class="view-stack raw-evidence-view">
-    <JsonArtifactPanel initially-open />
+    <JsonArtifactPanel standalone />
   </div>
 </template>
