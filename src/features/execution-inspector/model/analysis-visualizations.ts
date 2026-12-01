@@ -213,6 +213,49 @@ export function buildRequestLatencyVisualization(metrics: MetricsReport | null |
   });
 }
 
+export function buildDeviceActivityVisualization(metrics: MetricsReport | null | undefined): LayerVisualization {
+  const devices = metrics?.system_summary?.device_metrics || [];
+  const rows: VisualizationRow[] = devices.map((device, index) => {
+    const ratio =
+      typeof device.active_time_ratio === "number" &&
+      Number.isFinite(device.active_time_ratio) &&
+      device.active_time_ratio >= 0 &&
+      device.active_time_ratio <= 1
+        ? device.active_time_ratio
+        : null;
+    return {
+      label: device.device_id || `device-${index + 1}`,
+      values: [ratio],
+      sourcePath: `metrics:/system_summary/device_metrics/${index}`,
+      status: device.evidence_state,
+      detail: device.group_id || undefined,
+    };
+  });
+  if (!rows.length)
+    return unavailable(
+      "metrics-device-activity",
+      "设备活动占比",
+      "没有 device_metrics 记录；这不等于设备活动为 0%。",
+      "设备活动占比只展示后端报告的 active_time_ratio；缺失、未映射和没有设备任务不会绘制成 0%。",
+    );
+  return localized({
+    id: "metrics-device-activity",
+    kind: "bar",
+    title: "设备活动占比",
+    description: "按设备显示后端报告的 active_time_ratio，帮助快速查看哪些设备有活动记录。",
+    question: "哪些设备有较高的报告活动占比？",
+    firstLook: "先看活动占比较高的设备，再结合设备状态和任务数判断记录是否完整。",
+    boundary: "这是仿真报告中的活动时间占比，不等同于真实硬件利用率、设备参与率或瓶颈排名。",
+    rationale: "设备是离散实体，单一比例适合用水平条形图比较；缺失值保持为空。",
+    unit: "%",
+    sourcePaths: ["metrics:/system_summary/device_metrics/*/active_time_ratio"],
+    derivation: "identity",
+    columns: ["活跃占比"],
+    series: [{ name: "活跃占比", color: palette.primary }],
+    rows,
+  });
+}
+
 export function buildFabricCompositionVisualizations(metrics: MetricsReport | null | undefined): LayerVisualization[] {
   const domains = metrics?.system_summary?.fabric_domain_utilization || [];
   const requests = metrics?.system_summary?.request_fabric_contributions || [];

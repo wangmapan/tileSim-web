@@ -6,6 +6,7 @@ export { buildLayerVisualizations, buildStageTimeline } from "./model/visualizat
 export {
   buildAttributionVisualization,
   buildDesignSpaceVisualization,
+  buildDeviceActivityVisualization,
   buildFabricCompositionVisualizations,
   buildRequestLatencyVisualization,
 } from "./model/analysis-visualizations";

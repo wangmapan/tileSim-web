@@ -757,6 +757,14 @@ Bridge 和后端不因为纯页面样式改动而重新生成契约。涉及请�
 - 性能与瓶颈页已提供通信瓶颈和慢请求原因的轻量下钻入口，Fabric 与 Attribution 的原路由、深链和 Agent page identity 继续有效。
 - 受影响的覆盖、指标和导航组件测试通过，`vue-tsc --noEmit`、变更文件格式检查和 `git diff --check` 通过。全量门禁与桌面 Chrome 回归待本轮收尾执行。
 
+### 第十四轮实施（2026-12-01）
+
+- Metrics 的设备诊断区增加「设备活动占比」水平条形图，直接展示 `device_metrics[].active_time_ratio`，不将网络、KV、设备和集合通信等待相加为新指标。
+- 设备活动图沿用执行可视化公共组件，保留状态选择、完整字段表、原始值和 EvidenceRef 入口。缺失、未映射、没有设备任务和真实 `0` 分别保持原语义，缺失值不绘制为 `0%`。
+- 图表边界明确说明这是仿真报告中的活动时间占比，不等同于真实硬件利用率、设备参与率或瓶颈排名。
+- 新增设备活动可视化单元测试，验证真实 `0` 与缺失状态、设备状态和 JSON source path 的区分。
+- 当前验证通过：设备活动与指标组件测试、`vue-tsc --noEmit`、Lint、变更文件格式检查和 `git diff --check`。桌面 Chrome 回归待收尾。
+
 ## 12. 参考文档
 
 - [`UI_REFACTOR_EXECUTION_REPORT_2026-11-06.md`](UI_REFACTOR_EXECUTION_REPORT_2026-11-06.md)

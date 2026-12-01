@@ -6,7 +6,10 @@ import { defineComponent, h, onMounted, onUnmounted } from "vue";
 import ExecutionVisualizationPanel from "../../src/features/execution-inspector/components/ExecutionVisualizationPanel.vue";
 import type { LayerVisualization } from "../../src/features/execution-inspector/model/types";
 import { setLocale } from "../../src/i18n";
-import { buildDesignSpaceVisualization } from "../../src/features/execution-inspector/model/analysis-visualizations";
+import {
+  buildDesignSpaceVisualization,
+  buildDeviceActivityVisualization,
+} from "../../src/features/execution-inspector/model/analysis-visualizations";
 import { chartOption } from "../../src/features/execution-inspector/charts/chart-options";
 import type { DesignCandidate } from "../../src/contracts/report-model";
 
@@ -61,6 +64,25 @@ describe("execution visualization panel", () => {
       expect(wrapper.text()).not.toContain("[0, 1]");
     },
   );
+
+  it("keeps device activity states distinct from a reported zero", () => {
+    const visualization = buildDeviceActivityVisualization({
+      report_id: "device-activity",
+      summary: { request_count: 2, completed_request_count: 2, throughput_requests_per_second: 1 },
+      system_summary: {
+        device_metrics: [
+          { device_id: "gpu-0", active_time_ratio: 0, evidence_state: "observed" },
+          { device_id: "gpu-1", evidence_state: "no_device_tasks" },
+        ],
+      },
+    });
+    expect(visualization.kind).toBe("bar");
+    expect(visualization.rows[0]?.values).toEqual([0]);
+    expect(visualization.rows[1]?.values).toEqual([null]);
+    expect(visualization.rows[0]?.status).toBe("observed");
+    expect(visualization.rows[1]?.status).toBe("no_device_tasks");
+    expect(visualization.rows[1]?.sourcePath).toBe("metrics:/system_summary/device_metrics/1");
+  });
 
   it("does not initialize a chart for unavailable data", () => {
     const wrapper = mount(ExecutionVisualizationPanel, {

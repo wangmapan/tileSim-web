@@ -13,6 +13,7 @@ import { useI18n } from "../i18n";
 import ArtifactEvidenceLink from "../components/ArtifactEvidenceLink.vue";
 import { RequestEvidenceAction } from "../features/run-bound-evidence";
 import {
+  buildDeviceActivityVisualization,
   buildRequestLatencyVisualization,
   ExecutionVisualizationPanel,
   requestMetricSource,
@@ -24,6 +25,7 @@ const { state, dashboardView, setView } = useDashboard();
 const { t } = useI18n();
 const evidenceSelection = useEvidenceSelectionStore();
 const requestLatencyVisualization = computed(() => buildRequestLatencyVisualization(state.bundle.metrics));
+const deviceActivityVisualization = computed(() => buildDeviceActivityVisualization(state.bundle.metrics));
 const metricsTraceProvenance = computed(() => {
   const metricsProvenance = state.bundle.metrics?.trace_provenance || {};
   const validationProvenance = state.bundle.validation?.trace_provenance || {};
@@ -602,6 +604,12 @@ function placementAssignmentLabel(assignments: typeof pdPlacementAssignments.val
           </dd>
         </div>
       </dl>
+      <ExecutionVisualizationPanel
+        v-if="deviceMetrics.length"
+        :visualization="deviceActivityVisualization"
+        compact
+        show-boundary
+      />
       <details class="metrics-detail-disclosure">
         <summary>
           <span>
