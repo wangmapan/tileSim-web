@@ -6,11 +6,62 @@ import { defineComponent, h, onMounted, onUnmounted } from "vue";
 import ExecutionVisualizationPanel from "../../src/features/execution-inspector/components/ExecutionVisualizationPanel.vue";
 import type { LayerVisualization } from "../../src/features/execution-inspector/model/types";
 import { setLocale } from "../../src/i18n";
+import { buildDesignSpaceVisualization } from "../../src/features/execution-inspector/model/analysis-visualizations";
+import { chartOption } from "../../src/features/execution-inspector/charts/chart-options";
+import type { DesignCandidate } from "../../src/contracts/report-model";
 
 enableAutoUnmount(afterEach);
 afterEach(() => setLocale("zh-CN"));
 
 describe("execution visualization panel", () => {
+  it.each(["bar", "scatter"] as const)(
+    "preserves reported percentage points in the %s axis and evidence table",
+    async (kind) => {
+      const candidates = [75, 85].map((value, i): DesignCandidate => {
+        const occupancy = {
+          objective_id: "occupancy",
+          metric_kind: "occupancy",
+          unit: "%",
+          direction: "maximize",
+          availability: "available",
+          value,
+          evidence_ref: {},
+        };
+        return {
+          candidate_id: `c${i}`,
+          objectives: (kind === "bar"
+            ? [occupancy]
+            : [
+                { ...occupancy, objective_id: "count", metric_kind: "count", unit: "requests", value: i + 1 },
+                occupancy,
+              ]) as DesignCandidate["objectives"],
+        };
+      });
+      const visualization = buildDesignSpaceVisualization(
+        { schema_version: "tilesim.design_space_report.v1", execution_scope: "S6_only", ranking: [], candidates },
+        (i, j) => `design-space:/candidates/${i}/objectives/${j}`,
+        (i) => `design-space:/candidates/${i}`,
+      );
+      expect(visualization.kind).toBe(kind);
+      const option = chartOption(visualization);
+      const axis = (kind === "bar" ? option.xAxis : option.yAxis) as {
+        max?: number;
+        axisLabel: { formatter: (value: number) => string };
+      };
+      expect(axis.max).toBeUndefined();
+      expect(axis.axisLabel.formatter(75)).toBe("75%");
+      const wrapper = mount(ExecutionVisualizationPanel, {
+        props: { visualization },
+        global: { stubs: { ExecutionChart: true, ArtifactEvidenceLink: true } },
+      });
+      const disclosure = wrapper.get<HTMLDetailsElement>(".visualization-data");
+      disclosure.element.open = true;
+      await disclosure.trigger("toggle");
+      expect(wrapper.get("tbody").text()).toContain("75%");
+      expect(wrapper.text()).not.toContain("[0, 1]");
+    },
+  );
+
   it("does not initialize a chart for unavailable data", () => {
     const wrapper = mount(ExecutionVisualizationPanel, {
       props: {

@@ -131,7 +131,8 @@ test("deployed Week 8 Bridge serves formal F7 design-space evidence", async ({ p
 
   await expect(page.getByRole("heading", { name: "候选关系与证据记录" })).toBeVisible({ timeout: 30_000 });
   await expect(page.locator(".f7-formal-summary")).toContainText("artifact_record");
-  await expect(page.locator(".candidate-detail")).not.toHaveCount(0);
+  await page.locator(".candidate-select").first().click();
+  await expect(page.locator(".candidate-detail")).toBeVisible();
   const targets = await page.locator(".candidate-detail a.artifact-evidence-link").evaluateAll((links) =>
     links.map((link) => {
       const url = new URL(link.href);

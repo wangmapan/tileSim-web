@@ -2710,7 +2710,17 @@ test("Week 6 design space exposes complete candidate evidence without desktop ov
   const fixture = fixtureCase("synthetic-s1-s6-complete");
   const browserFailures = await openFixture(page, fixture, "design_space");
   await expect(page.getByRole("heading", { name: "方案排名" })).toBeVisible();
-  await expect(page.locator(".candidate-detail")).toHaveCount(1);
+  await expect(page.locator(".design-comparison-summary h2")).toHaveText("前沿成员数不可用");
+  await page.getByRole("button", { name: "切换到深色模式" }).click();
+  await page.getByRole("button", { name: "切换到英文" }).click();
+  await expect(page.locator(".design-comparison-summary h2")).toHaveText("Frontier count unavailable");
+  const darkReview = await new AxeBuilder({ page }).analyze();
+  expect(darkReview.violations.filter((item) => ["serious", "critical"].includes(item.impact))).toEqual([]);
+  await page.getByRole("button", { name: "Switch to Chinese" }).click();
+  await expect(page.locator(".candidate-detail")).toHaveCount(0);
+  await page.locator(".candidate-select").first().focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".candidate-detail > summary")).toBeFocused();
   await expect(page.locator(".candidate-detail").first()).toContainText("fixture-manifest#candidate-0");
   await expect(page.locator(".candidate-detail").first()).toContainText("single_deterministic_run");
   await expect(page.locator(".candidate-attribution")).toContainText("Only S6 Fabric parameters are executed.");
@@ -2724,12 +2734,50 @@ test("Week 6 design space exposes complete candidate evidence without desktop ov
   expect(browserFailures).toEqual([]);
 });
 
+test("two comparable design candidates expose both objectives and the selected original record", async ({ page }) => {
+  const fixture = fixtureCase("synthetic-s1-s6-complete");
+  addFormalF7Contracts(fixture);
+  const report = fixture.reports.design_space;
+  const first = report.candidates[0];
+  const second = JSON.parse(
+    JSON.stringify(first)
+      .replaceAll(first.candidate_id, "candidate-second")
+      .replaceAll("/candidates/0", "/candidates/1"),
+  );
+  second.objectives[0].value = 18;
+  second.objectives[1].value = 176;
+  report.candidates.push(second);
+  report.candidate_count = 2;
+  const failures = await openFixture(page, fixture, "design_space");
+  await expect(page.locator(".design-comparison-summary h2")).toHaveText("2 个前沿成员");
+  const chart = page.locator('.visualization-panel[data-chart-kind="scatter"]');
+  await expect(chart.locator("svg").first()).toBeVisible();
+  if (process.env.TILESIM_DESIGN_REVIEW) {
+    await mkdir("runtime/visual-review/after", { recursive: true });
+    await page.screenshot({ path: "runtime/visual-review/after/design-space-formal.png" });
+  }
+  await page.locator(".candidate-select").first().click();
+  await page.locator(".candidate-select").nth(1).click();
+  const detail = page.locator(".candidate-detail");
+  await expect(detail.locator("summary")).toBeFocused();
+  await expect(detail.locator("summary")).toContainText("candidate-second");
+  const objective = detail.locator(".candidate-formal-evidence").first().locator("tbody tr").nth(1);
+  await expect(objective).toContainText("176 requests_per_second");
+  await objective.getByRole("link").click();
+  await expect(page.locator(".artifact-evidence-target")).toContainText("/candidates/1/objectives/1");
+  expect(failures).toEqual([]);
+});
+
 test("F7 formal contract exposes Pareto, artifact-record, knob, and topology evidence", async ({ page }) => {
   const fixture = fixtureCase("synthetic-s1-s6-complete");
   addFormalF7Contracts(fixture);
   const browserFailures = await openFixture(page, fixture, "design_space");
   await expect(page.getByRole("heading", { name: "候选关系与证据记录" })).toBeVisible();
   await expect(page.locator(".f7-formal-summary")).toContainText("pareto-formal-f7");
+  await page.setViewportSize({ width: 1180, height: 900 });
+  await expect(page.locator(".design-comparison-summary h2")).toBeInViewport();
+  await expect(page.locator(".design-comparison-summary h2")).toHaveText("1 个前沿成员");
+  await page.locator(".candidate-select").first().click();
   await expect(page.locator(".candidate-detail").first()).toContainText("backend-formal-f7");
   await expect(page.locator(".candidate-detail").first()).toContainText("9,007,199,254,740,993 ps");
   const objectiveChart = page.locator(".visualization-panel").filter({ hasText: "正式 Objective 候选图" });

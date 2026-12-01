@@ -18,6 +18,10 @@ function compactAxisValue(value: number) {
   return formatAxisNumber(value);
 }
 
+function percentagePoints(value: number) {
+  return `${value}%`;
+}
+
 function visibleRows(visualization: LayerVisualization) {
   return visualization.rows.slice(0, 12);
 }
@@ -61,7 +65,9 @@ export function chartOption(visualization: LayerVisualization): EChartsCoreOptio
   };
 
   if (visualization.kind === "scatter") {
-    const yIsRatio = visualization.columns[1]?.toLowerCase().includes("occupancy") || visualization.unit === "%";
+    const yIsRatio =
+      !visualization.reportedColumnUnits &&
+      (visualization.columns[1]?.toLowerCase().includes("occupancy") || visualization.unit === "%");
     const occupancies = rows
       .map((row) => row.values[1])
       .filter((value): value is number => typeof value === "number" && Number.isFinite(value));
@@ -73,7 +79,11 @@ export function chartOption(visualization: LayerVisualization): EChartsCoreOptio
         name: visualization.columns[0] || t("数值"),
         nameLocation: "middle",
         nameGap: 32,
-        axisLabel: { ...axisLabel, hideOverlap: true, formatter: compactAxisValue },
+        axisLabel: {
+          ...axisLabel,
+          hideOverlap: true,
+          formatter: visualization.reportedColumnUnits?.[0] === "%" ? percentagePoints : compactAxisValue,
+        },
         axisLine,
         splitLine,
       },
@@ -84,7 +94,11 @@ export function chartOption(visualization: LayerVisualization): EChartsCoreOptio
         max: yIsRatio ? Math.max(1, ...occupancies) : undefined,
         axisLabel: yIsRatio
           ? { ...axisLabel, formatter: (value: number) => `${Math.round(value * 100)}%` }
-          : { ...axisLabel, hideOverlap: true, formatter: compactAxisValue },
+          : {
+              ...axisLabel,
+              hideOverlap: true,
+              formatter: visualization.reportedColumnUnits?.[1] === "%" ? percentagePoints : compactAxisValue,
+            },
         axisLine,
         splitLine,
       },
@@ -146,7 +160,7 @@ export function chartOption(visualization: LayerVisualization): EChartsCoreOptio
     };
   }
 
-  const isRatio = visualization.unit === "%";
+  const isRatio = !visualization.reportedColumnUnits && visualization.unit === "%";
   return {
     ...common,
     legend:
@@ -161,7 +175,11 @@ export function chartOption(visualization: LayerVisualization): EChartsCoreOptio
       nameGap: 28,
       min: isRatio ? 0 : undefined,
       max: isRatio ? 1 : undefined,
-      axisLabel: isRatio ? { ...axisLabel, formatter: (value: number) => `${Math.round(value * 100)}%` } : axisLabel,
+      axisLabel: isRatio
+        ? { ...axisLabel, formatter: (value: number) => `${Math.round(value * 100)}%` }
+        : visualization.reportedColumnUnits?.[0] === "%"
+          ? { ...axisLabel, formatter: percentagePoints }
+          : axisLabel,
       axisLine,
       splitLine,
     },

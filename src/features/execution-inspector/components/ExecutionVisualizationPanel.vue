@@ -50,7 +50,7 @@ const dataIssues = computed(() =>
       const column = props.visualization.columns[index] || t("字段 {index}", { index: index + 1 });
       const source = row.sourcePath || "—";
       if (value === null) return [t("{label} · {column} 缺失（{source}）", { label: row.label, column, source })];
-      if (typeof value !== "number" || !Number.isFinite(value)) return [];
+      if (typeof value !== "number" || !Number.isFinite(value) || props.visualization.reportedColumnUnits) return [];
       const isRatio = props.visualization.unit === "%" || column.toLowerCase().includes("occupancy");
       if (isRatio && (value < 0 || value > 1))
         return [t("{label} · {column}={value} 超出 [0, 1]（{source}）", { label: row.label, column, value, source })];
@@ -68,9 +68,12 @@ watch([() => props.visualization.id, () => props.visualization.kind], () => {
   dataOpen.value = false;
 });
 
-function display(value: string | number | null, column: string) {
+function display(value: string | number | null, index: number) {
   if (value === null || value === "") return t("缺失");
-  if (props.visualization.unit === "%" || column.toLowerCase().includes("occupancy")) return formatPercent(value, 1);
+  const units = props.visualization.reportedColumnUnits;
+  if (units) return units[index] === "%" ? `${value}%` : String(value);
+  if (props.visualization.unit === "%" || props.visualization.columns[index]?.toLowerCase().includes("occupancy"))
+    return formatPercent(value, 1);
   return typeof value === "number" ? formatNumber(value, 3) : value;
 }
 
@@ -236,7 +239,7 @@ function semanticHelp(field: string, value: unknown) {
                     {{ semanticField(row.label, value).valueLabel }}
                     <small>{{ semanticField(row.label, value).technicalText }}</small>
                   </template>
-                  <template v-else>{{ display(value, visualization.columns[index]) }}</template>
+                  <template v-else>{{ display(value, index) }}</template>
                   <small v-if="row.rawValues?.[index]">
                     {{ visualization.rawColumns?.[index] || "raw" }}: {{ row.rawValues[index] }}
                     {{ visualization.rawUnit }}

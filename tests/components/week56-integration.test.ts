@@ -304,10 +304,12 @@ describe("Week 5 and Week 6 frontend integration", () => {
     expect(builtInWrapper.attributes("open")).toBeUndefined();
   });
 
-  it("renders candidate metrics, provenance, execution state, and attribution", () => {
+  it("renders candidate metrics, provenance, execution state, and attribution", async () => {
     const fixture = fixtureCase("synthetic-s1-s6-complete");
     applyBundle(fixture.reports, { runName: fixture.id, inputs: fixture.inputs });
     const wrapper = mount(DesignSpaceView);
+    expect(wrapper.find(".candidate-detail").exists()).toBe(false);
+    await wrapper.get(".candidate-select").trigger("click");
     expect(wrapper.text()).toContain("完整性能指标");
     expect(wrapper.text()).toContain("single_deterministic_run");
     expect(wrapper.text()).toContain("fixture-manifest#candidate-0");
@@ -320,8 +322,33 @@ describe("Week 5 and Week 6 frontend integration", () => {
     expect(wrapper.text()).toContain("contract gap");
     expect(wrapper.text()).toContain("不是可导航 EvidenceRef");
     expect(wrapper.get(".design-contract-disclosure").attributes("open")).toBeUndefined();
-    expect(wrapper.get(".candidate-detail").attributes("open")).toBeUndefined();
+    expect(wrapper.get(".candidate-detail").attributes("open")).toBeDefined();
     expect(wrapper.get(".design-evidence-disclosure").attributes("open")).toBeUndefined();
+  });
+
+  it("distinguishes zero reported frontier members from unevaluated membership", async () => {
+    const fixture = fixtureCase("synthetic-s1-s6-complete");
+    const formal = formalF7UiData();
+    const publish = (membership: boolean | null) =>
+      applyBundle(
+        {
+          ...fixture.reports,
+          design_space: {
+            ...formal.designSpace,
+            candidates: formal.designSpace.candidates.map((candidate) => ({ ...candidate, pareto_member: membership })),
+          },
+        },
+        { runId: "run-f7-ui", inputs: fixture.inputs, artifactManifest: formal.manifest as never },
+      );
+    publish(false);
+    const wrapper = mount(DesignSpaceView, { global: { stubs: { RouterLink: true } } });
+    expect(wrapper.get(".design-comparison-summary h2").text()).toBe("0 个前沿成员");
+    await wrapper.get(".candidate-select").trigger("click");
+    publish(null);
+    await wrapper.vm.$nextTick();
+    expect(wrapper.get(".design-comparison-summary h2").text()).toBe("前沿成员数不可用");
+    expect(wrapper.get(".design-space-table tbody tr").text()).toContain("未评估");
+    expect(wrapper.get(".candidate-detail").text()).toContain("backend-candidate-a");
   });
 
   it("renders backend-reported Fabric hotspot and request contributions without a topology join", () => {
@@ -361,6 +388,8 @@ describe("Week 5 and Week 6 frontend integration", () => {
     const designWrapper = mount(DesignSpaceView, { global: { stubs: { RouterLink: routerLinkStub } } });
     expect(designWrapper.text()).toContain("候选关系与证据记录");
     expect(designWrapper.text()).toContain("pareto-f7-ui");
+    expect(designWrapper.get(".design-comparison-summary h2").text()).toBe("1 个前沿成员");
+    await designWrapper.get(".candidate-select").trigger("click");
     expect(designWrapper.text()).toContain("backend-candidate-a");
     expect(designWrapper.text()).toContain("不是 Bridge run");
     expect(designWrapper.text()).toContain("9,007,199,254,740,993 ps");

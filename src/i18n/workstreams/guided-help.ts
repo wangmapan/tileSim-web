@@ -105,12 +105,12 @@ export const guidedHelpEnglishCatalog: Readonly<Record<string, string>> = {
     "Candidate rankings apply only to the current workload, model, execution scope, and fidelity. They do not establish real-hardware or whole-system optimality. Higher-fidelity refinement is not calibration.",
   "当比较仅执行网络配置时，未执行的运行时、缓存、设备或集合通信变量保留 unresolved_not_executed。不能把候选配置中出现的变量全部视为已经模拟。":
     "When a comparison executes only network configuration, unexecuted runtime, cache, device, or collective variables retain unresolved_not_executed. Presence in a candidate configuration does not establish execution.",
-  候选与细化阶段: "Candidates and refinement",
-  "候选数量、筛选和细化记录说明实际参与比较的方案。Analytical 用于广泛筛选，DES 用于动态行为分析，Cycle 用于具备条件的局部机制细化；当前可用阶段以报告为准。":
-    "Candidate, screening, and refinement records identify the options actually compared. Analytical supports broad screening, DES resolves dynamic behavior, and Cycle refines eligible local mechanisms. Available stages follow the report.",
+  候选与比较目标: "Candidates and objectives",
+  "先看候选数量与正式比较目标。前沿成员数来自报告对每个候选的标记。":
+    "Start with the candidate count and reported objectives. The frontier count uses each candidate’s reported membership.",
   排名与多目标比较: "Rankings and multiple objectives",
-  "排名、P95/P99 和 Pareto 集直接来自报告。比较需要同时考虑指标方向、实际执行范围以及候选是否进入后续细化。":
-    "Rankings, P95/P99, and Pareto membership come directly from the report. Compare metric direction, executed scope, and whether candidates were promoted for refinement.",
+  "选择排名表中的候选名称，可以查看该方案的精度、支配关系、参数和原始证据。":
+    "Select a candidate in the ranking table to inspect its fidelity, dominance relationships, parameters, and source evidence.",
   候选配置与证据: "Candidate configuration and evidence",
   "候选记录区分请求参数和实际采用参数。复现时保留 candidate ID、输入配置及对应报告，不根据显示结果反推未报告参数。":
     "Candidate records distinguish requested from resolved parameters. Preserve the candidate ID, input configuration, and report for reproduction; do not infer unreported parameters from displayed results.",

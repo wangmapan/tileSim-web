@@ -68,6 +68,8 @@ export interface LayerVisualization {
   sourcePaths: string[];
   derivation: "identity" | "display_group" | "display_sum" | "unit_conversion";
   columns: string[];
+  /** Values are already expressed in these reported units, including percentage points. */
+  reportedColumnUnits?: string[];
   rawColumns?: string[];
   rawUnit?: string;
   series: VisualizationSeries[];
