@@ -3235,9 +3235,6 @@ details > summary:hover {
   .history-toolbar {
     grid-template-columns: 1fr auto;
   }
-  .history-summary {
-    display: none;
-  }
   .history-panel {
     border-right: 0;
     border-left: 0;

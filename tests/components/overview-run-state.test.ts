@@ -29,7 +29,8 @@ describe("Overview report selection during server rendering", () => {
     expect(imported).not.toContain("尚未载入运行报告");
     applyBundle(demoBundle, { isDemo: true });
     const demo = await renderToString(h(OverviewView));
-    expect(demo).toContain("正在浏览内置示例");
+    expect(demo).toContain("打开已有运行");
+    expect(imported).not.toContain("打开已有运行");
     expect(demo).not.toContain("尚未载入运行报告");
   });
 });

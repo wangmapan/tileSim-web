@@ -384,13 +384,7 @@ onBeforeUnmount(releaseCurrentArtifact);
     :open="props.standalone ? undefined : props.initiallyOpen"
     @toggle="onToggle"
   >
-    <header v-if="props.standalone" class="json-artifact-standalone-header" data-help-anchor="raw_evidence-open">
-      <span>
-        <strong>{{ t("完整 JSON 证据") }}</strong>
-        <small>{{ t("当前可查看 {count} 类工件", { count: availableDefinitions.length }) }}</small>
-      </span>
-    </header>
-    <summary v-else data-help-anchor="raw_evidence-open">
+    <summary v-if="!props.standalone" data-help-anchor="raw_evidence-open">
       <span>
         <strong>{{ t("完整 JSON 证据") }}</strong>
         <small>{{ t("当前可查看 {count} 类工件", { count: availableDefinitions.length }) }}</small>
@@ -398,7 +392,7 @@ onBeforeUnmount(releaseCurrentArtifact);
       <span>{{ detailsOpen ? t("收起") : t("按需加载") }}</span>
     </summary>
     <div class="json-artifact-body">
-      <header>
+      <header :data-help-anchor="props.standalone ? 'raw_evidence-open' : undefined">
         <label data-help-anchor="raw_evidence-artifact">
           <small>{{ t("选择工件") }}</small>
           <select v-model="selectedArtifact" @change="onArtifactChange">

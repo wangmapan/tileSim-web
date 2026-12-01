@@ -1,6 +1,6 @@
 .history-toolbar {
   display: grid;
-  grid-template-columns: minmax(240px, 1fr) auto auto;
+  grid-template-columns: minmax(240px, 1fr) auto;
   gap: 13px;
   align-items: center;
 }
@@ -31,18 +31,10 @@
 .search-field input:focus-visible {
   outline: none;
 }
-.history-toolbar > .button {
-  grid-column: -2;
-}
-.history-summary {
-  display: flex;
-  gap: 13px;
-  color: var(--muted);
-  font-size: var(--text-md);
-}
-.history-summary strong {
-  color: var(--ink);
-  font: 600 var(--text-base) var(--font-mono);
+.history-panel .empty-state {
+  padding: 18px 0;
+  border: 0;
+  background: transparent;
 }
 .history-panel {
   overflow: hidden;

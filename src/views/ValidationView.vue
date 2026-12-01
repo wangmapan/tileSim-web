@@ -87,12 +87,9 @@ function fieldHelp(field: ReturnType<typeof semanticField>) {
       </div>
     </section>
 
-    <details class="panel validation-evidence-disclosure" data-help-anchor="validation-details">
+    <details class="validation-evidence-disclosure" data-help-anchor="validation-details">
       <summary>
-        <div>
-          <h2>{{ t("详细依据") }}</h2>
-          <p>{{ t("证据缺口、模拟精度、逐项检查与字段覆盖") }}</p>
-        </div>
+        <h2>{{ t("详细依据") }}</h2>
         <ChevronDown :size="17" />
       </summary>
       <section v-if="report.open_gaps?.length" class="gap-panel">
@@ -112,13 +109,12 @@ function fieldHelp(field: ReturnType<typeof semanticField>) {
       </section>
       <details
         v-if="report.resolution_entries?.length"
-        class="panel validation-disclosure"
+        class="validation-disclosure"
         data-help-anchor="validation-fidelity"
       >
         <summary>
           <div>
             <h2>{{ t("各环节实际使用的模拟精度") }}</h2>
-            <p>{{ t("请求精度 → 实际精度") }}</p>
           </div>
           <span>{{ t("{count} 个环节", { count: report.resolution_entries.length }) }}</span>
           <span class="validation-summary-icons"><Layers3 :size="21" /><ChevronDown :size="17" /></span>
@@ -150,7 +146,7 @@ function fieldHelp(field: ReturnType<typeof semanticField>) {
         </div>
       </details>
 
-      <details class="panel validation-disclosure">
+      <details class="validation-disclosure">
         <summary>
           <div>
             <h2>{{ t("逐项验证记录") }}</h2>
@@ -258,11 +254,11 @@ function fieldHelp(field: ReturnType<typeof semanticField>) {
   grid-template-columns: minmax(0, 1fr) auto;
 }
 .gap-panel {
-  margin: 16px 20px;
+  margin: 14px 0;
   overflow-wrap: anywhere;
 }
 .validation-empty-records {
   margin: 0;
-  padding: 12px 22px;
+  padding: 12px 0;
 }
 </style>

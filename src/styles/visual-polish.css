@@ -158,15 +158,6 @@
   }
 }
 
-body {
-  background-color: var(--canvas);
-  background-image:
-    linear-gradient(color-mix(in srgb, var(--line) 16%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--line) 16%, transparent) 1px, transparent 1px);
-  background-size: 28px 28px, 28px 28px;
-  background-attachment: fixed;
-}
-
 .app-sidebar {
   box-shadow: 8px 0 28px -26px color-mix(in srgb, var(--ink) 65%, transparent);
 }

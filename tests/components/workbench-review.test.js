@@ -87,7 +87,9 @@ describe("overview workbench", () => {
     state.bundle.run.bottleneck_report = { primary_subsystem: "S6", title: "raw-S6", detail: "unmodified evidence" };
     const wrapper = mount(OverviewView);
     expect(wrapper.get(".finding-panel h3").text()).toBe("网络与硬件资源模块");
-    expect(wrapper.get(".finding-raw-disclosure").text()).toContain("raw-S6");
+    const details = wrapper.get(".overview-report-details");
+    expect(details.text()).toContain("raw-S6");
+    expect(details.text()).toContain("unmodified evidence");
     setLocale("en-US");
     await wrapper.vm.$nextTick();
     expect(wrapper.get(".finding-panel h3").text()).toBe("Network and hardware resources");

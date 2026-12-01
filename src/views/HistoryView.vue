@@ -100,11 +100,7 @@ async function submitDelete() {
       <EmptyState
         v-if="!filteredRuns.length && !historyPending && state.bridge.connected && !state.history.error"
         :title="state.history.query.trim() ? '没有匹配的运行' : '尚无运行记录'"
-        :description="
-          state.history.query.trim()
-            ? '试试其他名称、运行 ID 或输入模式。'
-            : '创建一次实验，完成后在这里查看与对比结果。'
-        "
+        description=""
         :action-label="state.history.query.trim() ? '' : '新建实验'"
         :action-to="state.history.query.trim() ? '' : '/experiment'"
       />

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, Braces, ChevronDown, FileJson, Play, Workflow } from "@lucide/vue";
+import { ArrowRight, ChevronDown, FileJson, Play, Workflow } from "@lucide/vue";
 import StatCard from "../components/StatCard.vue";
 import OverviewRunState from "../components/OverviewRunState.vue";
 import { reportKinds } from "../lib/reports";
@@ -119,16 +119,6 @@ const primarySubsystemName = computed(() => {
       :failure="failedRun"
       @configure="setView('experiment')"
     />
-    <section v-if="state.isDemo && hasReports" class="demo-notice">
-      <div>
-        <Braces :size="18" /><span
-          ><strong>{{ t("正在浏览内置示例") }}</strong
-          >{{ t("内置数据，非本地运行") }}</span
-        >
-      </div>
-      <button class="text-button" @click="setView('history')">{{ t("打开已有运行") }}<ArrowRight :size="15" /></button>
-    </section>
-
     <template v-if="hasReports">
       <section class="overview-stage" data-help-anchor="overview-status">
         <div class="overview-lead" data-help-anchor="overview-finding">
@@ -201,6 +191,7 @@ const primarySubsystemName = computed(() => {
           {{ t("查看性能指标") }}<ArrowRight :size="16" />
         </button>
         <button class="button" @click="setView('validation')">{{ t("结果可信度") }}</button>
+        <button v-if="state.isDemo" class="button" @click="setView('history')">{{ t("打开已有运行") }}</button>
       </nav>
 
       <section v-if="!operator" class="overview-observation-layout">
@@ -281,14 +272,18 @@ const primarySubsystemName = computed(() => {
         </article>
       </section>
 
-      <details v-if="state.bundle.run?.bottleneck_report" class="finding-raw-disclosure">
-        <summary>{{ t("查看后端原始说明") }}<ChevronDown :size="15" /></summary>
-        <strong>{{ state.bundle.run.bottleneck_report.title }}</strong>
-        <p>{{ state.bundle.run.bottleneck_report.detail }}</p>
-      </details>
-      <details v-if="dashboardView.overview.claimSummary.value" class="hero-technical-summary">
-        <summary>{{ t("证据范围") }}<ChevronDown :size="14" /></summary>
-        <p>{{ dashboardView.overview.claimSummary.value }}</p>
+      <details
+        v-if="state.bundle.run?.bottleneck_report || dashboardView.overview.claimSummary.value"
+        class="overview-report-details"
+      >
+        <summary>{{ t("报告详情") }}<ChevronDown :size="14" /></summary>
+        <div v-if="state.bundle.run?.bottleneck_report" class="overview-report-details__section">
+          <strong>{{ state.bundle.run.bottleneck_report.title }}</strong>
+          <p>{{ state.bundle.run.bottleneck_report.detail }}</p>
+        </div>
+        <p v-if="dashboardView.overview.claimSummary.value" class="overview-report-details__scope">
+          {{ dashboardView.overview.claimSummary.value }}
+        </p>
       </details>
     </template>
 
@@ -327,7 +322,6 @@ const primarySubsystemName = computed(() => {
       <summary class="run-verdict-summary">
         <span>
           <strong>{{ t("后端结论") }}</strong>
-          <small>{{ t("查看后端原样报告的原因与下一步") }}</small>
         </span>
         <span class="run-verdict-summary__action">
           <ChevronDown :size="16" aria-hidden="true" />

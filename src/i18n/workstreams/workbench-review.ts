@@ -11,6 +11,7 @@ export const workbenchReviewEnglishCatalog: Readonly<Record<string, string>> = {
   网络与硬件资源模块: "Network and hardware resources",
   网络观测: "Network observations",
   通信域占用对照: "Communication domain utilization",
+  报告详情: "Report details",
   报告模拟时长: "Reported simulation duration",
   验证字段覆盖度: "Validation field coverage",
   通信域观测: "Communication domain observations",
