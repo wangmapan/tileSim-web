@@ -66,6 +66,31 @@ describe("network evidence presentation", () => {
     expect(wrapper.findAll(".domain-card")).toHaveLength(0);
   });
 
+  it("sorts the preview independently of report order and keeps the inspector on the selected record", async () => {
+    state.bundle.metrics.system_summary.fabric_domain_utilization = [
+      { domain_id: "unknown" },
+      { domain_id: "idle", utilization_ratio: 0, queue_delay_us: 0 },
+      { domain_id: "busy", utilization_ratio: 0.75 },
+      { domain_id: "also-busy", utilization_ratio: 0.75 },
+    ];
+    const wrapper = mount(FabricView, options);
+    const rows = wrapper.findAll(".fabric-priority-row");
+    expect(rows.map((row) => row.get(".fabric-priority-row__name").text())).toEqual([
+      "busy",
+      "also-busy",
+      "idle",
+      "unknown",
+    ]);
+    expect(wrapper.get(".fabric-domain-table tbody tr").text()).toContain("unknown");
+    await rows[2].trigger("click");
+    expect(rows[2].attributes("aria-pressed")).toBe("true");
+    expect(wrapper.get(".fabric-domain-inspector h2").text()).toBe("idle");
+    expect(wrapper.get(".fabric-domain-inspector__metrics").text()).toContain("0 µs");
+    await rows[0].trigger("click");
+    expect(wrapper.get(".fabric-domain-inspector__metrics dd").text()).toBe("未报告");
+    expect(wrapper.find(".analysis-visualization-stack").exists()).toBe(false);
+  });
+
   it("keeps missing summaries as an empty state in both languages", async () => {
     state.bundle.metrics = null;
     const wrapper = mount(FabricView, options);

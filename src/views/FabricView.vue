@@ -30,19 +30,51 @@ const requests = computed(() => analysis.value.requests);
 const { page: requestPage, pages: requestPages, visibleRecords: visibleRequests } = useRecordPage(requests);
 const { page: domainPage, pages: domainPages, visibleRecords: visibleDomains } = useRecordPage(domains);
 const domainsOpen = ref(false);
+const compositionOpen = ref(false);
+const selectedDomainIndex = ref<number | null>(null);
 const hasReportedHotspot = computed(() =>
   Boolean(
     systemSummary.value?.dominant_fabric_backpressure_domain_id?.trim() &&
     systemSummary.value?.dominant_fabric_backpressure_kind?.trim(),
   ),
 );
+const rankedDomains = computed(() =>
+  domains.value
+    .map((domain, index) => ({ domain, index }))
+    .sort((left, right) => {
+      const leftValue = left.domain.utilization_ratio;
+      const rightValue = right.domain.utilization_ratio;
+      const leftAvailable = typeof leftValue === "number" && Number.isFinite(leftValue);
+      const rightAvailable = typeof rightValue === "number" && Number.isFinite(rightValue);
+      if (leftAvailable !== rightAvailable) return leftAvailable ? -1 : 1;
+      if (leftAvailable && rightAvailable && leftValue !== rightValue) return rightValue - leftValue;
+      return left.index - right.index;
+    }),
+);
+const priorityDomains = computed(() => rankedDomains.value.slice(0, 8));
+const activeDomainIndex = computed(() => selectedDomainIndex.value ?? priorityDomains.value[0]?.index ?? null);
+const selectedDomain = computed(() =>
+  activeDomainIndex.value == null ? null : domains.value[activeDomainIndex.value] || null,
+);
 watch(
   () => state.bundle.metrics,
   () => {
     domainsOpen.value = false;
+    compositionOpen.value = false;
+    selectedDomainIndex.value = null;
   },
 );
 const compositionVisualizations = computed(() => buildFabricCompositionVisualizations(state.bundle.metrics));
+
+const domainSummary = ref<HTMLElement | null>(null);
+function openAllDomains() {
+  domainsOpen.value = true;
+  domainSummary.value?.focus();
+}
+
+function selectDomain(index: number) {
+  selectedDomainIndex.value = index;
+}
 
 function utilizationWidth(value: number | undefined) {
   return typeof value === "number" && Number.isFinite(value) ? `${Math.max(0, Math.min(value * 100, 100))}%` : null;
@@ -73,7 +105,7 @@ function moduleBinding(value: string | undefined) {
         <div class="hero-measure">
           <div>
             <strong>{{ formatNumber(systemSummary.max_fabric_backpressure_delay_us) }}</strong
-            ><small>µs</small>
+            ><small v-if="systemSummary.max_fabric_backpressure_delay_us != null">µs</small>
           </div>
           <span>{{ t("当前观测窗口") }}</span>
         </div>
@@ -96,7 +128,7 @@ function moduleBinding(value: string | undefined) {
               <InlineHelp :text="t('本次实验涉及的通信范围')" />
             </dt>
             <dd>
-              {{ formatNumber(domains.length, 0) }}
+              {{ systemSummary.fabric_domain_utilization == null ? t("未报告") : formatNumber(domains.length, 0) }}
             </dd>
           </div>
         </dl>
@@ -127,20 +159,133 @@ function moduleBinding(value: string | undefined) {
             <dt>{{ t("背压事件") }}</dt>
             <dd>{{ formatNumber(systemSummary?.fabric_backpressure_event_count, 0) }}</dd>
           </div>
-          <div>
-            <dt>{{ t("观测窗口") }}</dt>
-            <dd>{{ formatNumber(systemSummary?.fabric_observation_window_ps) }} ps</dd>
-          </div>
         </dl>
       </article>
     </section>
 
-    <details class="panel fabric-visualization-disclosure" open>
+    <section v-if="priorityDomains.length" class="fabric-priority-layout" data-help-anchor="fabric-priority">
+      <article class="panel fabric-priority-panel">
+        <header class="panel-header">
+          <div>
+            <h2>{{ t("通信域利用率排序") }}</h2>
+            <p>{{ t("按利用率降序排列。瓶颈由后端报告标记。") }}</p>
+          </div>
+          <span class="panel-count">{{
+            t("{shown}/{total} 个域", { shown: priorityDomains.length, total: domains.length })
+          }}</span>
+        </header>
+        <div class="fabric-priority-list" role="group" :aria-label="t('通信域利用率排序')">
+          <button
+            v-for="({ domain, index }, rank) in priorityDomains"
+            :key="`${domain.domain_id}-${index}`"
+            type="button"
+            class="fabric-priority-row"
+            :class="{ 'fabric-priority-row--selected': activeDomainIndex === index }"
+            aria-controls="fabric-selected-domain"
+            :aria-pressed="activeDomainIndex === index"
+            @click="selectDomain(index)"
+          >
+            <span class="fabric-priority-row__rank">{{ rank + 1 }}</span>
+            <span class="fabric-priority-row__name">
+              <strong :title="domain.domain_id">{{ domain.domain_id }}</strong>
+            </span>
+            <UtilizationMeasure
+              class="fabric-priority-row__measure"
+              :value="domain.utilization_ratio"
+              :text="formatPercent(domain.utilization_ratio)"
+            />
+          </button>
+        </div>
+        <a
+          class="text-button fabric-priority-panel__details"
+          href="#fabric-all-domains"
+          @click.prevent="openAllDomains"
+          >{{ t("查看全部通信域详情") }}</a
+        >
+      </article>
+
+      <article
+        v-if="selectedDomain"
+        id="fabric-selected-domain"
+        class="panel fabric-domain-inspector"
+        data-help-anchor="fabric-domain-inspector"
+      >
+        <header class="panel-header panel-header--row">
+          <div>
+            <p class="section-kicker">{{ t("当前选择") }}</p>
+            <h2>{{ selectedDomain.domain_id }}</h2>
+          </div>
+          <ArtifactEvidenceLink
+            v-if="selectedDomain.evidence.sourcePath"
+            :source-path="selectedDomain.evidence.sourcePath"
+          />
+        </header>
+        <div class="fabric-domain-inspector__headline">
+          <span>{{ t("利用率") }}</span>
+          <strong>{{ formatPercent(selectedDomain.utilization_ratio) }}</strong>
+        </div>
+        <dl class="fabric-domain-inspector__metrics">
+          <div>
+            <dt>{{ t("队列延迟") }}</dt>
+            <dd>
+              {{
+                selectedDomain.queue_delay_us == null
+                  ? t("未报告")
+                  : `${formatNumber(selectedDomain.queue_delay_us)} µs`
+              }}
+            </dd>
+          </div>
+          <div>
+            <dt>{{ t("拥塞延迟") }}</dt>
+            <dd>
+              {{
+                selectedDomain.congestion_delay_us == null
+                  ? t("未报告")
+                  : `${formatNumber(selectedDomain.congestion_delay_us)} µs`
+              }}
+            </dd>
+          </div>
+          <div>
+            <dt>{{ t("运行时间") }}</dt>
+            <dd>
+              {{ selectedDomain.runtime_us == null ? t("未报告") : `${formatNumber(selectedDomain.runtime_us)} µs` }}
+            </dd>
+          </div>
+          <div>
+            <dt>{{ t("执行记录") }}</dt>
+            <dd>{{ formatNumber(selectedDomain.record_count, 0) }}</dd>
+          </div>
+        </dl>
+        <div v-if="selectedDomain.topologyDomain" class="fabric-domain-inspector__topology">
+          <span>{{ t("拓扑域") }}</span>
+          <strong
+            >{{ selectedDomain.topologyDomain.domain_type }} / {{ selectedDomain.topologyDomain.domain_kind }}</strong
+          >
+          <ArtifactEvidenceLink
+            v-if="selectedDomain.topologyEvidence.sourcePath"
+            :source-path="selectedDomain.topologyEvidence.sourcePath"
+            label="Topology 证据"
+          />
+        </div>
+        <small v-else class="domain-topology-status">
+          {{ semanticField("availability", selectedDomain.topologyAvailability).valueLabel }}
+          <code>topology availability = {{ selectedDomain.topologyAvailability }}</code>
+        </small>
+      </article>
+    </section>
+
+    <details
+      class="panel fabric-visualization-disclosure"
+      :open="compositionOpen"
+      @toggle="compositionOpen = ($event.target as HTMLDetailsElement).open"
+    >
       <summary class="panel-header">
-        <h2>{{ t("通信时间构成") }}</h2>
+        <div>
+          <h2>{{ t("通信时间构成") }}</h2>
+        </div>
         <ChevronDown :size="17" />
       </summary>
-      <section class="analysis-visualization-stack" :aria-label="t('通信时间构成图')">
+      <section v-if="compositionOpen" class="analysis-visualization-stack" :aria-label="t('通信时间构成图')">
         <ExecutionVisualizationPanel
           v-for="visualization in compositionVisualizations"
           :key="visualization.id"
@@ -161,6 +306,16 @@ function moduleBinding(value: string | undefined) {
         <ChevronDown :size="17" />
       </summary>
       <dl>
+        <div>
+          <dt>{{ t("观测窗口") }}</dt>
+          <dd>
+            {{
+              systemSummary.fabric_observation_window_ps == null
+                ? t("未报告")
+                : `${formatNumber(systemSummary.fabric_observation_window_ps)} ps`
+            }}
+          </dd>
+        </div>
         <div>
           <dt>contract</dt>
           <dd>
@@ -189,7 +344,7 @@ function moduleBinding(value: string | undefined) {
       :open="domainsOpen"
       @toggle="domainsOpen = ($event.target as HTMLDetailsElement).open"
     >
-      <summary>
+      <summary id="fabric-all-domains" ref="domainSummary">
         <div>
           <small>{{ t("专业详情") }}</small>
           <strong>{{ t("通信范围与证据详情") }}</strong>

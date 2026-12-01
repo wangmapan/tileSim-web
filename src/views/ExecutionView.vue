@@ -90,6 +90,11 @@ const boundaryLabels: Record<string, string> = {
   S6: "网络执行",
 };
 
+function selectLayer(id: LayerId) {
+  selectedId.value = id;
+  detailOpen.value = true;
+}
+
 function displayBoundary(value: unknown) {
   if (!value) return t("边界未知");
   return String(value).replace(/S[0-6]/g, (id) => t(boundaryLabels[id] || "已声明入口"));
@@ -233,19 +238,6 @@ async function exportInterpretationReport() {
     action-to="/experiment"
   />
   <div v-else class="view-stack execution-view">
-    <details class="panel execution-runtime-disclosure" open>
-      <summary class="panel-header">
-        <h2>{{ t("后端运行期证据") }}</h2>
-        <span>{{ t("按需读取") }}</span>
-        <ChevronDown :size="17" />
-      </summary>
-      <RuntimeEvidencePanel
-        :run-id="state.runId"
-        :artifact-manifest="state.artifactManifest"
-        :backend-revision="state.bridge.identity?.source_revision || state.bridge.identity?.build_revision || 'unknown'"
-        :bridge-manifest="state.bridge.manifest"
-      />
-    </details>
     <section class="panel execution-map-panel">
       <header class="panel-header panel-header--row">
         <div>
@@ -298,7 +290,7 @@ async function exportInterpretationReport() {
           :class="{ active: selectedId === id, muted: layerById.get(id)?.evidenceState === 'expected_absence' }"
           :aria-pressed="selectedId === id"
           aria-controls="execution-layer-detail"
-          @click="selectedId = id"
+          @click="selectLayer(id)"
         >
           <strong>{{ executionLayerName(id) }}</strong>
           <small>{{ friendlyHeadline(layerById.get(id)) }}</small>
@@ -316,7 +308,7 @@ async function exportInterpretationReport() {
             :class="{ active: selectedId === id }"
             :aria-pressed="selectedId === id"
             aria-controls="execution-layer-detail"
-            @click="selectedId = id"
+            @click="selectLayer(id)"
           >
             <strong>{{ executionLayerName(id) }}</strong>
             <small>{{ friendlyHeadline(layerById.get(id)) }}</small>
@@ -328,7 +320,7 @@ async function exportInterpretationReport() {
           :class="{ active: selectedId === 'S6' }"
           :aria-pressed="selectedId === 'S6'"
           aria-controls="execution-layer-detail"
-          @click="selectedId = 'S6'"
+          @click="selectLayer('S6')"
         >
           <strong>{{ executionLayerName("S6") }}</strong>
           <small>{{ friendlyHeadline(layerById.get("S6")) }}</small>
@@ -646,6 +638,19 @@ async function exportInterpretationReport() {
       </details>
     </section>
 
+    <details class="panel execution-runtime-disclosure" open>
+      <summary class="panel-header">
+        <h2>{{ t("后端运行期证据") }}</h2>
+        <span>{{ t("按需读取") }}</span>
+        <ChevronDown :size="17" />
+      </summary>
+      <RuntimeEvidencePanel
+        :run-id="state.runId"
+        :artifact-manifest="state.artifactManifest"
+        :backend-revision="state.bridge.identity?.source_revision || state.bridge.identity?.build_revision || 'unknown'"
+        :bridge-manifest="state.bridge.manifest"
+      />
+    </details>
     <ReportCoveragePanel section="execution_envelope" :bundle="state.bundle" />
   </div>
 </template>

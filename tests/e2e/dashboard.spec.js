@@ -784,6 +784,23 @@ test("fabric pagination retains exact report pointers and keyboard access in Eng
   await expect(page.locator(".fabric-domain-table tbody tr")).toHaveCount(25);
   await expect(page.locator(".fabric-request-table tbody tr")).toHaveCount(25);
   await expect(page.locator(".domain-card")).toHaveCount(0);
+  const selected = page.locator(".fabric-priority-row").nth(1);
+  await selected.focus();
+  await page.keyboard.press("Enter");
+  await expect(selected).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".fabric-domain-inspector h2")).toHaveText("domain-1");
+  const inspectorLink = await page
+    .locator(".fabric-domain-inspector a.artifact-evidence-link")
+    .first()
+    .getAttribute("href");
+  expect(new URL(inspectorLink, "http://tilesim.local").searchParams.get("evidence_pointer")).toBe(
+    "/system_summary/fabric_domain_utilization/1",
+  );
+  await page.getByRole("link", { name: "查看全部通信域详情" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#fabric-all-domains")).toBeFocused();
+  await expect(page.locator(".domain-card").first()).toBeVisible();
+  await page.keyboard.press("Enter");
   const domainNext = page.getByRole("navigation", { name: "通信范围明细分页" }).getByRole("button", { name: "下一页" });
   await domainNext.focus();
   await page.keyboard.press("Enter");
@@ -795,6 +812,7 @@ test("fabric pagination retains exact report pointers and keyboard access in Eng
   );
   expect(evidenceUrl.searchParams.get("evidence_pointer")).toBe("/system_summary/fabric_domain_utilization/25");
   expect(evidenceUrl.searchParams.get("evidence_sha")).toMatch(/^[a-f0-9]{64}$/);
+  await page.locator(".fabric-visualization-disclosure > summary").click();
   const panel = page.locator(".analysis-visualization-stack .visualization-panel").first();
   await panel.locator(".visualization-data > summary").click();
   await expect(panel.locator("tbody tr")).toHaveCount(25);
@@ -842,6 +860,10 @@ test("fabric review preserves readable evidence across desktop widths and appear
     for (const appearance of ["light", "dark"]) {
       await page.evaluate((mode) => localStorage.setItem("tilesim-web.appearance.v1", mode), appearance);
       await page.reload({ waitUntil: "networkidle" });
+      await expect(page.locator(".fabric-priority-row").first()).toBeInViewport();
+      await expect(page.locator(".analysis-visualization-stack")).toHaveCount(0);
+      if (phase === "after") await page.screenshot({ path: path.join(output, `priority-${width}-${appearance}.png`) });
+      await page.locator(".fabric-visualization-disclosure > summary").click();
       await expect(page.locator(".analysis-visualization-stack .execution-chart svg")).toHaveCount(2, {
         timeout: 15_000,
       });
@@ -2714,6 +2736,8 @@ test("F7 Fabric view preserves backend order and exact metrics evidence", async 
   const browserFailures = await openFixture(page, fixture, "fabric");
   await expect(page.getByRole("heading", { name: "当前主要通信瓶颈" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "请求级通信贡献" })).toBeVisible();
+  await page.locator(".fabric-visualization-disclosure > summary").focus();
+  await page.keyboard.press("Enter");
   await expect(page.locator(".analysis-visualization-stack .visualization-panel")).toHaveCount(2);
   await expect(page.locator(".analysis-visualization-stack .execution-chart svg")).toHaveCount(2);
   await expect(page.locator(".analysis-visualization-stack .visualization-reading-protocol")).toHaveCount(0);
@@ -2756,6 +2780,14 @@ test("language switch updates the desktop workspace and survives reload", async 
   const browserFailures = await openFixture(page, fixture, "execution");
   await expect(page.getByRole("heading", { name: "请求执行路线" })).toBeVisible();
 
+  await expect(page.locator(".execution-view > :first-child")).toHaveClass(/execution-map-panel/);
+  await page.locator(".execution-detail-disclosure > summary").click();
+  await expect(page.locator(".execution-detail-disclosure")).not.toHaveAttribute("open", "");
+  const fabricStage = page.locator(".flow-node--fabric");
+  await fabricStage.focus();
+  await page.keyboard.press("Enter");
+  await expect(fabricStage).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#execution-layer-detail")).toBeVisible();
   await page.getByRole("button", { name: "切换到英文" }).click();
   await expect(page.getByRole("heading", { name: "Request execution path" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Switch to Chinese" })).toBeVisible();

@@ -1,4 +1,9 @@
 export const networkReviewEnglishCatalog: Readonly<Record<string, string>> = {
+  当前选择: "Selected domain",
+  通信域利用率排序: "Domains by utilization",
+  "按利用率降序排列。瓶颈由后端报告标记。": "Highest utilization first. The backend report identifies the bottleneck.",
+  "{shown}/{total} 个域": "{shown} of {total} domains",
+  查看全部通信域详情: "Explore all domains",
   主要通信瓶颈信息不完整: "Communication bottleneck information is incomplete",
   "主导域或延迟类型未报告；请查看逐域指标，不按利用率猜测瓶颈。":
     "The dominant domain or delay type was not reported. Inspect domain metrics; utilization alone does not identify a bottleneck.",
