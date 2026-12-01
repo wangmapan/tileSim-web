@@ -167,7 +167,7 @@ describe("TopologyGraphEditor", () => {
     expect(wrapper.text()).toContain("计算组 node1");
   });
 
-  it("collapses multiple scale-out endpoint links into one group channel while keeping each endpoint editable", () => {
+  it("discloses bundled endpoints from the canvas and edits only the chosen link", async () => {
     const value = structuredClone(topology);
     value.topology.devices = value.topology.devices.map((device, index) => ({
       ...device,
@@ -187,8 +187,27 @@ describe("TopologyGraphEditor", () => {
     ];
     const wrapper = mountEditor(value);
     expect(wrapper.findAll(".topology-group-link")).toHaveLength(1);
-    expect(wrapper.findAll(".topology-cross-links__item")).toHaveLength(4);
-    expect(wrapper.findAll(".topology-link__badge")).toHaveLength(0);
+    const toggle = wrapper.get(".topology-cross-links__toggle");
+    expect(toggle.text()).toContain("node0 ↔ node1 · so0");
+    expect(toggle.attributes("aria-expanded")).toBe("false");
+    expect(wrapper.find(".topology-cross-links__item").exists()).toBe(false);
+    expect(wrapper.find(".topology-link[tabindex='0']").exists()).toBe(false);
+
+    await wrapper.get(".topology-group-link").trigger("keydown", { key: "Enter" });
+    expect(toggle.attributes("aria-expanded")).toBe("true");
+    const endpoints = wrapper.findAll(".topology-cross-links__item");
+    expect(endpoints).toHaveLength(4);
+    expect(wrapper.get(".topology-link-panel").text()).toContain("gpu0 ↔ gpu2");
+    await endpoints[3].trigger("click");
+    expect(wrapper.get(".topology-link-panel").text()).toContain("gpu1 ↔ gpu3");
+    await toggle.trigger("click");
+    expect(wrapper.find(".topology-cross-links__item").exists()).toBe(false);
+    expect(wrapper.emitted("update:modelValue")).toBeUndefined();
+
+    await wrapper.get('.topology-link-panel [title="bandwidth_gbps"] input').setValue("0");
+    const edited = structuredClone(value);
+    edited.topology.links![3].bandwidth_gbps = 0;
+    expect(JSON.parse(wrapper.emitted("update:modelValue")?.at(-1)?.[0] as string)).toEqual(edited);
   });
 
   it("adds a link by dragging from one GPU to another and chooses the shared domain", async () => {

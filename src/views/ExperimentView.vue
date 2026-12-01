@@ -216,18 +216,22 @@ const inputFieldPath = computed(() => {
 const inputErrorMessage = computed(() =>
   fieldPath.value ? runStatus.value : requestPreview.value.error?.message || "",
 );
-const canRun = computed(
-  () =>
-    state.bridge.available &&
-    surface.value.canSubmit &&
-    !submissionContractError.value &&
-    !inputDraftStale.value &&
-    requestPreview.value.request !== null &&
-    executionReady.value &&
-    (mode.value !== "trace_package" || selectedTracePackage.value?.submission_available === true) &&
-    !pairingPending.value &&
-    !submitting.value,
-);
+// The first actionable blocker drives both the status text and the submit gate.
+// Request validation returns one error at a time, so there is no total to display.
+const submitBlocker = computed(() => {
+  if (props.explorationLocked) return t("请先停止自动探索");
+  if (!state.bridge.available) return t("本地执行服务未连接");
+  if (submissionContractError.value || surface.value.contractError) return t("契约错误，提交已关闭");
+  if (!surface.value.canSubmit) return t("请检查后端实验能力");
+  if (inputDraftStale.value) return t("请按当前版本重新载入输入");
+  if (pairingPending.value) return t("请确认设备与请求的配对方式");
+  if (mode.value === "trace_package" && selectedTracePackage.value?.submission_available !== true)
+    return t("请选择可提交的 Trace package");
+  if (!executionReady.value) return t("请检查执行配置");
+  if (!requestPreview.value.request) return t("请修正请求中的输入错误");
+  return "";
+});
+const canRun = computed(() => !submitBlocker.value && !submitting.value);
 
 async function loadTracePackages(refresh = false) {
   const context = tracePackageQueryContext.value;
@@ -925,21 +929,23 @@ async function loadBundle(event) {
         />
         <ExperimentSubmitCard
           data-help-anchor="experiment-submit"
-          :can-run="canRun && !props.explorationLocked"
+          :can-run="canRun"
           :submitting="submitting"
+          :blocker="submitBlocker"
           :run-status="runStatus"
           @submit="submit"
-        />
-        <details class="experiment-request-preview" hidden aria-hidden="true">
-          <summary>{{ t("查看等价 JSON request") }}</summary>
-          <pre v-if="requestPreview.text" tabindex="0" role="region" :aria-label="t('等价 JSON request')">{{
-            requestPreview.text
-          }}</pre>
-          <p v-else class="request-preview-error">
-            <code>{{ requestPreview.error?.fieldPath || "contract_gap" }}</code>
-            {{ requestPreview.error?.message || t("请求不可提交。") }}
-          </p>
-        </details>
+        >
+          <details class="experiment-request-preview">
+            <summary>{{ t("查看等价 JSON request") }}</summary>
+            <pre v-if="requestPreview.text" tabindex="0" role="region" :aria-label="t('等价 JSON request')">{{
+              requestPreview.text
+            }}</pre>
+            <p v-else class="request-preview-error">
+              <code>{{ requestPreview.error?.fieldPath || "contract_gap" }}</code>
+              {{ requestPreview.error?.message || t("请求不可提交。") }}
+            </p>
+          </details>
+        </ExperimentSubmitCard>
       </fieldset>
     </section>
   </div>

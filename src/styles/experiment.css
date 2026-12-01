@@ -955,9 +955,24 @@
   display: grid;
   gap: 4px;
 }
-.topology-cross-links__bundle strong {
-  color: var(--warning-ink, #9a5c00);
-  font: 650 10px var(--font-mono);
+.topology-cross-links__toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font: 600 var(--text-xs) var(--font-mono);
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.topology-cross-links__toggle svg {
+  flex: none;
+}
+.topology-cross-links__toggle[aria-expanded="true"] svg {
+  transform: rotate(90deg);
 }
 .topology-cross-links__items {
   display: flex;
@@ -973,10 +988,14 @@
   font: 10px var(--font-mono);
   cursor: pointer;
 }
-.topology-cross-links__item:hover,
-.topology-cross-links__item:focus-visible {
+.topology-cross-links__item[aria-current="true"],
+.topology-cross-links__item:hover {
   border-color: var(--accent);
-  outline: none;
+}
+.topology-cross-links__toggle:focus-visible,
+.topology-cross-links__item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .topology-link__kind {
   fill: currentColor;
@@ -3017,7 +3036,6 @@ details > summary:hover {
   padding: 11px 0 2px;
   border-top: 1px solid var(--line);
 }
-
 
 .module-panel-enter-active,
 .module-panel-leave-active {

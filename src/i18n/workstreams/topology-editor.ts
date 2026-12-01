@@ -169,6 +169,7 @@ export const topologyEditorEnglishCatalog: Readonly<Record<string, string>> = {
   仿真域内: "Simulated · inside domain",
   仿真跨域: "Simulated · cross-domain",
   拓扑摘要: "Topology summary",
+  默认计算组: "Default compute group",
   "超级节点 {id}": "Compute group {id}",
   "设备 {device}，类型 {type}": "Device {device}, type {type}",
   "设备 {device}，类型 {type}，计算组 {group}": "Device {device}, type {type}, compute group {group}",

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import {
+  ChevronRight,
   LayoutGrid,
   LocateFixed,
   Maximize2,
@@ -1089,8 +1090,21 @@ function crossBundleLabel(bundle: CrossLinkBundle) {
 function crossBundleLabelWidth(bundle: CrossLinkBundle) {
   return Math.min(230, Math.max(150, [...crossBundleLabel(bundle)].length * 7 + 18));
 }
-function crossLinkIsBundled(index: number) {
-  return crossLinkBundles.value.some((bundle) => bundle.linkIndexes.includes(index));
+const directCanvasLinks = computed(() => {
+  const bundled = new Set(crossLinkBundles.value.flatMap((bundle) => bundle.linkIndexes));
+  return links.value.flatMap((link, index) => (bundled.has(index) ? [] : [{ link, index }]));
+});
+const expandedBundleKey = ref<string | null>(null);
+function selectBundle(bundle: CrossLinkBundle) {
+  expandedBundleKey.value = bundle.key;
+  selectLink(bundle.linkIndexes[0]);
+}
+function bundleDetailsLabel(bundle: CrossLinkBundle) {
+  const groupLabel = (id: string) => {
+    const node = superNodes.value.find((node) => node.id === id)!;
+    return node.id === "__default__" ? t("默认计算组") : groupDisplayLabel(node);
+  };
+  return `${groupLabel(bundle.sourceNodeId)} ↔ ${groupLabel(bundle.targetNodeId)} · ${bundle.domainId} · ${crossBundleLabel(bundle)}`;
 }
 function linkParallelOffset(link: TopologyLink, index: number) {
   const offset = linkParallelOffsetVector(link, index);
@@ -1538,10 +1552,11 @@ function dropModule(index: number) {
                 :class="{ selected: selectedLink !== null && bundle.linkIndexes.includes(selectedLink) }"
                 :tabindex="readOnly ? -1 : 0"
                 :role="readOnly ? 'img' : 'button'"
-                :aria-label="crossBundleLabel(bundle)"
-                @click.stop="selectLink(bundle.linkIndexes[0])"
-                @keydown.enter.prevent="selectLink(bundle.linkIndexes[0])"
-                @keydown.space.prevent="selectLink(bundle.linkIndexes[0])"
+                :aria-label="bundleDetailsLabel(bundle)"
+                @pointerdown.stop
+                @click.stop="selectBundle(bundle)"
+                @keydown.enter.prevent="selectBundle(bundle)"
+                @keydown.space.prevent="selectBundle(bundle)"
               >
                 <title>{{ crossBundleLabel(bundle) }}</title>
                 <path class="topology-group-link__hit" :d="crossBundlePath(bundle)" />
@@ -1564,7 +1579,7 @@ function dropModule(index: number) {
               </g>
               <g class="topology-links">
                 <g
-                  v-for="(link, index) in links"
+                  v-for="{ link, index } in directCanvasLinks"
                   :key="`${link.src_device}-${link.dst_device}-${index}`"
                   class="topology-link"
                   :class="[`topology-link--${linkKind(link)}`, { selected: selectedLink === index }]"
@@ -1584,7 +1599,7 @@ function dropModule(index: number) {
                     :x2="positions[link.dst_device]?.x"
                     :y2="positions[link.dst_device]?.y"
                   />
-                  <path v-else-if="!crossLinkIsBundled(index)" class="topology-link__hit" :d="linkPath(link)" />
+                  <path v-else class="topology-link__hit" :d="linkPath(link)" />
                   <line
                     v-if="linkKind(link) === 'inside'"
                     :x1="positions[link.src_device]?.x"
@@ -1592,9 +1607,8 @@ function dropModule(index: number) {
                     :x2="positions[link.dst_device]?.x"
                     :y2="positions[link.dst_device]?.y"
                   />
-                  <path v-else-if="!crossLinkIsBundled(index)" :d="linkPath(link)" />
+                  <path v-else :d="linkPath(link)" />
                   <g
-                    v-if="linkKind(link) === 'inside' || !crossLinkIsBundled(index)"
                     class="topology-link__badge"
                     :transform="`translate(${linkBadgePosition(link, index).x}, ${linkBadgePosition(link, index).y - 13})`"
                   >
@@ -1654,18 +1668,28 @@ function dropModule(index: number) {
         </div>
         <div v-if="crossLinkBundles.length" class="topology-cross-links">
           <div
-            v-for="bundle in crossLinkBundles"
+            v-for="(bundle, bundleIndex) in crossLinkBundles"
             :key="`cross-list-${bundle.key}`"
             class="topology-cross-links__bundle"
           >
-            <strong>{{ crossBundleLabel(bundle) }}</strong>
-            <div class="topology-cross-links__items">
+            <button
+              type="button"
+              class="topology-cross-links__toggle"
+              :aria-expanded="expandedBundleKey === bundle.key"
+              :aria-controls="`topology-endpoints-${instanceId}-${bundleIndex}`"
+              @click="expandedBundleKey = expandedBundleKey === bundle.key ? null : bundle.key"
+            >
+              <ChevronRight :size="14" aria-hidden="true" />{{ bundleDetailsLabel(bundle) }}
+            </button>
+            <div :id="`topology-endpoints-${instanceId}-${bundleIndex}`" class="topology-cross-links__items">
               <button
-                v-for="linkIndex in bundle.linkIndexes"
+                v-for="linkIndex in expandedBundleKey === bundle.key ? bundle.linkIndexes : []"
                 :key="`cross-detail-${linkIndex}`"
                 type="button"
                 class="topology-cross-links__item"
+                :aria-current="selectedLink === linkIndex ? 'true' : undefined"
                 @click="selectLink(linkIndex)"
+                @keydown.delete="linkKeydown($event, linkIndex)"
               >
                 {{ links[linkIndex].src_device }} → {{ links[linkIndex].dst_device }}
               </button>

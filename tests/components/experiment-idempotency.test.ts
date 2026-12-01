@@ -30,6 +30,23 @@ afterEach(() => {
 });
 
 describe("experiment idempotency state", () => {
+  it("explains why submission is blocked and restores readiness when the gate clears", async () => {
+    const wrapper = mount(ExperimentView, { props: { explorationLocked: true } });
+    const button = wrapper.get("button.run-submit");
+    const readiness = wrapper.get("#submit-readiness");
+    expect(button.attributes("disabled")).toBeDefined();
+    expect(readiness.text()).toBe("请先停止自动探索");
+    dashboard.state.bridge.available = false;
+    await wrapper.setProps({ explorationLocked: false });
+    expect(readiness.text()).toBe("本地执行服务未连接");
+    expect(button.attributes("disabled")).toBeDefined();
+    dashboard.state.bridge.available = true;
+    await flushPromises();
+    expect(readiness.text()).toBe("可以提交");
+    expect(button.attributes("disabled")).toBeUndefined();
+    wrapper.unmount();
+  });
+
   it("keeps the key after a retryable or ambiguous server response", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(errorResponse(503, true)));
     const wrapper = mount(ExperimentView);

@@ -996,6 +996,7 @@ test("workflow controls remain keyboard accessible in English and both appearanc
         await expect(packageButton).toHaveAttribute("aria-pressed", "true");
         await expect(page.locator(".trace-evidence-fields")).toContainText("real_trace");
         await expect(page.locator("button.run-submit")).toBeDisabled();
+        await expect(page.locator("#submit-readiness")).toHaveText("Select a trace package available for submission");
         await expect(page.locator(".trace-integrity-scope")).toHaveText(
           "Integrity checks do not establish calibration or validation.",
         );
@@ -2976,8 +2977,11 @@ test("F8 experiment builder binds schema options, request preview, and exact err
   const latency = page.locator('[data-field-path="/overrides/fabric/scale_out_latency_us"] input');
   await latency.fill("1000");
   await expect(latency).toHaveAttribute("aria-invalid", "true");
-  // Field contract pointers are no longer shown as explanatory clutter; the
-  // invalid field and the hidden request preview still expose the exact path.
+  await expect(page.locator("#submit-readiness")).toHaveText("请修正请求中的输入错误");
+  const disclosure = page.locator(".experiment-request-preview summary");
+  await disclosure.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".request-preview-error code")).toBeVisible();
   await expect(page.locator(".schema-control-group .field-help code")).toHaveCount(0);
   await expect(page.locator("button.run-submit")).toBeDisabled();
   await expect(page.locator(".request-preview-error code")).toHaveText("/overrides/fabric/scale_out_latency_us");
@@ -3009,7 +3013,9 @@ test("quick-control tab hosts the structured editors and swaps the submission ch
   await expect(page.locator(".run-submit-card")).toHaveCount(0);
   await expect(page.locator(".run-submit-actions")).toBeVisible();
   await expect(page.locator(".run-submit-actions button.run-submit")).toBeVisible();
-  await expect(page.locator(".experiment-request-preview")).toBeHidden();
+  await expect(page.locator(".experiment-request-preview summary")).toBeVisible();
+  await expect(page.locator(".experiment-request-preview pre")).toBeHidden();
+  await expect(page.locator("#submit-readiness")).toHaveText("可以提交");
 
   // Quick control opens on the complete structured editors; the JSON tab
   // remains an explicit alternate representation (two textareas, runtime first).
