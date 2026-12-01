@@ -15,7 +15,6 @@ const { t } = useI18n();
 const renameTarget = ref(null);
 const renameValue = ref("");
 const deleteTarget = ref(null);
-const completeCount = computed(() => state.history.runs.filter((run) => run.status === "completed").length);
 const pageSize = 25;
 const requestedPage = ref(1);
 const pageCount = computed(() => Math.max(1, Math.ceil(filteredRuns.value.length / pageSize)));
@@ -76,16 +75,6 @@ async function submitDelete() {
           :aria-label="t('搜索实验名称、运行 ID 或输入模式')"
           :placeholder="t('搜索实验名称、运行 ID 或输入模式')"
         />
-      </div>
-      <div
-        v-if="state.history.runs.length || (!historyPending && state.bridge.connected && !state.history.error)"
-        class="history-summary"
-      >
-        <span
-          ><strong>{{ state.history.runs.length }}</strong> {{ t("本地运行") }}</span
-        ><span
-          ><strong>{{ completeCount }}</strong> {{ t("已完成") }}</span
-        >
       </div>
       <button
         class="button button--secondary"
