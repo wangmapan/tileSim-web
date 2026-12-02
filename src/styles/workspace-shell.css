@@ -87,10 +87,13 @@
     padding: 3px;
     margin: -3px;
   }
-  .nav-link.active {
-    color: var(--accent-ink);
-    background: var(--panel);
-    box-shadow: inset 3px 0 var(--accent);
+  .app-sidebar .nav-link.active {
+    color: var(--on-accent);
+    background: var(--accent-hover);
+    box-shadow: none;
+  }
+  .app-sidebar .nav-link.active svg {
+    color: currentColor;
   }
   .app-sidebar .bridge-card {
     flex-shrink: 0;

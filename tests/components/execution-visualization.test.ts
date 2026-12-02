@@ -2,7 +2,7 @@
 
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
-import { defineComponent, h, onMounted, onUnmounted } from "vue";
+import { defineComponent, h, onMounted, onUnmounted, type PropType } from "vue";
 import ExecutionVisualizationPanel from "../../src/features/execution-inspector/components/ExecutionVisualizationPanel.vue";
 import type { LayerVisualization } from "../../src/features/execution-inspector/model/types";
 import { setLocale } from "../../src/i18n";
@@ -320,10 +320,60 @@ describe("execution visualization panel", () => {
     );
   });
 
-  it("pages exact field values only while expanded without remounting the chart", async () => {
+  const pagedVisualization: LayerVisualization = {
+    id: "paged-evidence",
+    kind: "bar",
+    title: "请求比较",
+    description: "报告原值",
+    question: "",
+    firstLook: "",
+    boundary: "不补造数据。",
+    rationale: "",
+    unit: "µs",
+    sourcePaths: ["metrics:/request_metrics"],
+    derivation: "identity",
+    columns: ["值"],
+    rawColumns: ["exact_ps"],
+    rawUnit: "ps",
+    series: [{ name: "值" }],
+    rows: Array.from({ length: 60 }, (_, index) => ({
+      label: `request-${index}`,
+      values: [index === 59 ? null : index],
+      rawValues: [index === 50 ? "9007199254740993" : String(index)],
+      sourcePath: `metrics:/request_metrics/${index}`,
+      status: index === 59 ? "reported" : undefined,
+    })),
+  };
+  it("sizes categorical charts for the visible rows and tracks in each row", async () => {
+    const visualization = { ...pagedVisualization, rows: pagedVisualization.rows.slice(0, 13) };
+    const wrapper = mount(ExecutionVisualizationPanel, {
+      props: { visualization, compact: true },
+      global: { stubs: { ExecutionChart: { template: '<div class="chart-probe" />' }, ArtifactEvidenceLink: true } },
+    });
+    const height = () => parseFloat(wrapper.get<HTMLElement>(".chart-probe").element.style.height);
+    const fullPageHeight = height();
+    await wrapper.get(".record-pager button:last-child").trigger("click");
+    expect(height()).toBeLessThan(150);
+    expect(fullPageHeight).toBeGreaterThan(300);
+    await wrapper.get(".record-pager button:first-of-type").trigger("click");
+    const series = [{ name: "A" }, { name: "B" }, { name: "C" }];
+    await wrapper.setProps({ visualization: { ...visualization, series } });
+    const groupedHeight = height();
+    expect(groupedHeight).toBeGreaterThan(fullPageHeight);
+    await wrapper.setProps({ visualization: { ...visualization, series, kind: "stacked-bar" } });
+    expect(height()).toBeLessThan(groupedHeight);
+    await wrapper.setProps({ visualization: { ...visualization, series, kind: "timeline" } });
+    expect(height()).toBeGreaterThan(300);
+    await wrapper.get(".record-pager button:last-child").trigger("click");
+    expect(height()).toBeLessThan(150);
+  });
+
+  it("pages chart rows in report order independently of the exact-value table, using one chart", async () => {
+    const visualization = pagedVisualization;
     let mounts = 0;
     let disposals = 0;
     const chartProbe = defineComponent({
+      props: { visualization: { type: Object as PropType<LayerVisualization>, required: true } },
       setup() {
         onMounted(() => {
           mounts += 1;
@@ -334,30 +384,6 @@ describe("execution visualization panel", () => {
         return () => h("div", { class: "chart-probe" });
       },
     });
-    const visualization: LayerVisualization = {
-      id: "paged-evidence",
-      kind: "bar",
-      title: "请求比较",
-      description: "报告原值",
-      question: "",
-      firstLook: "",
-      boundary: "不补造数据。",
-      rationale: "",
-      unit: "µs",
-      sourcePaths: ["metrics:/request_metrics"],
-      derivation: "identity",
-      columns: ["值"],
-      rawColumns: ["exact_ps"],
-      rawUnit: "ps",
-      series: [{ name: "值" }],
-      rows: Array.from({ length: 60 }, (_, index) => ({
-        label: `request-${index}`,
-        values: [index === 0 ? 0 : null],
-        rawValues: [index === 50 ? "9007199254740993" : "0"],
-        sourcePath: `metrics:/request_metrics/${index}`,
-        status: index === 59 ? "reported" : undefined,
-      })),
-    };
     const wrapper = mount(ExecutionVisualizationPanel, {
       props: { visualization, showBoundary: true },
       global: { stubs: { ExecutionChart: chartProbe, ArtifactEvidenceLink: true } },
@@ -367,6 +393,20 @@ describe("execution visualization panel", () => {
     expect(wrapper.find(".visualization-table-scroll").exists()).toBe(false);
     expect(wrapper.get(".visualization-title-line .inline-help__bubble").text()).toBe("报告原值");
     expect(wrapper.get(".visualization-boundary").text()).toContain("不补造数据");
+    const chart = wrapper.getComponent(chartProbe);
+    expect(chart.props("visualization").rows).toEqual(visualization.rows.slice(0, 12));
+    chart.vm.$emit("rowSelected", 1);
+    await wrapper.vm.$nextTick();
+    expect(wrapper.get(".visualization-selection").text()).toContain("request-1");
+    await wrapper.get(".record-pager button:last-child").trigger("click");
+    expect(wrapper.find(".visualization-selection").exists()).toBe(false);
+    expect(chart.props("visualization").rows).toEqual(visualization.rows.slice(12, 24));
+    chart.vm.$emit("rowSelected", 1);
+    await wrapper.vm.$nextTick();
+    expect(wrapper.get(".visualization-selection").text()).toContain("request-13");
+    expect(wrapper.get(".visualization-selection artifact-evidence-link-stub").attributes("sourcepath")).toBe(
+      visualization.rows[13].sourcePath,
+    );
     await wrapper.get(".visualization-view-toggle").trigger("click");
     expect(wrapper.findAll("tbody tr")).toHaveLength(25);
     expect(wrapper.findAll("tbody tr")[0].text()).toContain("0");
@@ -378,9 +418,8 @@ describe("execution visualization panel", () => {
     expect(wrapper.findAll("tbody tr")[0].text()).toContain("9007199254740993");
     expect(wrapper.findAll("tbody tr")[0].text()).not.toContain("metrics:/request_metrics/50");
     await wrapper.get(".visualization-view-toggle").trigger("click");
-    wrapper.findComponent(chartProbe).vm.$emit("rowSelected", 0);
-    await wrapper.vm.$nextTick();
-    expect(wrapper.find(".visualization-selection").exists()).toBe(true);
+    expect(chart.props("visualization").rows).toEqual(visualization.rows.slice(12, 24));
+    expect(wrapper.get(".visualization-selection").text()).toContain("request-13");
     await wrapper.setProps({ visualization: { ...visualization, rows: visualization.rows.slice(0, 2) } });
     expect(wrapper.find(".visualization-selection").exists()).toBe(false);
     await wrapper.get(".visualization-view-toggle").trigger("click");

@@ -1,7 +1,6 @@
 import { computed, ref, watch, type ComputedRef } from "vue";
 
-export function useRecordPage<T>(records: ComputedRef<readonly T[]>) {
-  const pageSize = 25;
+export function useRecordPage<T>(records: ComputedRef<readonly T[]>, pageSize = 25) {
   const requestedPage = ref(1);
   const pages = computed(() => Math.max(1, Math.ceil(records.value.length / pageSize)));
   const page = computed({

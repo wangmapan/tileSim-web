@@ -15,6 +15,16 @@ const props = defineProps<{ visualization: LayerVisualization; compact?: boolean
 const { t } = useI18n();
 const records = computed(() => props.visualization.rows);
 const { page, pages, visibleRecords } = useRecordPage(records);
+const { page: chartPage, pages: chartPages, visibleRecords: chartRows } = useRecordPage(records, 12);
+const chartVisualization = computed(() => ({ ...props.visualization, rows: chartRows.value }));
+const chartHeight = computed(() => {
+  const { kind, series, rows } = chartVisualization.value;
+  if (kind === "scatter") return undefined;
+  // Stacked bars and timelines share one track per row. Grouped series need separate tracks.
+  const tracks = kind === "bar" ? Math.max(1, series.length) : 1;
+  const axisAndLegendHeight = kind !== "timeline" && series.length > 1 ? 80 : 64;
+  return `${axisAndLegendHeight + rows.length * (12 + tracks * 16)}px`;
+});
 const tableView = ref(false);
 const hasStatus = computed(() => records.value.some((row) => row.status));
 const chartable = computed(
@@ -24,13 +34,13 @@ const showTable = computed(() =>
   chartable.value ? tableView.value : props.visualization.kind === "none" && records.value.length > 0,
 );
 const selectedRowIndex = ref<number | null>(null);
-const selectedRow = computed(() => (selectedRowIndex.value === null ? null : records.value[selectedRowIndex.value]));
+const selectedRow = computed(() => (selectedRowIndex.value === null ? null : chartRows.value[selectedRowIndex.value]));
 const matrixRows = computed(() =>
   props.visualization.kind === "matrix"
     ? visibleRecords.value.map((row) => ({ row, field: semanticFieldPresentation(row.label, row.values[0]) }))
     : [],
 );
-const hasMissing = computed(() => records.value.some((row) => row.values.includes(null)));
+const hasMissing = computed(() => chartRows.value.some((row) => row.values.includes(null)));
 const invalidValues = computed(() =>
   records.value.some((row) =>
     row.values.some((value, index) => {
@@ -39,10 +49,11 @@ const invalidValues = computed(() =>
     }),
   ),
 );
-watch([() => props.visualization.id, records], () => {
+watch([() => props.visualization.id, chartRows], () => {
   selectedRowIndex.value = null;
 });
 watch([() => props.visualization.id, () => props.visualization.kind], () => {
+  chartPage.value = 1;
   tableView.value = false;
 });
 
@@ -72,11 +83,18 @@ function display(value: string | number | null, index: number) {
       </button>
     </header>
     <template v-if="chartable">
-      <ExecutionChart v-show="!tableView" :visualization="visualization" @row-selected="selectedRowIndex = $event" />
+      <ExecutionChart
+        v-show="!tableView"
+        :visualization="chartVisualization"
+        :style="{ height: chartHeight }"
+        @row-selected="selectedRowIndex = $event"
+      />
       <template v-if="!tableView">
-        <p v-if="records.length > 12" class="visualization-limit-note">
-          {{ t("图中显示前 12 项，表格包含全部记录。") }}
-        </p>
+        <RecordPager
+          v-model:page="chartPage"
+          :pages="chartPages"
+          :label="`${t(visualization.title)} · ${t('数据分页')}`"
+        />
         <p v-if="hasMissing" class="visualization-limit-note">{{ t("缺少样本的位置留空。") }}</p>
         <div v-if="selectedRow" class="visualization-selection" aria-live="polite">
           <strong>{{ selectedRow.label }}</strong>

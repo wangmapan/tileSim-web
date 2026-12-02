@@ -1,15 +1,15 @@
 :root {
-  --canvas: #f3f6fc;
+  --canvas: #eaf0f8;
   --panel: #ffffff;
   --panel-strong: #f7faff;
-  --ink: #142542;
-  --ink-soft: #394d6a;
-  --muted: #52647e;
-  --line: #dbe4f1;
-  --line-strong: #b4c5dc;
-  --accent: #2559bd;
-  --accent-hover: #183f91;
-  --accent-soft: #e8f0ff;
+  --ink: #0d1c34;
+  --ink-soft: #293e5d;
+  --muted: #435670;
+  --line: #c9d6e6;
+  --line-strong: #7388a5;
+  --accent: #194baa;
+  --accent-hover: #123676;
+  --accent-soft: #dae8ff;
   --accent-ink: var(--accent-hover);
   --on-accent: #ffffff;
   --blue: #345d93;
@@ -80,9 +80,9 @@
   --radius-panel: 10px;
   --radius-overlay: 14px;
   --radius-pill: 999px;
-  --chart-series-1: #2a78d6;
-  --chart-series-2: #eb6834;
-  --chart-series-3: #169f70;
+  --chart-series-1: #2269bd;
+  --chart-series-2: #c65523;
+  --chart-series-3: #158762;
   --chart-series-4: #b35d4f;
   --chart-series-5: #727e8b;
   --space-section: 20px;
@@ -155,6 +155,11 @@ input,
 select,
 textarea {
   font: inherit;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
 }
 button,
 label {
@@ -689,14 +694,6 @@ summary:focus-visible {
 
    --------------------------------------------------------------------------- */
 
-@keyframes ts-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
 @keyframes ts-rise {
   from {
     opacity: 0;

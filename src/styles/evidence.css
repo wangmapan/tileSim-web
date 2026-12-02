@@ -133,7 +133,6 @@
   transition:
     background-color var(--motion-interaction) var(--ease-standard),
     border-color var(--motion-interaction) var(--ease-standard);
-  animation: ts-fade var(--motion-enter) var(--ease-standard) backwards;
 }
 .status-pill::before {
   content: "";

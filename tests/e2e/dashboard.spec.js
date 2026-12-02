@@ -2761,6 +2761,63 @@ test("analysis charts keep complete tables and bind selected points to the curre
   expect(browserFailures).toEqual([]);
 });
 
+test("reported latency and activity labels are legible in both appearances", async ({ page }, testInfo) => {
+  const fixture = fixtureCase("synthetic-s1-s6-complete");
+  const metrics = fixture.reports.metrics;
+  const request = metrics.request_metrics[0];
+  metrics.request_metrics = [
+    {
+      ...request,
+      request_id: "request-A",
+      has_ttft_sample: true,
+      ttft_ps: 34000000,
+      has_tpot_sample: true,
+      tpot_ps: 6000000,
+      has_end_to_end_latency_sample: true,
+      end_to_end_latency_ps: 92000000,
+    },
+    {
+      ...request,
+      request_id: "request-B",
+      has_ttft_sample: false,
+      has_tpot_sample: true,
+      tpot_ps: 8000000,
+      has_end_to_end_latency_sample: true,
+      end_to_end_latency_ps: 120000000,
+    },
+  ];
+  metrics.system_summary.device_metrics = [
+    { device_id: "GPU-A", active_time_ratio: 0.625 },
+    { device_id: "GPU-B", active_time_ratio: 0 },
+    { device_id: "GPU-C" },
+  ];
+  const failures = await openFixture(page, fixture, "metrics");
+  const latency = page
+    .locator(".visualization-panel")
+    .filter({ has: page.getByRole("heading", { name: "请求延迟比较" }) });
+  const activity = page
+    .locator(".visualization-panel")
+    .filter({ has: page.getByRole("heading", { name: "设备活动占比" }) });
+  await page.locator(".metrics-device-summary > summary").click();
+  for (const theme of ["light", "dark"]) {
+    if (theme === "dark") await page.getByRole("button", { name: "切换到深色模式" }).click();
+    await expect(latency.locator("svg text", { hasText: /^34 µs$/ })).toBeVisible();
+    await expect(activity.locator("svg text", { hasText: /^62.5%$/ })).toBeVisible();
+    const selected = await page
+      .locator(".nav-link.active")
+      .evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]);
+    expect(contrastRatio(...selected)).toBeGreaterThanOrEqual(7);
+    for (const [name, panel] of [
+      ["latency", latency],
+      ["activity", activity],
+    ]) {
+      await panel.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
+      await panel.screenshot({ path: testInfo.outputPath(`${name}-${theme}.png`) });
+    }
+  }
+  expect(failures).toEqual([]);
+});
+
 test("S0-S6 attribution chart and S7-S9 output records remain visibly partitioned", async ({ page }) => {
   const fixture = fixtureCase("synthetic-s1-s6-complete");
   addWeek8Contracts(fixture, "req-0");
@@ -3378,6 +3435,201 @@ test("Trace package mode exposes inspected provenance without promoting syntheti
   expect(submittedRequests[0].idempotencyKey).toMatch(/^run-/);
   expect(browserFailures).toEqual([]);
 });
+
+for (const appearance of ["light", "dark"]) {
+  test(`desktop route contrast audit in ${appearance} appearance`, async ({ page }, testInfo) => {
+    test.setTimeout(180000);
+    const fixture = fixtureCase("synthetic-s1-s6-complete");
+    addWeek8Contracts(fixture, "req-0");
+    addFormalF7Contracts(fixture);
+    await installFixtureApi(page, fixture);
+    await page.addInitScript((mode) => localStorage.setItem("tilesim-web.appearance.v1", mode), appearance);
+    const cases = [
+      ["overview", ".overview-lead", ".overview-report-details"],
+      ["experiment", ".experiment-setup"],
+      ["history", ".history-toolbar"],
+      ["execution", ".execution-flow", ".execution-detail-disclosure"],
+      ["metrics", ".visualization-panel"],
+      ["validation", ".validation-summary"],
+      ["design-space", ".design-comparison-summary"],
+      ["replay", ".execution-replay-panel"],
+      ["raw-evidence", ".raw-evidence-view"],
+      ["evidence-agent", '[data-help-anchor="evidence_agent-request"]'],
+      ["evidence-lab", ".week7-section", ".week7-section"],
+    ];
+    const issues = [];
+    for (const [route, ready, disclosure] of cases) {
+      await page.goto(`/${route}?run=${runId}`, { waitUntil: "networkidle" });
+      await expect(page.locator(ready).first()).toBeVisible();
+      await expect(page.locator("html")).toHaveAttribute("data-appearance", appearance);
+      if (disclosure) {
+        const sections = page.locator(disclosure);
+        for (let index = 0; index < (await sections.count()); index += 1) {
+          const section = sections.nth(index);
+          if (!(await section.evaluate((element) => element.open))) await section.locator(":scope > summary").click();
+        }
+      }
+      const result = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
+      for (const violation of result.violations) {
+        for (const node of violation.nodes) issues.push({ route, target: node.target, message: node.any[0]?.message });
+      }
+    }
+    await testInfo.attach("contrast-audit", { body: JSON.stringify(issues, null, 2), contentType: "application/json" });
+    expect(issues).toEqual([]);
+  });
+}
+
+for (const appearance of ["light", "dark"]) {
+  test(`form control boundaries and focus indicators in ${appearance} appearance`, async ({ page }, testInfo) => {
+    test.setTimeout(180000);
+    const fixture = fixtureCase("synthetic-s1-s6-complete");
+    addWeek8Contracts(fixture, "req-0");
+    addFormalF7Contracts(fixture);
+    await installFixtureApi(page, fixture);
+    await page.addInitScript((mode) => localStorage.setItem("tilesim-web.appearance.v1", mode), appearance);
+    const routes = [
+      ["experiment", "fieldset.experiment-page-lock"],
+      ["history", ".history-toolbar"],
+      ["replay", ".execution-replay-panel"],
+      ["evidence-agent", '[data-help-anchor="evidence_agent-request"]'],
+      ["raw-evidence", ".raw-evidence-view"],
+    ];
+    const readings = [];
+    for (const [route, ready] of routes) {
+      await page.goto(`/${route}?run=${runId}`, { waitUntil: "networkidle" });
+      await expect(page.locator(ready).first()).toBeVisible();
+      const controls = page.locator(
+        'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([disabled]), select:not([disabled]), textarea:not([disabled])',
+      );
+      const total = await controls.count();
+      for (let index = 0; index < Math.min(total, 6); index += 1) {
+        const control = controls.nth(index);
+        if (!(await control.isVisible())) continue;
+        const read = () =>
+          control.evaluate((element) => {
+            const parse = (value) => {
+              const match = value.match(/rgba?\(([^)]+)\)/);
+              if (!match) return null;
+              const [r, g, b, a = 1] = match[1]
+                .split(/[ ,/]+/)
+                .filter(Boolean)
+                .map(Number);
+              return { r, g, b, a };
+            };
+            const backgroundOf = (node) => {
+              while (node) {
+                const color = parse(getComputedStyle(node).backgroundColor);
+                if (color && color.a >= 0.99) return color;
+                node = node.parentElement;
+              }
+              return { r: 255, g: 255, b: 255, a: 1 };
+            };
+            const borderOf = (node) => {
+              for (let depth = 0; depth < 4 && node; depth += 1, node = node.parentElement) {
+                const style = getComputedStyle(node);
+                const color = parse(style.borderTopColor);
+                if (parseFloat(style.borderTopWidth) >= 1 && color && color.a > 0.5) return color;
+              }
+              return null;
+            };
+            const ringOf = (node) => {
+              for (let depth = 0; depth < 4 && node; depth += 1, node = node.parentElement) {
+                const style = getComputedStyle(node);
+                if (parseFloat(style.outlineWidth) >= 2 && style.outlineStyle !== "none") {
+                  return { color: parse(style.outlineColor), width: parseFloat(style.outlineWidth) };
+                }
+              }
+              return null;
+            };
+            const style = getComputedStyle(element);
+            const label =
+              element.getAttribute("aria-label") ||
+              element.getAttribute("name") ||
+              element.getAttribute("placeholder") ||
+              element.id ||
+              element.tagName.toLowerCase();
+            return {
+              label,
+              border: borderOf(element),
+              background: backgroundOf(element.parentElement || element),
+              ring: ringOf(element),
+              outline: {
+                color: parse(style.outlineColor),
+                width: parseFloat(style.outlineWidth),
+                style: style.outlineStyle,
+              },
+            };
+          });
+        const resting = await read();
+        await control.focus();
+        await page.waitForTimeout(320);
+        const focused = await read();
+        const rgb = ({ r, g, b }) => `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
+        const indicator =
+          focused.ring?.color ||
+          (focused.outline.width >= 2 && focused.outline.style !== "none" ? focused.outline.color : focused.border);
+        readings.push({
+          route,
+          label: resting.label,
+          restBorder: resting.border
+            ? Number(contrastRatio(rgb(resting.border), rgb(resting.background)).toFixed(2))
+            : null,
+          focusBorder: focused.border
+            ? Number(contrastRatio(rgb(focused.border), rgb(focused.background)).toFixed(2))
+            : null,
+          focusRing: indicator ? Number(contrastRatio(rgb(indicator), rgb(focused.background)).toFixed(2)) : null,
+        });
+      }
+    }
+    await testInfo.attach("control-contrast", {
+      body: JSON.stringify(readings, null, 2),
+      contentType: "application/json",
+    });
+    if (process.env.TILESIM_CONTRAST_REPORT) console.log(JSON.stringify(readings, null, 2));
+    const failures = readings.filter(
+      (reading) =>
+        (reading.restBorder !== null && reading.restBorder < 3) ||
+        (reading.focusRing !== null && reading.focusRing < 3),
+    );
+    expect(failures).toEqual([]);
+  });
+}
+
+for (const appearance of ["light", "dark"]) {
+  test(`offline route contrast audit in ${appearance} appearance`, async ({ page }, testInfo) => {
+    test.setTimeout(180000);
+    await page.addInitScript((mode) => localStorage.setItem("tilesim-web.appearance.v1", mode), appearance);
+    await page.route(/^https?:\/\/[^/]+\/api(?:\/|$)/, (route) => route.abort("connectionrefused"));
+    const routes = [
+      "overview",
+      "experiment",
+      "history",
+      "execution",
+      "metrics",
+      "validation",
+      "design-space",
+      "replay",
+      "raw-evidence",
+      "evidence-agent",
+      "evidence-lab",
+    ];
+    const issues = [];
+    for (const route of routes) {
+      await page.goto(`/${route}`, { waitUntil: "networkidle" });
+      await expect(page.locator(".app-header h1")).toBeVisible();
+      await expect(page.locator("html")).toHaveAttribute("data-appearance", appearance);
+      const result = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
+      for (const violation of result.violations) {
+        for (const node of violation.nodes) issues.push({ route, target: node.target, message: node.any[0]?.message });
+      }
+    }
+    await testInfo.attach("offline-contrast-audit", {
+      body: JSON.stringify(issues, null, 2),
+      contentType: "application/json",
+    });
+    expect(issues).toEqual([]);
+  });
+}
 
 test("dark appearance preserves palette, chart readability, accessibility, and desktop layout", async ({
   page,

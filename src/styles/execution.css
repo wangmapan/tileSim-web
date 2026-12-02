@@ -1246,6 +1246,11 @@
   background: transparent;
   font-size: var(--text-sm);
 }
+.json-search-field:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-control);
+}
 .json-artifact-meta {
   display: flex;
   flex-wrap: wrap;

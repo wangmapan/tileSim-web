@@ -142,12 +142,12 @@ describe("chart motion preference", () => {
       columns: ["Prompt", "Decode", "KV"],
       rows: [{ label: "request", values: [128, 16, 144] }],
     });
-    expect(option.color).toEqual(["#2a78d6", "#eb6834", "#169f70"]);
+    expect(option.color).toEqual(["#2269bd", "#c65523", "#158762"]);
     expect(option.series).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ itemStyle: expect.objectContaining({ color: "#2a78d6" }), data: [128] }),
-        expect.objectContaining({ itemStyle: expect.objectContaining({ color: "#eb6834" }), data: [16] }),
-        expect.objectContaining({ itemStyle: expect.objectContaining({ color: "#169f70" }), data: [144] }),
+        expect.objectContaining({ itemStyle: expect.objectContaining({ color: "#2269bd" }), data: [128] }),
+        expect.objectContaining({ itemStyle: expect.objectContaining({ color: "#c65523" }), data: [16] }),
+        expect.objectContaining({ itemStyle: expect.objectContaining({ color: "#158762" }), data: [144] }),
       ]),
     );
   });

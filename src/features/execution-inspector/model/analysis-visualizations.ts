@@ -15,12 +15,6 @@ import {
 import { executionLayerName } from "../presentation";
 import type { LayerVisualization, VisualizationRow } from "./types";
 
-const palette = {
-  primary: "#3f7868",
-  queue: "#d89a45",
-  congestion: "#bd6457",
-  secondary: "#567fb0",
-};
 const decimalPattern = /^-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
 
 function localized(visualization: LayerVisualization): LayerVisualization {
@@ -197,11 +191,7 @@ export function buildRequestLatencyVisualization(metrics: MetricsReport | null |
     columns: ["首次响应", "逐词间隔", "请求总耗时"],
     rawColumns: ["ttft_ps", "tpot_ps", "end_to_end_latency_ps"],
     rawUnit: "ps",
-    series: [
-      { name: "首次响应" },
-      { name: "逐词间隔" },
-      { name: "请求总耗时" },
-    ],
+    series: [{ name: "首次响应" }, { name: "逐词间隔" }, { name: "请求总耗时" }],
     rows,
   });
 }
@@ -269,11 +259,7 @@ export function buildFabricCompositionVisualizations(metrics: MetricsReport | nu
     unit: "µs",
     derivation: "identity" as const,
     columns: ["Runtime", "Queue", "Congestion"],
-    series: [
-      { name: "Runtime" },
-      { name: "Queue" },
-      { name: "Congestion" },
-    ],
+    series: [{ name: "Runtime" }, { name: "Queue" }, { name: "Congestion" }],
   };
   return [
     domainRows.length
