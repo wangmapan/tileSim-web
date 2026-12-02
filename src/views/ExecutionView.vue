@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import {
-  AlertTriangle,
   ArrowRight,
   Braces,
   ChevronDown,
@@ -11,20 +10,23 @@ import {
   Target,
   TimerReset,
 } from "@lucide/vue";
-import { computed, ref, watch } from "vue";
-import { useRoute } from "vue-router";
+import { computed, defineAsyncComponent, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { isRequestEvidenceHash, requestEvidenceSection } from "../entities/navigation/model";
+import InlineEvidenceSection from "../components/InlineEvidenceSection.vue";
+import ExecutionReportNote from "../components/ExecutionReportNote.vue";
 import EmptyState from "../components/EmptyState.vue";
 import InlineHelp from "../components/InlineHelp.vue";
 import StatusPill from "../components/StatusPill.vue";
 import {
   attributionSource,
-  backendExplanationPresentation,
   buildExecutionResult,
   executionLayerHeadline,
   executionLayerName,
   executionMetricLabel,
   executionMetricSemanticField,
   executionStageSource,
+  fidelityResolutionSource,
   ExecutionVisualizationPanel,
   LayerRecordTable,
   RuntimeEvidencePanel,
@@ -54,7 +56,11 @@ const evidenceAgent = useEvidenceAgentStore();
 const selectedEvidenceRequestId = computed(() => evidenceSelection.requestForRun(state.runId));
 const selectedId = ref<LayerId>("S1");
 const detailOpen = ref(true);
+const RequestEvidenceSection = defineAsyncComponent(() => import("../components/RequestEvidenceSection.vue"));
 const route = useRoute();
+const router = useRouter();
+const showRequestEvidence = computed(() => isRequestEvidenceHash(route?.hash));
+const sectionQuery = computed(() => ({ ...route?.query, run: route?.query.run ?? state.runId ?? undefined }));
 watch(
   () => route?.query.fragment,
   (fragment) => {
@@ -70,7 +76,24 @@ const exportingInterpretationReport = ref(false);
 const result = computed(() => buildExecutionResult(state.bundle, state.inputs));
 const layerById = computed(() => new Map(result.value.layers.map((layer) => [layer.id, layer])));
 const selected = computed(() => layerById.value.get(selectedId.value) || result.value.layers[0]);
-const hasResult = computed(() => Boolean(state.bundle.run || state.bundle.metrics || state.bundle.validation));
+const resolutionSource = computed(() => {
+  const validationEntries = state.bundle.validation?.resolution_entries;
+  return fidelityResolutionSource(
+    validationEntries ?? state.bundle.metrics?.resolution_entries ?? [],
+    selected.value.id,
+    validationEntries ? "validation" : "metrics",
+  );
+});
+const hasResult = computed(() =>
+  Boolean(
+    state.bundle.run ||
+    state.bundle.metrics ||
+    state.bundle.validation ||
+    state.bundle.tail ||
+    state.bundle.execution_envelope ||
+    state.artifactManifest?.artifacts?.some((entry) => entry.artifact_id === "request-attribution"),
+  ),
+);
 
 const evidenceLabels: Record<string, string> = {
   reported: "有报告记录",
@@ -104,9 +127,14 @@ function semanticField(field: string, value: unknown) {
   return semanticFieldPresentation(field, value);
 }
 
-function backendExplanation(value: string | null | undefined) {
-  return backendExplanationPresentation(value);
-}
+const implementationNotes = computed(() => {
+  const { stage, resolution, implementation } = selected.value;
+  return [
+    { label: "报告说明", value: stage?.detail?.trim() ? stage.detail : resolution?.detail },
+    { label: "当前实现证据", value: implementation?.evidence },
+    { label: "仍有限制", value: implementation?.gap },
+  ].filter((note) => note.value?.trim());
+});
 
 function stageKind(stage: ExecutionStage) {
   return stage.stage_kind || (typeof stage.title === "string" ? stage.title.replaceAll(" ", "_") : "unknown");
@@ -231,7 +259,7 @@ async function exportInterpretationReport() {
 
 <template>
   <EmptyState
-    v-if="!hasResult"
+    v-if="!hasResult && !showRequestEvidence"
     title="还没有执行结果可看"
     description="请先打开一次已完成的实验，或运行一个新实验。"
     action-label="新建实验"
@@ -247,6 +275,23 @@ async function exportInterpretationReport() {
           <div class="panel-count">
             <GitBranch :size="16" />{{ displayBoundary(state.bundle.run?.summary?.range_label) }}
           </div>
+          <button
+            id="show-request-evidence"
+            type="button"
+            class="text-button"
+            aria-controls="request-evidence"
+            :aria-expanded="showRequestEvidence"
+            data-help-anchor="execution-request-evidence"
+            @click="
+              router.push({
+                ...requestEvidenceSection,
+                query: sectionQuery,
+                hash: showRequestEvidence ? '' : requestEvidenceSection.hash,
+              })
+            "
+          >
+            <Target :size="15" />{{ t("查看证据链") }}
+          </button>
           <button class="button button--secondary" :disabled="exportingReport" @click="exportStructuredReport">
             <Download :size="16" />{{ exportingReport ? t("生成中…") : t("导出完整技术报告") }}
           </button>
@@ -260,15 +305,15 @@ async function exportInterpretationReport() {
         </div>
       </header>
 
-      <details class="run-bound-technical-details execution-runtime-note">
+      <details
+        v-if="
+          state.bundle.execution_envelope?.has_runtime_event_trace &&
+          state.bundle.execution_envelope.runtime_engine_type
+        "
+        class="run-bound-technical-details execution-runtime-note"
+      >
         <summary>{{ t("运行时信息") }}</summary>
-        <p
-          v-if="
-            state.bundle.execution_envelope?.has_runtime_event_trace &&
-            state.bundle.execution_envelope.runtime_engine_type
-          "
-          class="structured-note"
-        >
+        <p class="structured-note">
           {{ t("运行时引擎") }}：<code>{{ state.bundle.execution_envelope.runtime_engine_type }}</code> ·
           <code>{{ state.bundle.execution_envelope.runtime_engine_semantic_version }}</code> ·
           {{
@@ -328,6 +373,14 @@ async function exportInterpretationReport() {
       </div>
     </section>
 
+    <InlineEvidenceSection
+      v-if="showRequestEvidence"
+      id="request-evidence"
+      trigger-id="show-request-evidence"
+      :label="t('请求证据视图')"
+    >
+      <RequestEvidenceSection />
+    </InlineEvidenceSection>
     <details
       class="panel execution-detail-disclosure"
       :open="detailOpen"
@@ -354,19 +407,20 @@ async function exportInterpretationReport() {
           <div class="layer-status-summary">
             <div>
               <small>{{ semanticField("actual_fidelity", selected.resolution?.actual_fidelity).fieldLabel }}</small>
-              <strong>{{ semanticField("actual_fidelity", selected.resolution?.actual_fidelity).valueLabel }}</strong>
+              <strong>{{
+                semanticField("actual_fidelity", selected.resolution?.actual_fidelity).reportedLabel
+              }}</strong>
               <p v-if="semanticField('actual_fidelity', selected.resolution?.actual_fidelity).valueDescription">
                 {{ semanticField("actual_fidelity", selected.resolution?.actual_fidelity).valueDescription }}
               </p>
-              <code>{{ semanticField("actual_fidelity", selected.resolution?.actual_fidelity).technicalText }}</code>
+              <ArtifactEvidenceLink v-if="resolutionSource" :source-path="resolutionSource" />
             </div>
             <div>
               <small>{{ semanticField("evidenceState", selected.evidenceState).fieldLabel }}</small>
-              <strong>{{ semanticField("evidenceState", selected.evidenceState).valueLabel }}</strong>
+              <strong>{{ semanticField("evidenceState", selected.evidenceState).reportedLabel }}</strong>
               <p v-if="semanticField('evidenceState', selected.evidenceState).valueDescription">
                 {{ semanticField("evidenceState", selected.evidenceState).valueDescription }}
               </p>
-              <code>{{ semanticField("evidenceState", selected.evidenceState).technicalText }}</code>
             </div>
           </div>
 
@@ -379,23 +433,20 @@ async function exportInterpretationReport() {
             >
               <small>{{
                 selected.id === "S1" &&
-                metric.label === "调度器" &&
+                metric.label === t("调度器") &&
                 state.bundle.execution_envelope?.runtime_input_mode === "dynamic_request"
-                  ? t("输入 batch_scheduler（不覆盖引擎画像）")
+                  ? t("输入批调度策略（由引擎画像决定实际调度）")
                   : selected.id === "S1" &&
-                      metric.label === "调度器" &&
+                      metric.label === t("调度器") &&
                       state.bundle.execution_envelope?.runtime_input_mode === "observed_replay"
-                    ? t("输入 batch_scheduler（回放未重排）")
+                    ? t("输入批调度策略（回放保留原顺序）")
                     : executionMetricLabel(metric.label)
               }}</small>
-              <strong :title="String(metric.value ?? '')">{{
-                metricSemantic(metric)?.valueLabel || displayValue(metric.value, metric.unit)
-              }}</strong>
+              <strong>{{ metricSemantic(metric)?.reportedLabel || displayValue(metric.value, metric.unit) }}</strong>
               <span v-if="metricSemantic(metric)?.valueDescription">{{
                 metricSemantic(metric)?.valueDescription
               }}</span>
               <span v-else-if="metric.hint">{{ metric.hint }}</span>
-              <code v-if="metricSemantic(metric)">{{ metricSemantic(metric)?.technicalText }}</code>
               <ArtifactEvidenceLink v-if="metric.sourcePath" :source-path="metric.sourcePath" />
             </div>
           </div>
@@ -405,6 +456,7 @@ async function exportInterpretationReport() {
               v-for="visualization in selected.visualizations"
               :key="visualization.id"
               :visualization="visualization"
+              :class="{ 'layer-empty-visualization': visualization.kind === 'none' && !visualization.rows.length }"
             />
           </div>
           <OperatorEvidencePanel
@@ -424,57 +476,14 @@ async function exportInterpretationReport() {
               <small>{{ t(evidenceLabels[selected.evidenceState] || selected.evidenceState) }}</small>
               <ChevronDown :size="17" />
             </summary>
-            <div class="layer-insight-grid">
-              <article>
-                <header>
-                  <Braces :size="17" /><strong>{{ backendExplanation(selected.detail).label }}</strong>
-                </header>
-                <p>{{ backendExplanation(selected.detail).text }}</p>
-                <small v-if="backendExplanation(selected.detail).mapped" class="backend-raw"
-                  >{{ t("后端原文") }}: {{ selected.detail }}</small
-                >
-              </article>
-              <article>
-                <header>
-                  <ShieldCheck :size="17" /><strong>{{
-                    backendExplanation(selected.implementation?.evidence).label
-                  }}</strong>
-                </header>
-                <p>{{ backendExplanation(selected.implementation?.evidence).text }}</p>
-                <small v-if="backendExplanation(selected.implementation?.evidence).mapped" class="backend-raw"
-                  >{{ t("后端原文") }}: {{ selected.implementation?.evidence }}</small
-                >
-              </article>
-              <article class="layer-insight--gap">
-                <header>
-                  <AlertTriangle :size="17" /><strong>{{
-                    backendExplanation(selected.implementation?.gap).label
-                  }}</strong>
-                </header>
-                <p>{{ backendExplanation(selected.implementation?.gap).text }}</p>
-                <small v-if="backendExplanation(selected.implementation?.gap).mapped" class="backend-raw"
-                  >{{ t("后端原文") }}: {{ selected.implementation?.gap }}</small
-                >
-              </article>
-            </div>
-
-            <dl class="layer-source-list">
-              <div>
-                <dt>{{ t("证据状态") }}</dt>
-                <dd>
-                  <strong>{{ semanticField("evidenceState", selected.evidenceState).valueLabel }}</strong>
-                  <small v-if="semanticField('evidenceState', selected.evidenceState).valueDescription">
-                    {{ semanticField("evidenceState", selected.evidenceState).valueDescription }}
-                  </small>
-                  <code>{{ semanticField("evidenceState", selected.evidenceState).technicalText }}</code>
-                </dd>
+            <dl class="layer-evidence-fields">
+              <div v-for="note in implementationNotes" :key="note.label">
+                <dt>{{ t(note.label) }}</dt>
+                <dd><ExecutionReportNote :value="note.value" /></dd>
               </div>
-              <div>
-                <dt>{{ t("报告字段") }}</dt>
-                <dd>
-                  <code>{{ selected.source }}</code>
-                  <ArtifactEvidenceLink :source-path="selected.source" />
-                </dd>
+              <div v-if="!implementationNotes.length">
+                <dt>{{ t("报告说明") }}</dt>
+                <dd>{{ t("本次报告没有提供说明。") }}</dd>
               </div>
               <div>
                 <dt>{{ t("独立 canonical trace") }}</dt>
@@ -494,11 +503,7 @@ async function exportInterpretationReport() {
                 <StatusPill :value="check.status" />
                 <div>
                   <strong>{{ check.check_id }}</strong>
-                  <p>{{ backendExplanation(check.detail).text }}</p>
-                  <small>{{ backendExplanation(check.detail).label }}</small>
-                  <code v-if="backendExplanation(check.detail).mapped" class="backend-raw"
-                    >{{ t("后端原文") }}: {{ check.detail }}</code
-                  >
+                  <ExecutionReportNote :value="check.detail" />
                   <ArtifactEvidenceLink
                     :source-path="validationCheckSource(state.bundle.validation?.checks || [], check.check_id)"
                   />
@@ -519,12 +524,7 @@ async function exportInterpretationReport() {
                 <span>{{ item.rank }}</span>
                 <div>
                   <strong>{{ item.component_code }}</strong>
-                  <p>{{ backendExplanation(item.detail).text }}</p>
-                  <small>{{ backendExplanation(item.detail).label }}</small>
-                  <code v-if="backendExplanation(item.detail).mapped" class="backend-raw"
-                    >{{ t("后端原文") }}: {{ item.detail }}</code
-                  >
-                  <small>{{ item.evidence_link }}</small>
+                  <ExecutionReportNote :value="item.detail" />
                   <ArtifactEvidenceLink
                     :source-path="attributionSource(state.bundle.tail?.attribution_ranking || [], item.attribution_id)"
                   />
@@ -572,16 +572,11 @@ async function exportInterpretationReport() {
               <li v-for="stage in result.stages" :key="stage.stage_id">
                 <span :title="stage.subsystem">{{ executionLayerName(stage.subsystem) }}</span>
                 <div>
-                  <strong>{{ semanticField("stage_kind", stageKind(stage)).valueLabel }}</strong>
+                  <strong>{{ semanticField("stage_kind", stageKind(stage)).reportedLabel }}</strong>
                   <small v-if="semanticField('stage_kind', stageKind(stage)).valueDescription">
                     {{ semanticField("stage_kind", stageKind(stage)).valueDescription }}
                   </small>
-                  <code>{{ semanticField("stage_kind", stageKind(stage)).technicalText }}</code>
-                  <p>{{ backendExplanation(stage.detail).text }}</p>
-                  <small>{{ backendExplanation(stage.detail).label }}</small>
-                  <code v-if="backendExplanation(stage.detail).mapped" class="backend-raw"
-                    >{{ t("后端原文") }}: {{ stage.detail }}</code
-                  >
+                  <ExecutionReportNote :value="stage.detail" />
                 </div>
                 <small>{{ durationUs(stage) }} µs</small>
                 <ArtifactEvidenceLink
@@ -607,13 +602,7 @@ async function exportInterpretationReport() {
         </summary>
         <div class="support-card-body">
           <template v-if="result.resourceConvergence">
-            <p>
-              <small>{{ backendExplanation(result.resourceConvergence.summary).label }}</small>
-              {{ backendExplanation(result.resourceConvergence.summary).text }}
-              <code v-if="backendExplanation(result.resourceConvergence.summary).mapped" class="backend-raw"
-                >{{ t("后端原文") }}: {{ result.resourceConvergence.summary }}</code
-              >
-            </p>
+            <ExecutionReportNote :value="result.resourceConvergence.summary" />
             <dl>
               <div>
                 <dt>{{ t("集合通信阶段") }}</dt>

@@ -28,76 +28,16 @@ const hasResult = computed(() =>
     action-label="新建实验"
     action-to="/experiment"
   />
-  <div v-else class="view-stack replay-view">
-    <section class="replay-view-intro" aria-label="执行回放" data-help-anchor="replay-overview">
-      <span v-if="state.runId" class="replay-view-run">{{ state.runName || state.runId }}</span>
-    </section>
-    <ExecutionReplayPanel
-      :run-id="state.runId"
-      :bundle="state.bundle"
-      :inputs="state.inputs"
-      :artifact-manifest="state.artifactManifest"
-      :backend-identity="(state.bridge.identity && evidenceAgentBackendIdentity(state.bridge.identity)) || 'unknown'"
-      :schema-set-revision="state.bridge.manifest?.schema_set_revision || 'unknown'"
-      :bridge-manifest="state.bridge.manifest"
-      :concise="operator"
-    />
-  </div>
+  <ExecutionReplayPanel
+    v-else
+    :run-name="state.runName || undefined"
+    :run-id="state.runId"
+    :bundle="state.bundle"
+    :inputs="state.inputs"
+    :artifact-manifest="state.artifactManifest"
+    :backend-identity="(state.bridge.identity && evidenceAgentBackendIdentity(state.bridge.identity)) || 'unknown'"
+    :schema-set-revision="state.bridge.manifest?.schema_set_revision || 'unknown'"
+    :bridge-manifest="state.bridge.manifest"
+    :concise="operator"
+  />
 </template>
-
-<style scoped>
-.replay-view {
-  gap: 18px;
-}
-
-.replay-view-intro {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 20px;
-  min-width: 0;
-  padding: 2px 2px 0;
-}
-
-.replay-view-intro > div {
-  min-width: 0;
-}
-
-.replay-view-intro h2 {
-  margin: 3px 0 0;
-  font-size: clamp(1.1rem, 1.6vw, 1.45rem);
-}
-
-.replay-view-intro p:last-child {
-  max-width: 760px;
-  margin: 7px 0 0;
-  color: var(--muted);
-  font-size: var(--text-sm);
-  line-height: 1.55;
-}
-
-.replay-view-run {
-  max-width: min(34vw, 360px);
-  padding: 6px 9px;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  color: var(--muted);
-  background: var(--surface-muted);
-  font: 650 var(--text-xs) var(--font-mono);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-@media (max-width: 720px) {
-  .replay-view-intro {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .replay-view-run {
-    max-width: 100%;
-  }
-}
-</style>

@@ -10,7 +10,7 @@ export const overviewGuide = defineGuide({
     {
       id: "status",
       title: "运行状态与服务连接",
-      body: "当前实验区域显示运行名称及证据范围。服务连接状态与实验状态分别报告；未连接服务时，示例或导入报告不应视为已提交运行。",
+      body: "先看实验名称、模拟时长和主要瓶颈。展开「报告详情」可核对运行状态和数据来源。",
       anchor: "overview-status",
     },
     {
@@ -22,7 +22,7 @@ export const overviewGuide = defineGuide({
     {
       id: "finding",
       title: "瓶颈摘要",
-      body: "瓶颈摘要呈现后端报告给出的主要贡献项。需要核查具体请求或网络等待时，可进入慢请求原因或网络与通信页面查看对应证据。",
+      body: "瓶颈摘要呈现后端报告给出的主要贡献项。进入执行与资源可核查请求证据，进入性能与瓶颈可核查通信等待。",
       anchor: "overview-finding",
     },
     {

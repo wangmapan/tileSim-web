@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { Activity, ChevronDown, Network, ShieldCheck, Target, Waves } from "@lucide/vue";
 import { computed, ref, watch } from "vue";
-import ArtifactEvidenceLink from "../components/ArtifactEvidenceLink.vue";
-import EmptyState from "../components/EmptyState.vue";
-import InlineHelp from "../components/InlineHelp.vue";
-import UtilizationMeasure from "../components/ui/UtilizationMeasure.vue";
+import ArtifactEvidenceLink from "./ArtifactEvidenceLink.vue";
+import EmptyState from "./EmptyState.vue";
+import InlineHelp from "./InlineHelp.vue";
+import UtilizationMeasure from "./ui/UtilizationMeasure.vue";
 import "../styles/workbench.css";
-import RecordPager from "../components/ui/RecordPager.vue";
-import { useRecordPage } from "../components/ui/useRecordPage";
+import RecordPager from "./ui/RecordPager.vue";
+import { useRecordPage } from "./ui/useRecordPage";
 import { buildFabricAnalysis } from "../features/f7-analysis";
 import {
   buildFabricCompositionVisualizations,
@@ -269,7 +269,6 @@ function moduleBinding(value: string | undefined) {
         </div>
         <small v-else class="domain-topology-status">
           {{ semanticField("availability", selectedDomain.topologyAvailability).valueLabel }}
-          <code>topology availability = {{ selectedDomain.topologyAvailability }}</code>
         </small>
       </article>
     </section>
@@ -323,7 +322,6 @@ function moduleBinding(value: string | undefined) {
             <small v-if="semanticField('availability', analysis.artifactAvailability).valueDescription">
               {{ semanticField("availability", analysis.artifactAvailability).valueDescription }}
             </small>
-            <code>availability = {{ analysis.artifactAvailability }}</code>
           </dd>
         </div>
         <div>
@@ -394,7 +392,6 @@ function moduleBinding(value: string | undefined) {
             <ArtifactEvidenceLink v-if="domain.evidence.sourcePath" :source-path="domain.evidence.sourcePath" />
             <small v-else>
               {{ semanticField("availability", domain.availability).valueLabel }}
-              <code>availability = {{ domain.availability }}</code>
             </small>
           </div>
           <section v-if="domain.topologyDomain" class="domain-topology-contract">
@@ -423,7 +420,6 @@ function moduleBinding(value: string | undefined) {
           </section>
           <small v-else class="domain-topology-status">
             {{ semanticField("availability", domain.topologyAvailability).valueLabel }}
-            <code>topology availability = {{ domain.topologyAvailability }}</code>
           </small>
         </article>
       </section>
@@ -466,7 +462,6 @@ function moduleBinding(value: string | undefined) {
                   :source-path="domain.evidence.sourcePath"
                 /><small v-else>
                   {{ semanticField("availability", domain.availability).valueLabel }}
-                  <code>availability = {{ domain.availability }}</code>
                 </small>
               </td>
             </tr>
@@ -536,7 +531,6 @@ function moduleBinding(value: string | undefined) {
                   />
                   <small v-if="!request.evidence.sourcePath">
                     {{ semanticField("availability", request.availability).valueLabel }}
-                    <code>availability = {{ request.availability }}</code>
                   </small>
                 </span>
               </td>
@@ -573,7 +567,6 @@ function moduleBinding(value: string | undefined) {
       </div>
       <span>
         {{ semanticField("availability", analysis.topologyJoinAvailability).valueLabel }}
-        <code>availability = {{ analysis.topologyJoinAvailability }}</code>
       </span>
     </section>
   </div>

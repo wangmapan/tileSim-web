@@ -25,6 +25,12 @@ export const metricsGuide = defineGuide({
       anchor: "metrics-requests",
     },
     {
+      id: "communication",
+      title: "查看通信瓶颈",
+      body: "主导网络域和延迟类型来自后端报告。报告未给出原因时，页面保留缺失状态，不根据图表颜色或数值接近推断拥塞原因。",
+      anchor: "metrics-communication",
+    },
+    {
       id: "interpret",
       title: "结果解释",
       body: "使用绝对延迟或吞吐进行规划前，应核对结果可信度、校准条件和未覆盖行为。合成一致性检查不能替代独立真实轨迹验证。",
@@ -49,8 +55,8 @@ export const metricsGuide = defineGuide({
     },
   ],
   next: {
-    label: "慢请求原因",
-    routeName: "attribution",
+    label: "执行与资源",
+    routeName: "execution",
   },
   advanced: {
     title: "原始记录与复核",

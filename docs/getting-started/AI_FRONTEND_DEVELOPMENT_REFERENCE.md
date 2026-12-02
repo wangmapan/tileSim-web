@@ -35,7 +35,7 @@
 | 路由        | `src/app/router.ts`（Vue Router；`src/app/providers.ts` 是应用级 provider）    |
 | 全局壳      | `src/App.vue`（含右侧助手侧栏的全局挂载与页面上下文发布）                      |
 | 应用内 i18n | `src/i18n/`（`index.ts` + `english-catalog.ts` + `workstreams/`）              |
-| 主题        | `src/theme/`、`src/styles/`、`src/components/ThemeSwitcher.vue`                |
+| 主题        | `src/theme/`、`src/styles/`、`src/components/AppearanceToggle.vue`             |
 | 源码规模    | `src/` 共 **312 个** `.ts/.vue/.js` 文件、约 **121,992** 行（2026-10-24 复核） |
 
 ## 2. 代码地图（`src/`）
@@ -84,8 +84,8 @@
 | `/execution`       | `ExecutionView.vue`         | 旧 `evidence_*` 深链转向原始证据          |
 | `/raw-evidence`    | `RawEvidenceView.vue`       | 独立完整 JSON 与 Pointer 定位             |
 | `/metrics`         | `MetricsView.vue`           | —                                         |
-| `/fabric`          | `FabricView.vue`            | —                                         |
-| `/attribution`     | `AttributionView.vue`       | —                                         |
+| `/fabric`          | 重定向到 `/metrics`         | 旧书签进入通信证据，保留当前运行          |
+| `/attribution`     | 重定向到 `/execution`       | 旧书签进入请求证据，保留当前运行          |
 | `/validation`      | `ValidationView.vue`        | —                                         |
 | `/evidence-agent`  | `EvidenceAgentView.vue`     | 旧深链兼容，不在主导航                    |
 | `/evidence-lab`    | `Week7EvidenceView.vue`     | —                                         |

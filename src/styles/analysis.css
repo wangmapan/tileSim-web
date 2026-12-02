@@ -1155,9 +1155,9 @@
 }
 .gap-panel {
   padding: 18px 20px;
-  border: 1px solid color-mix(in srgb, var(--warning) 35%, var(--line));
+  border: 1px solid var(--line);
   border-radius: 9px;
-  background: var(--warning-soft);
+  background: var(--surface-subtle);
 }
 .gap-panel header {
   display: flex;

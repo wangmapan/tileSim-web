@@ -1,19 +1,18 @@
 :root {
-  --canvas: #f6f7f9;
+  --canvas: #f3f6fc;
   --panel: #ffffff;
-  --panel-strong: #ffffff;
-  --ink: #202b35;
-  --ink-soft: #414f5c;
-  --muted: #5b6875;
-  --line: #e0e5ea;
-  --line-strong: #c8d1da;
-  --nav: #202e3b;
-  --nav-soft: #285572;
-  --accent: #3376a3;
-  --accent-hover: #285f87;
-  --accent-soft: #edf7fd;
+  --panel-strong: #f7faff;
+  --ink: #142542;
+  --ink-soft: #394d6a;
+  --muted: #52647e;
+  --line: #dbe4f1;
+  --line-strong: #b4c5dc;
+  --accent: #2559bd;
+  --accent-hover: #183f91;
+  --accent-soft: #e8f0ff;
   --accent-ink: var(--accent-hover);
-  --blue: #3376a3;
+  --on-accent: #ffffff;
+  --blue: #345d93;
   --warning: #a2601d;
   --warning-soft: #f6ead7;
   --warning-ink: #714e22;
@@ -23,7 +22,7 @@
   --positive: #267154;
   --positive-soft: #dfeee6;
   --positive-ink: #1c6548;
-  --neutral-ink: #54625d;
+  --neutral-ink: #485c77;
   /* Depth reads as three ordered tiers: resting surface, raised card, floating
      overlay. A wide soft blur over a short negative spread keeps the edge tight
      so panels still look engineered rather than glowing. */
@@ -45,45 +44,45 @@
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
   --lift: -1px;
   --ring: 0 0 0 3px color-mix(in srgb, var(--accent) 26%, transparent);
-  --header-bg: rgba(251, 253, 255, 0.95);
+  --header-bg: #f8faff;
   --surface: var(--canvas);
-  --surface-subtle: #fbfdff;
-  --surface-muted: #f1f7fc;
-  --surface-inset: #f7fafc;
-  --control-bg: #ffffff;
-  --table-header: #f1f7fc;
-  --nav-text: #f2f8fc;
-  --nav-text-soft: #cfdfeb;
-  --nav-muted: #a6bbca;
-  --nav-border: #3a5e76;
-  --nav-brand-bg: #24475f;
-  --nav-glyph: #9dceea;
-  --nav-button: #2d7099;
-  --nav-button-hover: #397fa7;
-  --nav-hover: #21465f;
-  --nav-card: #132d3e;
-  --nav-card-border: #31566e;
-  --nav-active-mark: #8ac8ea;
-  /* Flat tonal banners. The old two-stop diagonal gradient read as marketing
-     chrome on top of an evidence tool, so the hero surfaces are now solid. */
-  --hero-surface: #24465e;
-  --hero-surface-strong: #1c3749;
-  --hero-border: #3d6684;
-  --hero-text: #f0f8fd;
-  --hero-text-soft: #c9ddea;
-  --hero-accent: #91c7e7;
-  --editor-bg: #172938;
-  --editor-border: #36576d;
-  --editor-text: #e3f0f8;
+  --surface-subtle: #f8faff;
+  --surface-muted: #edf2fa;
+  --surface-inset: #f1f5fc;
+  --control-bg: var(--panel);
+  --table-header: var(--surface-muted);
+  --nav: #eaf0fa;
+  --nav-soft: #dce8fc;
+  --nav-text: var(--ink);
+  --nav-text-soft: var(--ink-soft);
+  --nav-muted: var(--muted);
+  --nav-border: #cad7e8;
+  --nav-brand-bg: transparent;
+  --nav-glyph: var(--accent);
+  --nav-button: var(--panel);
+  --nav-button-hover: var(--surface-muted);
+  --nav-hover: #dce7f8;
+  --nav-card: transparent;
+  --nav-card-border: var(--nav-border);
+  --nav-active-mark: var(--accent);
+  --hero-surface: var(--panel);
+  --hero-surface-strong: var(--panel-strong);
+  --hero-border: var(--line);
+  --hero-text: var(--ink);
+  --hero-text-soft: var(--ink-soft);
+  --hero-accent: var(--accent);
+  --editor-bg: #16243a;
+  --editor-border: #435a79;
+  --editor-text: #e4edfb;
   --sidebar-width: 208px;
   --radius-inset: 4px;
   --radius-control: 6px;
   --radius-panel: 10px;
   --radius-overlay: 14px;
   --radius-pill: 999px;
-  --chart-series-1: #3376a3;
-  --chart-series-2: #357868;
-  --chart-series-3: #a8732a;
+  --chart-series-1: #2a78d6;
+  --chart-series-2: #eb6834;
+  --chart-series-3: #169f70;
   --chart-series-4: #b35d4f;
   --chart-series-5: #727e8b;
   --space-section: 20px;
@@ -105,185 +104,6 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-}
-
-:root[data-theme] {
-  /* Kept at white rather than tinted. A `#f4f5f7` canvas did stop cards from
-     reading as one flat sheet, but it also dropped accent-coloured text sitting
-     directly on the canvas to a 4.54:1 contrast ratio — legal, yet with no
-     margin left for the accessibility gate to hold. The flatness is solved
-     additively instead: panels carry a hairline contact shadow and the nested
-     editors use `--surface-inset` wells, neither of which touches a
-     foreground/background pair. */
-  --canvas: #ffffff;
-  --panel: #ffffff;
-  --panel-strong: #f7f8f9;
-  --ink: #242628;
-  --ink-soft: #484c50;
-  --muted: #666c72;
-  --line: #e4e6e9;
-  --line-strong: #ccd0d5;
-  --surface-subtle: #fafafa;
-  --surface-muted: #f5f5f5;
-  --surface-inset: #f7f7f8;
-  --control-bg: #ffffff;
-  --table-header: #f7f7f8;
-  --nav: #f7f7f8;
-  --nav-soft: #e9eaec;
-  --nav-text: #25292d;
-  --nav-text-soft: #4b5157;
-  /* Keep small navigation captions above the WCAG AA contrast threshold on
-     the light neutral navigation surface (#f7f7f8). */
-  --nav-muted: #62686f;
-  --nav-border: #d9dce0;
-  --nav-brand-bg: transparent;
-  --nav-glyph: var(--accent);
-  --nav-button: #ffffff;
-  --nav-button-hover: #eeeff1;
-  --nav-hover: #eeeff1;
-  --nav-card: transparent;
-  --nav-card-border: #e3e5e8;
-  --shadow: 0 1px 2px rgba(20, 26, 33, 0.04), 0 8px 22px -14px rgba(20, 26, 33, 0.14);
-  --shadow-raised: 0 1px 3px rgba(20, 26, 33, 0.06), 0 16px 36px -16px rgba(20, 26, 33, 0.2);
-  --shadow-overlay: 0 2px 6px rgba(20, 26, 33, 0.07), 0 28px 60px -20px rgba(20, 26, 33, 0.26);
-  --shadow-hairline: 0 1px 2px rgba(20, 26, 33, 0.035);
-  --hero-surface: var(--panel);
-  --hero-surface-strong: var(--panel);
-  --hero-border: var(--line);
-  --hero-text: var(--ink);
-  --hero-text-soft: var(--muted);
-  --hero-accent: var(--accent);
-}
-
-html[data-theme="cloud"] {
-  --canvas: #fafbfc;
-  --panel: #ffffff;
-  --panel-strong: #ffffff;
-  --ink: #242a31;
-  --ink-soft: #3e4852;
-  --muted: #69737d;
-  --line: #e5e9ed;
-  --line-strong: #d0d7de;
-  --nav: #29333d;
-  --nav-soft: #3b4b59;
-  --accent: #53778f;
-  --accent-hover: #41657d;
-  --accent-soft: #edf3f6;
-  --blue: #53778f;
-  --shadow: 0 12px 34px rgba(38, 49, 58, 0.055);
-  --shadow-raised: 0 16px 38px rgba(38, 49, 58, 0.1);
-  --shadow-overlay: 0 22px 58px rgba(31, 41, 49, 0.17);
-  --header-bg: rgba(253, 253, 254, 0.95);
-  --surface-subtle: #fbfcfd;
-  --surface-muted: #f3f5f7;
-  --nav-text: #f5f7f8;
-  --nav-text-soft: #d6dde2;
-  --nav-muted: #aab5bd;
-  --nav-border: #4c5d6a;
-  --nav-brand-bg: #374550;
-  --nav-glyph: #b7cad6;
-  --nav-button: #4c7188;
-  --nav-button-hover: #5a829a;
-  --nav-hover: #34424e;
-  --nav-card: #202932;
-  --nav-card-border: #465560;
-  --nav-active-mark: #a9c5d5;
-  --hero-surface: linear-gradient(135deg, #354652, #607887);
-  --hero-surface-strong: linear-gradient(155deg, #4c626f, #293943);
-  --hero-border: #697d89;
-  --hero-text: #f6f8f9;
-  --hero-text-soft: #dce3e7;
-  --hero-accent: #c0d6e1;
-  --editor-bg: #202a32;
-  --editor-border: #465866;
-  --editor-text: #e8edf0;
-}
-
-html[data-theme="mint"] {
-  --canvas: #f6fbfa;
-  --panel: #ffffff;
-  --panel-strong: #ffffff;
-  --ink: #18302f;
-  --ink-soft: #31504d;
-  --muted: #607a76;
-  --line: #dcebe8;
-  --line-strong: #c3dcd7;
-  --nav: #193b3a;
-  --nav-soft: #285b57;
-  --accent: #397f75;
-  --accent-hover: #2c6b62;
-  --accent-soft: #eaf6f3;
-  --blue: #397f75;
-  --shadow: 0 12px 34px rgba(40, 96, 88, 0.06);
-  --shadow-raised: 0 16px 38px rgba(38, 91, 84, 0.105);
-  --shadow-overlay: 0 22px 58px rgba(25, 61, 57, 0.17);
-  --header-bg: rgba(249, 253, 252, 0.95);
-  --surface-subtle: #f9fdfc;
-  --surface-muted: #eef7f5;
-  --nav-text: #eff8f6;
-  --nav-text-soft: #cce0dc;
-  --nav-muted: #9ebbb6;
-  --nav-border: #3a625e;
-  --nav-brand-bg: #244c49;
-  --nav-glyph: #91cabe;
-  --nav-button: #31756b;
-  --nav-button-hover: #3c877c;
-  --nav-hover: #214b48;
-  --nav-card: #122f2e;
-  --nav-card-border: #315955;
-  --nav-active-mark: #80c1b5;
-  --hero-surface: linear-gradient(135deg, #23514d, #397d73);
-  --hero-surface-strong: linear-gradient(155deg, #316c64, #183f3c);
-  --hero-border: #467b74;
-  --hero-text: #f0f9f7;
-  --hero-text-soft: #cce3de;
-  --hero-accent: #95d0c4;
-  --editor-bg: #193330;
-  --editor-border: #3d615c;
-  --editor-text: #e1f0ed;
-}
-
-html[data-theme="classic"] {
-  --canvas: #f5f6f7;
-  --panel: #fcfcfd;
-  --ink: #18191c;
-  --ink-soft: #30373c;
-  --muted: #4e565c;
-  --line: #e1e3e5;
-  --line-strong: #c9cdd1;
-  --nav: #17221f;
-  --nav-soft: #22302c;
-  --accent: #27695a;
-  --accent-hover: #1f594d;
-  --accent-soft: #e4eee9;
-  --blue: #315f78;
-  --shadow: 0 12px 35px rgba(28, 41, 36, 0.06);
-  --shadow-raised: 0 16px 38px rgba(28, 41, 36, 0.11);
-  --shadow-overlay: 0 22px 58px rgba(18, 29, 25, 0.19);
-  --header-bg: rgba(243, 241, 235, 0.92);
-  --surface-subtle: #f7f7f3;
-  --surface-muted: #eef3f0;
-  --nav-text: #edf1ee;
-  --nav-text-soft: #c1cbc7;
-  --nav-muted: #9aa9a3;
-  --nav-border: #4d6e63;
-  --nav-brand-bg: #20322c;
-  --nav-glyph: #9bc7b5;
-  --nav-button: #285b4f;
-  --nav-button-hover: #326c5f;
-  --nav-hover: #1d2c27;
-  --nav-card: #131d1a;
-  --nav-card-border: #2c4039;
-  --nav-active-mark: #8ab8a6;
-  --hero-surface: #17221f;
-  --hero-surface-strong: linear-gradient(155deg, #1e302a, #111b18);
-  --hero-border: #c7d2cc;
-  --hero-text: #eef4f1;
-  --hero-text-soft: #d0dad6;
-  --hero-accent: #8db4a4;
-  --editor-bg: #17211e;
-  --editor-border: #33423d;
-  --editor-text: #d9e4df;
 }
 
 * {
@@ -661,20 +481,13 @@ summary:focus-visible {
   align-items: center;
   gap: 8px;
 }
-.theme-picker {
-  position: relative;
-}
 .language-toggle,
-.theme-toggle,
 .appearance-toggle {
   border-color: var(--line);
   background: color-mix(in srgb, var(--panel-strong) 78%, transparent);
 }
 .language-toggle {
   min-width: 64px;
-}
-.theme-toggle {
-  min-width: 116px;
 }
 .appearance-toggle {
   min-width: 82px;
@@ -696,84 +509,9 @@ summary:focus-visible {
   opacity: 0;
   transform: rotate(18deg) scale(0.78);
 }
-.theme-toggle span,
 .language-toggle span {
   min-width: 24px;
   text-align: center;
-}
-.theme-toggle-chevron {
-  color: var(--muted);
-  transition: transform var(--motion-fast) var(--ease-emphasized);
-}
-.theme-toggle-chevron.is-open {
-  transform: rotate(180deg);
-}
-.theme-menu {
-  position: absolute;
-  z-index: 50;
-  top: calc(100% + 10px);
-  right: 0;
-  width: min(340px, calc(100vw - 32px));
-  max-height: calc(100dvh - 90px);
-  overflow-y: auto;
-  padding: 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 4px;
-  background: var(--panel);
-  box-shadow: var(--shadow-raised);
-  transform-origin: top right;
-}
-.theme-menu > header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 0 4px 12px;
-}
-.theme-menu > header h2 {
-  margin: 0;
-  font-size: var(--text-base);
-}
-.theme-menu > header small {
-  color: var(--muted);
-  font-size: var(--text-xs);
-}
-.theme-current-color {
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
-  border-radius: 3px;
-  background: var(--accent);
-}
-.theme-reset {
-  display: block;
-  margin: 8px auto 0;
-  padding: 6px 10px;
-  border: 0;
-  color: var(--ink-soft);
-  background: transparent;
-  font: inherit;
-  font-size: var(--text-xs);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-html[data-theme="custom"][data-appearance] .button--primary,
-html[data-theme="custom"] .nav-link.active,
-html[data-theme="custom"] .new-run-button {
-  color: var(--on-accent);
-}
-html[data-theme="custom"] .nav-link.active,
-html[data-theme="custom"] .new-run-button {
-  background: var(--accent);
-  border-color: var(--accent);
-}
-html[data-theme="custom"] .new-run-button:hover {
-  background: var(--accent-hover);
-}
-html[data-theme="custom"] .app-header {
-  background: var(--header-bg);
-  border-bottom-color: var(--accent);
 }
 .button {
   display: inline-flex;
@@ -805,7 +543,7 @@ html[data-theme="custom"] .app-header {
   opacity: 0.5;
 }
 .button--primary {
-  color: #fff;
+  color: var(--on-accent);
   border-color: var(--accent);
   background: var(--accent);
 }

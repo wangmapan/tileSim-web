@@ -11,7 +11,7 @@ import {
   experimentControlGroups,
 } from "../../src/features/run-experiment";
 import DesignSpaceView from "../../src/views/DesignSpaceView.vue";
-import FabricView from "../../src/views/FabricView.vue";
+import CommunicationEvidenceSection from "../../src/components/CommunicationEvidenceSection.vue";
 import { useDashboard } from "../../src/store/dashboard";
 import { fixtureCase } from "../helpers/fixtures";
 
@@ -354,14 +354,15 @@ describe("Week 5 and Week 6 frontend integration", () => {
   it("renders backend-reported Fabric hotspot and request contributions without a topology join", () => {
     const fixture = fixtureCase("synthetic-s1-s6-complete");
     applyBundle(fixture.reports, { runName: fixture.id, inputs: fixture.inputs });
-    const wrapper = mount(FabricView);
+    const wrapper = mount(CommunicationEvidenceSection);
     expect(wrapper.text()).toContain("专业证据与契约信息");
     expect(wrapper.text()).toContain("当前主要通信瓶颈");
     expect(wrapper.text()).toContain("请求级通信贡献");
     expect(wrapper.text()).toContain("req-0");
     expect(wrapper.text()).toContain("phase-0");
     expect(wrapper.text()).toContain("Topology → metrics domain：不可用");
-    expect(wrapper.text()).toContain("artifact_identity_missing");
+    expect(wrapper.text()).toContain("产物身份信息缺失");
+    expect(wrapper.text()).not.toContain("availability =");
   });
 
   it("renders formal Pareto, artifact-record, uint64 knob, and topology evidence", async () => {
@@ -395,7 +396,7 @@ describe("Week 5 and Week 6 frontend integration", () => {
     expect(designWrapper.text()).toContain("9,007,199,254,740,993 ps");
     expect(designWrapper.findAll("a.artifact-evidence-link").length).toBeGreaterThan(2);
 
-    const fabricWrapper = mount(FabricView, { global: { stubs: { RouterLink: routerLinkStub } } });
+    const fabricWrapper = mount(CommunicationEvidenceSection, { global: { stubs: { RouterLink: routerLinkStub } } });
     expect(fabricWrapper.text()).toContain("Topology → metrics domain：正式契约已验证");
     expect(fabricWrapper.find(".domain-card").exists()).toBe(false);
     const disclosure = fabricWrapper.get<HTMLDetailsElement>(".fabric-domain-disclosure");

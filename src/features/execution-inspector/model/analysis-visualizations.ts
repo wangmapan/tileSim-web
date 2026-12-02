@@ -174,13 +174,6 @@ export function buildRequestLatencyVisualization(metrics: MetricsReport | null |
       requestLatencySampleState(request, "tpot_ps", traceMode),
       requestLatencySampleState(request, "end_to_end_latency_ps", traceMode),
     ],
-    detail:
-      "TTFT/TPOT/端到端样本状态：" +
-      [
-        requestLatencySampleState(request, "ttft_ps", traceMode),
-        requestLatencySampleState(request, "tpot_ps", traceMode),
-        requestLatencySampleState(request, "end_to_end_latency_ps", traceMode),
-      ].join(" / "),
   }));
   if (!rows.length)
     return unavailable(
@@ -193,7 +186,7 @@ export function buildRequestLatencyVisualization(metrics: MetricsReport | null |
     id: "metrics-request-latency",
     kind: "bar",
     title: "请求延迟比较",
-    description: "并列比较每个请求的 TTFT、TPOT 与端到端延迟；图中换算为 µs，字段表保留精确 ps。",
+    description: "比较每个请求的首次响应时间、逐词生成间隔和总耗时。",
     question: "哪些请求开始响应、连续生成或全部完成得更慢？",
     firstLook: "先找端到端最长的请求，再比较它的 TTFT 与 TPOT 构成。",
     boundary: "三项均直接来自 request_metrics；前端只做 ps→µs 显示换算，不计算分位数或补造缺失指标。",
@@ -201,13 +194,13 @@ export function buildRequestLatencyVisualization(metrics: MetricsReport | null |
     unit: "µs",
     sourcePaths: ["metrics:/request_metrics/*/{ttft_ps,tpot_ps,end_to_end_latency_ps}"],
     derivation: "unit_conversion",
-    columns: ["TTFT", "TPOT", "端到端"],
+    columns: ["首次响应", "逐词间隔", "请求总耗时"],
     rawColumns: ["ttft_ps", "tpot_ps", "end_to_end_latency_ps"],
     rawUnit: "ps",
     series: [
-      { name: "TTFT", color: palette.primary },
-      { name: "TPOT", color: palette.secondary },
-      { name: "端到端", color: palette.congestion },
+      { name: "首次响应" },
+      { name: "逐词间隔" },
+      { name: "请求总耗时" },
     ],
     rows,
   });
@@ -251,7 +244,7 @@ export function buildDeviceActivityVisualization(metrics: MetricsReport | null |
     sourcePaths: ["metrics:/system_summary/device_metrics/*/active_time_ratio"],
     derivation: "identity",
     columns: ["活跃占比"],
-    series: [{ name: "活跃占比", color: palette.primary }],
+    series: [{ name: "活跃占比" }],
     rows,
   });
 }
@@ -277,9 +270,9 @@ export function buildFabricCompositionVisualizations(metrics: MetricsReport | nu
     derivation: "identity" as const,
     columns: ["Runtime", "Queue", "Congestion"],
     series: [
-      { name: "Runtime", color: palette.primary },
-      { name: "Queue", color: palette.queue },
-      { name: "Congestion", color: palette.congestion },
+      { name: "Runtime" },
+      { name: "Queue" },
+      { name: "Congestion" },
     ],
   };
   return [
@@ -447,7 +440,7 @@ export function buildDesignSpaceVisualization(
     sourcePaths: ["design-space:/candidates/*/objectives/*", "design-space:/candidates/*/pareto_member"],
     derivation: "identity",
     columns,
-    series: [{ name: useScatter ? "Candidate" : columns[0], color: palette.primary }],
+    series: [{ name: useScatter ? "Candidate" : columns[0] }],
     rows,
   });
 }
@@ -462,7 +455,6 @@ export function buildAttributionVisualization(
     values: [safePsToMicroseconds(item.score_ps, true)],
     rawValues: [rawLossless(item.score_ps)],
     sourcePath: source(item),
-    status: item.subsystem,
     detail: item.detail,
   }));
   if (!rows.length)
@@ -487,7 +479,7 @@ export function buildAttributionVisualization(
     columns: ["score"],
     rawColumns: ["score_ps"],
     rawUnit: "ps",
-    series: [{ name: "score", color: palette.congestion }],
+    series: [{ name: "score" }],
     rows,
   });
 }

@@ -93,7 +93,7 @@ function renderRecords(records: ExecutionRecord[], title = t("结构化记录"))
   if (!records.length) return `<p class="empty">${escapeHtml(t("没有{title}", { title }))}</p>`;
   const columns = [...new Set(records.flatMap((record) => record.facts.map((fact) => fact.label)))];
   return `<details><summary>${escapeHtml(title)} <span>${escapeHtml(t("{count} 条", { count: records.length }))}</span></summary>
-    <div class="table-scroll"><table><thead><tr><th>${escapeHtml(t("记录"))}</th><th>${escapeHtml(t("状态"))}</th>${columns.map((column) => `<th>${escapeHtml(column)}</th>`).join("")}<th>${escapeHtml(t("字段来源"))}</th></tr></thead>
+    <div class="table-scroll"><table><thead><tr><th>${escapeHtml(t("记录"))}</th><th>${escapeHtml(t("状态"))}</th>${columns.map((column) => `<th>${escapeHtml(column)}</th>`).join("")}</tr></thead>
     <tbody>${records
       .map(
         (record) =>
@@ -112,7 +112,7 @@ function renderRecords(records: ExecutionRecord[], title = t("结构化记录"))
                 availabilityDescription(availability),
               )}">${content}</td>`;
             })
-            .join("")}<td><code>${escapeHtml(record.sourcePath || t("见子系统 source pattern"))}</code></td></tr>`,
+            .join("")}</tr>`,
       )
       .join("")}</tbody></table></div></details>`;
 }
@@ -194,7 +194,7 @@ function renderVisualization(visualization: LayerVisualization) {
   else if (visualization.kind === "scatter") graphic = renderScatter(visualization);
   else if (visualization.kind === "timeline") graphic = renderTimeline(visualization);
   else if (visualization.kind === "matrix") {
-    graphic = `<div class="matrix">${visualization.rows.map((row) => `<div><code>${escapeHtml(row.label)}</code><b>${escapeHtml(display(row.values[0]))}</b><small>${escapeHtml(row.sourcePath)}</small></div>`).join("")}</div>`;
+    graphic = `<div class="matrix">${visualization.rows.map((row) => `<div><code>${escapeHtml(row.label)}</code><b>${escapeHtml(display(row.values[0]))}</b></div>`).join("")}</div>`;
   } else graphic = `<p class="empty">${escapeHtml(visualization.emptyReason || t("不适合生成图表"))}</p>`;
 
   return `<article class="visualization"><header><div><h4>${escapeHtml(visualization.title)}</h4><p>${escapeHtml(visualization.description)}</p></div><span>${escapeHtml(visualization.kind)}</span></header>${graphic}<p class="rationale"><b>${escapeHtml(t("类型依据："))}</b>${escapeHtml(visualization.rationale)}</p>${
@@ -206,7 +206,7 @@ function renderVisualization(visualization: LayerVisualization) {
             "",
           )}</ul>${issues.length > 10 ? `<small>${escapeHtml(t("另有 {count} 项，完整值见字段表和嵌入 JSON。", { count: issues.length - 10 }))}</small>` : ""}</div>`
       : ""
-  }<small class="source">${visualization.sourcePaths.map(escapeHtml).join(" · ")}</small></article>`;
+  }</article>`;
 }
 
 function renderChecks<T extends object>(checks: T[], title: string) {
@@ -225,7 +225,6 @@ function renderSubsystem(section: StructuredSubsystemSection) {
     ${section.visualizations.map(renderVisualization).join("")}
     ${renderRecords(section.structured_records)}
     <details><summary>${translated("本层验证与报告归因")} <span>${translated("{count} 项", { count: section.validation_checks.length + section.reported_attribution.length })}</span></summary>${renderChecks(section.validation_checks, t("验证检查"))}${renderChecks(section.reported_attribution, t("报告归因"))}</details>
-    <p class="source"><b>${translated("字段范围：")}</b>${escapeHtml(section.source_pattern)}</p>
   </section>`;
 }
 

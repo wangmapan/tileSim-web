@@ -1,4 +1,14 @@
 export const workbenchReviewEnglishCatalog: Readonly<Record<string, string>> = {
+  收起侧栏: "Collapse sidebar",
+  展开侧栏: "Expand sidebar",
+  "{count} 条回放记录": "{count} replay records",
+  查看阶段证据: "View stage evidence",
+  查看事件证据: "View event evidence",
+  查看路径证据: "View path evidence",
+  查看步骤证据: "View step evidence",
+  算子执行详情: "Operator execution details",
+  回放记录读取失败: "Could not load the replay records",
+  "部分记录读取失败，仍可查看其余记录。": "Some records could not be loaded. The remaining records are available.",
   "结果已返回，证据范围受限": "Results returned, with limited evidence",
   请核对运行状态: "Check the reported run status",
   "仿真时间，非程序运行耗时": "Simulation time, not wall-clock duration",
@@ -21,7 +31,8 @@ export const workbenchReviewEnglishCatalog: Readonly<Record<string, string>> = {
   查看后端原样报告的原因与下一步: "View the reported cause and next action",
   "延迟沿用报告字段，不相加解释为请求耗时。":
     "Delays retain their reported meaning; they are not summed into request latency.",
-  查看网络与通信: "Inspect the network",
+  报告原因: "Reported cause",
+  建议下一步: "Suggested next step",
   性能诊断: "Performance diagnosis",
   性能下钻: "Performance drill-down",
   "先看整体速度，再定位通信等待和慢请求原因。":

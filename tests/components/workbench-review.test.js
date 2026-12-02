@@ -70,7 +70,8 @@ describe("overview workbench", () => {
     }));
     const wrapper = mount(OverviewView);
     expect(wrapper.getComponent(StatusPill).props("value")).toBe("partial");
-    expect(wrapper.getComponent(StatusPill).text()).toBe("部分完成");
+    expect(wrapper.get(".overview-report-details .overview-report-status").text()).toContain("部分完成");
+    expect(wrapper.get(".overview-lead__status").text()).not.toContain("部分完成");
     const rows = wrapper.findAll(".overview-domain-list tr");
     expect(rows).toHaveLength(6);
     expect(rows[0].text()).toContain("domain-0");
@@ -113,10 +114,20 @@ describe("overview workbench", () => {
     expect(wrapper.get(".overview-network-observation .inline-help__bubble").text()).toContain("不相加解释为请求耗时");
   });
 
+  it("shows the demo warning next to the result while keeping the compact boundary free of duplicate identity", () => {
+    state.isDemo = true;
+    const wrapper = mount(OverviewView);
+    expect(wrapper.get(".overview-lead__status").text()).toContain("示例数据 · 未执行");
+    expect(wrapper.find(".evidence-strip .evidence-identity").exists()).toBe(false);
+    expect(wrapper.get(".overview-report-details .evidence-tags").exists()).toBe(true);
+  });
+
   it("retains one overview control per analysis destination", () => {
     const wrapper = mount(OverviewView);
     const labels = wrapper.findAll("button").map((button) => button.text());
-    for (const label of ["查看执行与资源", "查看性能与瓶颈", "查看结果边界", "查看网络与通信"]) {
+    expect(labels).not.toContain("查看网络与通信");
+    expect(labels).not.toContain("查看原因");
+    for (const label of ["查看执行与资源", "查看性能与瓶颈", "查看结果边界"]) {
       expect(labels.filter((text) => text === label)).toHaveLength(1);
     }
   });

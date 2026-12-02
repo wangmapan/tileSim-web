@@ -3,7 +3,7 @@
 import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { createPinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import AttributionView from "../../src/views/AttributionView.vue";
+import RequestEvidenceSection from "../../src/components/RequestEvidenceSection.vue";
 import { useDashboard } from "../../src/store/dashboard";
 import { setLocale } from "../../src/i18n";
 
@@ -36,7 +36,7 @@ beforeEach(() => {
 });
 afterEach(() => setLocale("zh-CN"));
 async function openReview() {
-  const wrapper = mount(AttributionView, options());
+  const wrapper = mount(RequestEvidenceSection, options());
   await wrapper.get('[data-help-anchor="attribution-ranking"]').trigger("click");
   return wrapper;
 }
@@ -112,6 +112,7 @@ describe("attribution evidence presentation", () => {
       cause_id: `cause-${index}`,
       subsystem: "S6",
       title: `cause-${index}`,
+      cause_code: "runtime_batching_delay",
     }));
     const wrapper = await openReview();
     expect(wrapper.get(".attribution-primary-cause").text()).toContain("component-0");
@@ -125,6 +126,7 @@ describe("attribution evidence presentation", () => {
     );
     await expand(wrapper, ".attribution-cause-disclosure");
     expect(wrapper.findAll(".cause-chain li")).toHaveLength(25);
+    expect(wrapper.get(".cause-chain").text()).not.toContain("cause_code");
     await wrapper.get('[aria-label="原因记录分页"] button:last-child').trigger("click");
     expect(wrapper.findAll(".cause-chain li")[0].get("span").text()).toBe("26");
     expect(wrapper.findAll(".cause-chain li")[0].get(".evidence-stub").attributes("data-source")).toBe(
@@ -167,6 +169,7 @@ describe("attribution evidence presentation", () => {
     const wrapper = await openReview();
     await expand(wrapper, ".attribution-audit");
     const fields = wrapper.findAll(".attribution-audit-grid > div");
+    expect(fields[0].text()).not.toContain("evidence_tier");
     expect(fields[3].text()).toContain("未报告");
     expect(fields[4].text()).toContain("未报告");
     state.bundle.tail.attribution_audit.conserved = false;

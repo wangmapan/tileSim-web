@@ -3,12 +3,27 @@ import { replayModeDefinitions, type ReplayMode } from "../model/modes";
 
 defineProps<{ modelValue: ReplayMode }>();
 const emit = defineEmits<{ "update:modelValue": [mode: ReplayMode] }>();
+function navigate(event: KeyboardEvent, index: number) {
+  const count = replayModeDefinitions.length;
+  const positions: Record<string, number> = {
+    ArrowLeft: (index + count - 1) % count,
+    ArrowRight: (index + 1) % count,
+    Home: 0,
+    End: count - 1,
+  };
+  const next = positions[event.key];
+  if (next === undefined) return;
+  event.preventDefault();
+  const button = event.currentTarget as HTMLButtonElement;
+  button.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
+  emit("update:modelValue", replayModeDefinitions[next].key);
+}
 </script>
 
 <template>
-  <nav class="replay-mode-tabs" aria-label="回放视图模式" data-help-anchor="replay-modes">
+  <div role="tablist" class="replay-mode-tabs" aria-label="回放视图模式" data-help-anchor="replay-modes">
     <button
-      v-for="mode in replayModeDefinitions"
+      v-for="(mode, index) in replayModeDefinitions"
       :key="mode.key"
       type="button"
       class="replay-mode-tabs__tab"
@@ -17,21 +32,19 @@ const emit = defineEmits<{ "update:modelValue": [mode: ReplayMode] }>();
       role="tab"
       :tabindex="modelValue === mode.key ? 0 : -1"
       :title="mode.description"
+      @keydown="navigate($event, index)"
       @click="emit('update:modelValue', mode.key)"
     >
       <strong>{{ mode.label }}</strong>
     </button>
-  </nav>
+  </div>
 </template>
 
 <style scoped>
 .replay-mode-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
   gap: 6px;
   padding: 8px 22px 0;
-  border-top: 1px solid var(--line);
-  background: var(--surface-subtle);
 }
 
 .replay-mode-tabs__tab {
@@ -39,11 +52,10 @@ const emit = defineEmits<{ "update:modelValue": [mode: ReplayMode] }>();
   gap: 3px;
   min-width: 0;
   padding: 10px 12px 11px;
-  border: 1px solid var(--line);
-  border-bottom-color: var(--line-strong);
-  border-radius: var(--radius-control) var(--radius-control) 0 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
   color: var(--muted);
-  background: var(--surface);
+  background: transparent;
   text-align: left;
   cursor: pointer;
 }
@@ -65,7 +77,7 @@ const emit = defineEmits<{ "update:modelValue": [mode: ReplayMode] }>();
 .replay-mode-tabs__tab.is-active {
   border-color: var(--accent);
   color: var(--ink);
-  background: var(--surface);
+  background: transparent;
 }
 
 .replay-mode-tabs__tab.is-active {

@@ -48,10 +48,10 @@
   grid-template-columns: 24px minmax(0, 1fr);
   gap: 12px;
   padding: 17px 19px;
-  border: 1px solid color-mix(in srgb, var(--warning) 27%, var(--line));
+  border: 1px solid var(--line);
   border-radius: 9px;
   color: var(--ink-soft);
-  background: var(--warning-soft);
+  background: var(--surface-subtle);
 }
 
 .week7-boundary > svg {
@@ -93,11 +93,15 @@
 
 .week7-section-header {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) auto 18px;
+  grid-template-columns: 40px minmax(0, 1fr) auto max-content;
   gap: 13px;
   align-items: center;
   cursor: pointer;
   list-style: none;
+}
+
+.panel.week7-section > summary.week7-section-header {
+  padding-inline-end: 8px;
 }
 
 .week7-section-header::-webkit-details-marker {

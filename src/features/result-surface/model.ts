@@ -57,8 +57,6 @@ export function resultPageAccess(options: {
   hasRawEvidence: boolean;
   hasExecutionEvidence: boolean;
   hasReplayEvidence: boolean;
-  hasFabricEvidence: boolean;
-  hasAttribution: boolean;
   hasDesignSpace: boolean;
   hasEvidenceLab: boolean;
 }): Record<string, ResultPageAccess> {
@@ -70,8 +68,6 @@ export function resultPageAccess(options: {
       replay: open,
       history: open,
       metrics: open,
-      fabric: open,
-      attribution: open,
       validation: open,
       design_space: open,
       raw_evidence: open,
@@ -85,8 +81,6 @@ export function resultPageAccess(options: {
     execution: options.hasExecutionEvidence ? open : closed("这次运行没有可展示的执行过程"),
     replay: options.hasReplayEvidence ? open : closed("这次运行没有可回放的调度事件"),
     metrics: options.hasMetrics ? open : closed("这次运行没有性能指标"),
-    fabric: options.hasFabricEvidence ? open : closed("这次运行没有网络通信记录"),
-    attribution: options.hasAttribution ? open : closed("这次运行没有可展示的慢请求归因"),
     validation: options.hasValidation ? open : closed("这次运行没有可信度信息"),
     raw_evidence: options.hasRawEvidence ? open : closed("这次运行没有可检索的原始证据"),
     design_space: options.hasDesignSpace ? open : closed("这次运行没有可展示的方案对比"),

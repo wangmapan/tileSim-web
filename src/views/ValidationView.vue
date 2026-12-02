@@ -21,13 +21,20 @@ const { t } = useI18n();
 const report = computed(() => state.bundle.validation);
 const claim = computed(() => semanticField("allowed_claim_scope", report.value?.trace_provenance?.allowed_claim_scope));
 const claimSummary = computed(() => report.value?.claim_scope_summary?.trim());
+function provenanceField(field: string, value: unknown, path: string) {
+  return { ...semanticField(field, value), sourcePath: value == null ? null : `validation:/${path}` };
+}
 const provenance = computed(() => [
-  semanticField("source_mode", report.value?.trace_provenance?.source_mode),
-  semanticField("calibration_level", report.value?.trace_provenance?.calibration_level),
-  semanticField("validation_lane", report.value?.validation_lane),
+  provenanceField("source_mode", report.value?.trace_provenance?.source_mode, "trace_provenance/source_mode"),
+  provenanceField(
+    "calibration_level",
+    report.value?.trace_provenance?.calibration_level,
+    "trace_provenance/calibration_level",
+  ),
+  provenanceField("validation_lane", report.value?.validation_lane, "validation_lane"),
 ]);
 function fieldHelp(field: ReturnType<typeof semanticField>) {
-  return [field.fieldDescription, field.valueDescription, field.technicalText].filter(Boolean).join(" · ");
+  return [field.fieldDescription, field.valueDescription].filter(Boolean).join(" · ");
 }
 </script>
 
@@ -47,9 +54,7 @@ function fieldHelp(field: ReturnType<typeof semanticField>) {
           <InlineHelp :text="fieldHelp(claim)" :label="t('{field}说明', { field: claim.fieldLabel })" />
           <h2 id="validation-claim">
             {{
-              claim.knownValue
-                ? claim.valueLabel
-                : report.trace_provenance?.allowed_claim_scope || claimSummary || claim.valueLabel
+              report.trace_provenance?.allowed_claim_scope ? claim.reportedLabel : claimSummary || claim.reportedLabel
             }}
           </h2>
           <p v-if="claimSummary && report.trace_provenance?.allowed_claim_scope">{{ claimSummary }}</p>
@@ -76,13 +81,14 @@ function fieldHelp(field: ReturnType<typeof semanticField>) {
       <div class="provenance-grid" data-help-anchor="validation-provenance">
         <article v-for="(field, index) in provenance" :key="field.field" class="provenance-semantic">
           <small>{{ field.fieldLabel }}</small>
-          <strong>{{ field.valueLabel }}</strong>
+          <strong>{{ field.reportedLabel }}</strong>
           <InlineHelp
             class="provenance-help"
             :placement="index === 0 ? 'start' : index === provenance.length - 1 ? 'end' : 'center'"
             :text="fieldHelp(field)"
             :label="t('{field}说明', { field: field.fieldLabel })"
           />
+          <ArtifactEvidenceLink v-if="field.sourcePath" :source-path="field.sourcePath" />
         </article>
       </div>
     </section>
@@ -101,7 +107,6 @@ function fieldHelp(field: ReturnType<typeof semanticField>) {
             <span>
               <small>{{ backendExplanation(gap).label }}</small>
               {{ backendExplanation(gap).text }}
-              <code v-if="backendExplanation(gap).mapped">{{ t("后端原文") }}: {{ gap }}</code>
             </span>
             <ArtifactEvidenceLink :source-path="'validation:/open_gaps/' + index" />
           </li>
@@ -126,20 +131,17 @@ function fieldHelp(field: ReturnType<typeof semanticField>) {
               <StatusPill v-if="entry.resolution" :value="entry.resolution" />
             </strong>
             <span class="fidelity-value">
-              <b>{{ semanticField("requested_fidelity", entry.requested_fidelity).valueLabel }}</b>
-              <code>requested_fidelity = {{ entry.requested_fidelity || "—" }}</code>
+              <small>{{ semanticField("requested_fidelity", entry.requested_fidelity).fieldLabel }}</small>
+              <b>{{ semanticField("requested_fidelity", entry.requested_fidelity).reportedLabel }}</b>
             </span>
             <span class="fidelity-arrow">→</span>
             <span class="fidelity-value">
-              <b>{{ semanticField("actual_fidelity", entry.actual_fidelity).valueLabel }}</b>
-              <code>actual_fidelity = {{ entry.actual_fidelity || "—" }}</code>
+              <small>{{ semanticField("actual_fidelity", entry.actual_fidelity).fieldLabel }}</small>
+              <b>{{ semanticField("actual_fidelity", entry.actual_fidelity).reportedLabel }}</b>
             </span>
             <p>
               <small>{{ backendExplanation(entry.detail).label }}</small>
               {{ backendExplanation(entry.detail).text }}
-              <code v-if="entry.detail && backendExplanation(entry.detail).mapped"
-                >{{ t("后端原文") }}: {{ entry.detail }}</code
-              >
             </p>
             <ArtifactEvidenceLink :source-path="'validation:/resolution_entries/' + index" />
           </div>
@@ -174,9 +176,6 @@ function fieldHelp(field: ReturnType<typeof semanticField>) {
               <p>
                 <small>{{ backendExplanation(check.detail).label }}</small>
                 {{ backendExplanation(check.detail).text }}
-                <code v-if="check.detail && backendExplanation(check.detail).mapped"
-                  >{{ t("后端原文") }}: {{ check.detail }}</code
-                >
               </p>
             </div>
             <StatusPill :value="check.status" />

@@ -213,8 +213,6 @@ export const guidedHelpEnglishCatalog: Readonly<Record<string, string>> = {
   "在统一单位下比较不同网络域的利用率、排队与拥塞等待。纵向扩展和横向扩展网络的范围及拓扑层级以当前配置为准。":
     "Compare utilization, queueing, and congestion waits across domains using consistent units. Scale-up and scale-out scope and topology hierarchy follow the current configuration.",
   请求贡献与证据: "Request contributions and evidence",
-  "请求贡献用于关联通信开销与请求上下文。通过原始证据链接核对报告位置，再结合慢请求原因页面分析等待传播。":
-    "Request contributions connect communication costs with request context. Verify report locations through evidence links, then use attribution to examine wait propagation.",
   反压: "Backpressure",
   "下游资源无法继续接收或服务时，对上游传输与执行产生的等待反馈。":
     "Waiting feedback to upstream transmission and execution when downstream resources cannot accept or serve more work.",
@@ -261,14 +259,14 @@ export const guidedHelpEnglishCatalog: Readonly<Record<string, string>> = {
   "运行完成表示执行结束，不代表模型已通过真实系统验证。指标应在报告声明的数据来源、校准状态和适用范围内使用。":
     "A completed run has finished executing; it does not establish real-system validation. Interpret metrics within the report’s declared source, calibration status, and scope.",
   运行状态与服务连接: "Run status and service connection",
-  "当前实验区域显示运行名称及证据范围。服务连接状态与实验状态分别报告；未连接服务时，示例或导入报告不应视为已提交运行。":
-    "The current-experiment area identifies the run and its evidence scope. Service connectivity and run status are reported separately. Offline examples and imported reports are not submitted runs.",
+  "先看实验名称、模拟时长和主要瓶颈。展开「报告详情」可核对运行状态和数据来源。":
+    "Start with the experiment name, simulation duration and main bottleneck. Open Report details to check the run status and data source.",
   核心指标: "Core metrics",
   "总时长、吞吐与请求完成数来自运行报告。数值缺失时保留缺失状态；验证完整度反映字段覆盖，不是预测准确率。":
     "Duration, throughput, and completed-request counts come from the run report. Missing values remain missing. Validation completeness describes field coverage, not prediction accuracy.",
   瓶颈摘要: "Bottleneck summary",
-  "瓶颈摘要呈现后端报告给出的主要贡献项。需要核查具体请求或网络等待时，可进入慢请求原因或网络与通信页面查看对应证据。":
-    "The summary presents the main contributors identified by the backend report. Use attribution or network analysis to inspect evidence for individual requests and network waits.",
+  "瓶颈摘要呈现后端报告给出的主要贡献项。进入执行与资源可核查请求证据，进入性能与瓶颈可核查通信等待。":
+    "The summary presents the main contributors identified by the backend report. Open Execution & Resources for request evidence or Performance & Bottlenecks for communication waits.",
   分析页面: "Analysis pages",
   "执行过程展示运行结构，性能指标用于比较请求表现，结果可信度列出校准状态和未关闭缺口。页面之间的分析应使用同一运行上下文。":
     "Execution shows run structure, metrics compare request performance, and result confidence lists calibration status and open gaps. Keep the same run context when moving between analyses.",

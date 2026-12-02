@@ -23,7 +23,7 @@ test("deployed Week 8 Bridge closes the request-bound F6B chain", async ({ page 
   const browserFailures = observeBrowserFailures(page);
 
   await page.goto(
-    `${liveBaseUrl}/attribution?run=${encodeURIComponent(liveRunId)}&evidence_request=${encodeURIComponent(liveRequestId)}`,
+    `${liveBaseUrl}/execution?run=${encodeURIComponent(liveRunId)}&evidence_request=${encodeURIComponent(liveRequestId)}#request-evidence`,
     { waitUntil: "domcontentloaded" },
   );
   const panel = page.locator(".run-bound-evidence-panel");
@@ -75,8 +75,10 @@ test("deployed Week 8 Bridge serves metrics-backed F7 Fabric evidence", async ({
 
   const browserFailures = observeBrowserFailures(page);
 
-  await page.goto(`${liveBaseUrl}/fabric?run=${encodeURIComponent(liveRunId)}`, { waitUntil: "domcontentloaded" });
-  await expect(page.getByRole("heading", { name: "当前主要通信瓶颈" })).toBeVisible({ timeout: 30_000 });
+  await page.goto(`${liveBaseUrl}/metrics?run=${encodeURIComponent(liveRunId)}#communication`, {
+    waitUntil: "domcontentloaded",
+  });
+  await expect(page.getByRole("heading", { name: "最长通信等待" })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("heading", { name: "请求级通信贡献" })).toBeVisible();
   await expect(page.locator(".fabric-request-table tbody tr")).not.toHaveCount(0);
   const targets = await page.locator(".fabric-request-table a.artifact-evidence-link").evaluateAll((links) =>
@@ -294,7 +296,7 @@ test("deployed semantic glossary remains bilingual, traceable, and readable at b
   const provenance = page.locator('.visualization-panel[data-chart-kind="matrix"]');
   await expect(provenance).toContainText("输入来源模式");
   await expect(provenance).toContainText("人工生成 Trace");
-  await expect(provenance).toContainText("技术字段：source_mode = synthetic_trace");
+  await expect(provenance).not.toContainText("技术字段：source_mode = synthetic_trace");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     await page.evaluate(() => document.documentElement.clientWidth),
   );
@@ -304,19 +306,19 @@ test("deployed semantic glossary remains bilingual, traceable, and readable at b
   await page.getByRole("button", { name: "切换到英文" }).click();
   await expect(provenance).toContainText("Input source mode");
   await expect(provenance).toContainText("Synthetic trace");
-  await expect(provenance).toContainText("Technical field: source_mode = synthetic_trace");
+  await expect(provenance).not.toContainText("Technical field: source_mode = synthetic_trace");
 
   await page.goto(`${liveBaseUrl}/metrics?run=${encodeURIComponent(liveRunId)}`, { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("heading", { name: "Per-request results" })).toBeVisible({ timeout: 30_000 });
-  const metricsDetails = page.locator(".visualization-data").first();
-  await metricsDetails.locator("summary").click();
-  await expect(metricsDetails).toContainText("Technical field: derivation = unit_conversion");
+  const metricsDetails = page.locator(".visualization-panel").first();
+  await metricsDetails.getByRole("button", { name: "Show table" }).click();
+  await expect(metricsDetails).not.toContainText("Technical field: derivation = unit_conversion");
 
   await page.goto(`${liveBaseUrl}/validation?run=${encodeURIComponent(liveRunId)}`, {
     waitUntil: "domcontentloaded",
   });
   await expect(page.locator(".provenance-grid")).toContainText("Input source mode", { timeout: 30_000 });
-  await expect(page.locator(".provenance-grid")).toContainText("Technical field: calibration_level = uncalibrated");
+  await expect(page.locator(".provenance-grid")).not.toContainText("Technical field: calibration_level = uncalibrated");
   await page.setViewportSize({ width: 1440, height: 1100 });
   await page.getByRole("button", { name: "Switch to light mode" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-appearance", "light");

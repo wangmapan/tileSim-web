@@ -260,15 +260,11 @@
   border-radius: 8px;
   background: var(--panel-strong);
 }
-.comparison-highlights article.improved {
-  color: var(--positive);
-  border-color: #b8d5c7;
-  background: var(--positive-soft);
+.comparison-highlights article.improved > svg {
+  color: var(--accent);
 }
-.comparison-highlights article.worsened {
-  color: var(--danger);
-  border-color: #dfc0bb;
-  background: var(--danger-soft);
+.comparison-highlights article.worsened > svg {
+  color: var(--danger-ink);
 }
 .comparison-highlights article.neutral {
   color: var(--ink-soft);
@@ -307,7 +303,7 @@
   background: var(--surface-muted);
 }
 .changed-row {
-  background: var(--warning-soft);
+  background: var(--accent-soft);
 }
 .detail-section {
   border-bottom: 1px solid var(--line);

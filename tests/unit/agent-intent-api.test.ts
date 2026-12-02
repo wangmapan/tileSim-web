@@ -29,7 +29,12 @@ function request(): AgentIntentRequest {
     },
     page_catalog: [
       { page_id: "overview", route_name: "overview", capability_ids: ["overview"], supports_run: true },
-      { page_id: "metrics", route_name: "metrics", capability_ids: ["metrics", "run_bound"], supports_run: true },
+      {
+        page_id: "metrics",
+        route_name: "metrics",
+        capability_ids: ["metrics", "fabric", "run_bound"],
+        supports_run: true,
+      },
     ],
     run_id: "run-intent",
     run_context_revision: "run-ctx-1",
@@ -115,7 +120,10 @@ describe("model-driven agent intent API", () => {
 
   it("preserves a bounded 404 diagnostic when the Bridge is too old to publish intent", async () => {
     vi.stubGlobal("window", { location: { port: "" } });
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: "not found" }), { status: 404, headers })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ error: "not found" }), { status: 404, headers })),
+    );
     const onFailure = vi.fn();
 
     await expect(requestAgentIntent(request(), { onFailure })).resolves.toBeNull();
@@ -207,11 +215,12 @@ describe("model-driven agent intent API", () => {
     vi.stubGlobal("window", { location: { port: "" } });
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        new Response(JSON.stringify(response({ input_snapshot_digest: "sha256:" + "f".repeat(64) })), {
-          status: 200,
-          headers,
-        }),
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify(response({ input_snapshot_digest: "sha256:" + "f".repeat(64) })), {
+            status: 200,
+            headers,
+          }),
       ),
     );
     await expect(requestAgentIntent(request())).resolves.toBeNull();
@@ -221,16 +230,17 @@ describe("model-driven agent intent API", () => {
     vi.stubGlobal("window", { location: { port: "" } });
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        new Response(
-          JSON.stringify(
-            response({
-              run_id: "run-other",
-              backend_identity: { backend_revision: "other" },
-            }),
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify(
+              response({
+                run_id: "run-other",
+                backend_identity: { backend_revision: "other" },
+              }),
+            ),
+            { status: 200, headers },
           ),
-          { status: 200, headers },
-        ),
       ),
     );
     await expect(requestAgentIntent(request())).resolves.toBeNull();
@@ -240,18 +250,24 @@ describe("model-driven agent intent API", () => {
     vi.stubGlobal("window", { location: { port: "" } });
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        new Response(
-          JSON.stringify(
-            response({
-              candidate_pages: [
-                { page_id: "metrics", route_name: "metrics", required_capabilities: ["metrics"], reason: "先看指标" },
-                { page_id: "metrics", route_name: "metrics", required_capabilities: ["metrics"], reason: "再次看指标" },
-              ],
-            }),
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify(
+              response({
+                candidate_pages: [
+                  { page_id: "metrics", route_name: "metrics", required_capabilities: ["metrics"], reason: "先看指标" },
+                  {
+                    page_id: "metrics",
+                    route_name: "metrics",
+                    required_capabilities: ["metrics"],
+                    reason: "再次看指标",
+                  },
+                ],
+              }),
+            ),
+            { status: 200, headers },
           ),
-          { status: 200, headers },
-        ),
       ),
     );
     await expect(requestAgentIntent(request())).resolves.toBeNull();
@@ -312,7 +328,10 @@ describe("model-driven agent intent API", () => {
 
   it("reports a non-JSON success response as an invalid response", async () => {
     vi.stubGlobal("window", { location: { port: "" } });
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("provider-secret", { status: 200 })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("provider-secret", { status: 200 })),
+    );
     const onFailure = vi.fn();
     await expect(requestAgentIntent(request(), { onFailure })).resolves.toBeNull();
     expect(onFailure).toHaveBeenCalledWith({

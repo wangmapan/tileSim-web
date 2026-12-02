@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ArrowRight, ChevronDown, FileJson, Play, Workflow } from "@lucide/vue";
+import { ArrowRight, ChevronDown, FileJson, Play } from "@lucide/vue";
 import StatCard from "../components/StatCard.vue";
 import OverviewRunState from "../components/OverviewRunState.vue";
+import EvidenceStrip from "../components/EvidenceStrip.vue";
 import { reportKinds } from "../lib/reports";
 import StatusPill from "../components/StatusPill.vue";
 import InlineHelp from "../components/InlineHelp.vue";
@@ -51,6 +52,13 @@ const previewDomains = computed(() => networkSummary.value?.fabric_domain_utiliz
 const runVerdict = computed(() => buildRunVerdict(state.bundle));
 const selectedRun = computed(() => state.history.runs.find((run) => run.run_id === state.runId));
 const hasReports = computed(() => reportKinds.some((kind) => state.bundle[kind] != null));
+const experimentTitle = computed(() => {
+  if (state.runId) return state.runName || state.runId;
+  const trace = state.bundle.run?.summary?.trace_name;
+  if (trace) return trace;
+  if (state.isDemo || !state.runName || ["内置示例", "导入报告"].includes(state.runName)) return t("运行摘要");
+  return state.runName === "导入的报告组合" ? t("导入的报告组合") : state.runName;
+});
 const failedRun = computed(() => (selectedRun.value?.status === "failed" ? selectedRun.value : null));
 
 /**
@@ -121,81 +129,106 @@ const primarySubsystemName = computed(() => {
     />
     <template v-if="hasReports">
       <section class="overview-stage" data-help-anchor="overview-status">
-        <div class="overview-lead" data-help-anchor="overview-finding">
+        <div class="overview-lead">
           <div class="overview-lead__status">
-            <h2>{{ t("运行摘要") }}</h2>
-            <StatusPill :value="failedRun ? 'failed' : dashboardView.overview.status.value || 'unknown'" />
+            <span>{{ t(state.isDemo ? "示例数据 · 未执行" : "当前实验") }}</span>
           </div>
-          <article v-if="state.bundle.run?.bottleneck_report" class="finding-panel">
+          <h2>{{ experimentTitle }}</h2>
+          <article v-if="state.bundle.run?.bottleneck_report" class="finding-panel" data-help-anchor="overview-finding">
             <p>{{ t("主要瓶颈 · 后端报告") }}</p>
             <h3>{{ primarySubsystemName }}</h3>
-            <button
-              v-if="access.attribution?.enabled !== false"
-              class="button"
-              :class="failedRun ? 'button--secondary' : 'button--primary'"
-              @click="setView('attribution')"
-            >
-              {{ t("查看原因") }}<ArrowRight :size="16" />
-            </button>
           </article>
-          <article v-else class="finding-panel">
+          <article v-else class="finding-panel" data-help-anchor="overview-finding">
             <h3>{{ t("未提供瓶颈报告") }}</h3>
             <button v-if="!failedRun" class="button button--primary" @click="setView('experiment')">
               <Play :size="16" />{{ t("配置新实验") }}
             </button>
           </article>
+          <details class="overview-report-details">
+            <summary
+              class="button"
+              :class="state.bundle.run?.bottleneck_report && !failedRun ? 'button--primary' : 'button--secondary'"
+            >
+              {{ t("报告详情") }}<ChevronDown :size="14" />
+            </summary>
+            <div class="overview-report-status">
+              <span>{{ t("报告状态") }}</span>
+              <StatusPill :value="failedRun ? 'failed' : dashboardView.overview.status.value || 'unknown'" />
+            </div>
+            <div v-if="state.bundle.run?.bottleneck_report" class="overview-report-details__section">
+              <strong>{{ state.bundle.run.bottleneck_report.title }}</strong>
+              <p>{{ state.bundle.run.bottleneck_report.detail }}</p>
+            </div>
+            <p v-if="dashboardView.overview.claimSummary.value" class="overview-report-details__scope">
+              {{ dashboardView.overview.claimSummary.value }}
+            </p>
+            <div v-if="runVerdict" class="run-verdict" data-help-anchor="overview-verdict">
+              <h3>{{ t("后端结论") }}</h3>
+              <dl>
+                <div>
+                  <dt>{{ t("报告原因") }}</dt>
+                  <dd>
+                    <span v-if="runVerdict.cause.text !== null" class="run-verdict__text">{{
+                      runVerdict.cause.text
+                    }}</span>
+                    <AvailabilityBadge v-else :availability="runVerdict.cause.availability" />
+                    <ArtifactEvidenceLink :source-path="runVerdict.cause.sourcePaths[0]" />
+                  </dd>
+                </div>
+                <div>
+                  <dt>{{ t("建议下一步") }}</dt>
+                  <dd>
+                    <span v-if="runVerdict.nextAction.text !== null" class="run-verdict__text">{{
+                      runVerdict.nextAction.text
+                    }}</span>
+                    <AvailabilityBadge v-else :availability="runVerdict.nextAction.availability" />
+                    <ArtifactEvidenceLink :source-path="runVerdict.nextAction.sourcePaths[0]" />
+                  </dd>
+                </div>
+              </dl>
+            </div>
+            <EvidenceStrip compact />
+          </details>
         </div>
-        <div class="hero-measure">
+        <div class="hero-measure" :data-availability="dashboardView.overview.endToEndLatencyUs.availability">
           <span class="hero-measure__label">{{ t("报告模拟时长") }}</span>
           <div>
             <strong>{{ stateText(dashboardView.overview.endToEndLatencyUs, durationText) }}</strong>
             <small v-if="dashboardView.overview.endToEndLatencyUs.availability === 'available'">µs</small>
           </div>
         </div>
+        <div class="overview-stat-line" data-help-anchor="overview-metrics">
+          <StatCard
+            v-if="operator"
+            :label="t('替换来源')"
+            :value="replacementSummary.value"
+            :hint="replacementSummary.hint"
+          />
+          <StatCard
+            v-else
+            :label="t('吞吐')"
+            :value="
+              stateText(dashboardView.overview.throughputRequestsPerSecond, (value) => `${formatNumber(value)} req/s`)
+            "
+            :hint="stateHint(dashboardView.overview.throughputRequestsPerSecond, '')"
+            :tone="metricTone(dashboardView.overview.throughputRequestsPerSecond)"
+          />
+          <StatCard
+            :label="t('已完成请求 / 总请求')"
+            :value="`${stateText(dashboardView.overview.completedRequestCount, countText)} / ${stateText(dashboardView.overview.requestCount, countText)}`"
+            :tone="metricTone(dashboardView.overview.completedRequestCount)"
+          />
+          <StatCard
+            :label="t('验证字段覆盖度')"
+            :value="stateText(dashboardView.overview.validationCompleteness, (value) => formatPercent(value))"
+            :hint="stateHint(dashboardView.overview.validationCompleteness, t('字段覆盖，非准确率'))"
+            :tone="metricTone(dashboardView.overview.validationCompleteness)"
+          />
+        </div>
       </section>
 
-      <section class="stat-grid stat-grid--three" data-help-anchor="overview-metrics">
-        <StatCard
-          v-if="operator"
-          :label="t('替换来源')"
-          :value="replacementSummary.value"
-          :hint="replacementSummary.hint"
-        />
-        <StatCard
-          v-else
-          :label="t('吞吐')"
-          :value="
-            stateText(dashboardView.overview.throughputRequestsPerSecond, (value) => `${formatNumber(value)} req/s`)
-          "
-          :hint="stateHint(dashboardView.overview.throughputRequestsPerSecond, '')"
-          :tone="metricTone(dashboardView.overview.throughputRequestsPerSecond)"
-        />
-        <StatCard
-          :label="t('已完成请求 / 总请求')"
-          :value="`${stateText(dashboardView.overview.completedRequestCount, countText)} / ${stateText(dashboardView.overview.requestCount, countText)}`"
-          :tone="metricTone(dashboardView.overview.completedRequestCount)"
-        />
-        <StatCard
-          :label="t('验证字段覆盖度')"
-          :value="stateText(dashboardView.overview.validationCompleteness, (value) => formatPercent(value))"
-          :hint="stateHint(dashboardView.overview.validationCompleteness, t('字段覆盖，非准确率'))"
-          :tone="metricTone(dashboardView.overview.validationCompleteness)"
-        />
-      </section>
-
-      <nav class="overview-analysis-index" :aria-label="t('分析路径')" data-help-anchor="overview-actions">
-        <button v-if="access.execution?.enabled !== false" class="button" @click="setView('execution')">
-          {{ t("查看执行与资源") }}<Workflow :size="16" />
-        </button>
-        <button v-if="access.metrics?.enabled !== false" class="button" @click="setView('metrics')">
-          {{ t("查看性能与瓶颈") }}<ArrowRight :size="16" />
-        </button>
-        <button class="button" @click="setView('validation')">{{ t("查看结果边界") }}</button>
-        <button v-if="state.isDemo" class="button" @click="setView('history')">{{ t("打开已有运行") }}</button>
-      </nav>
-
-      <section v-if="!operator" class="overview-observation-layout">
-        <article class="overview-network-observation">
+      <div class="overview-support" :class="{ 'overview-support--network': !operator }">
+        <article v-if="!operator" class="overview-network-observation">
           <header class="workbench-section-heading">
             <div>
               <h2>
@@ -212,9 +245,6 @@ const primarySubsystemName = computed(() => {
                 />
               </h2>
             </div>
-            <button class="text-button" @click="setView('fabric')">
-              {{ t("查看网络与通信") }}<ArrowRight :size="16" />
-            </button>
           </header>
           <template v-if="previewDomains.length">
             <div class="overview-domain-summary" role="list" :aria-label="t('通信域利用率摘要')">
@@ -270,24 +300,24 @@ const primarySubsystemName = computed(() => {
             <span>{{ t("当前报告未提供逐域占用，不以请求数或总时长推算。") }}</span>
           </div>
         </article>
-      </section>
 
-      <details
-        v-if="state.bundle.run?.bottleneck_report || dashboardView.overview.claimSummary.value"
-        class="overview-report-details"
-      >
-        <summary>{{ t("报告详情") }}<ChevronDown :size="14" /></summary>
-        <div v-if="state.bundle.run?.bottleneck_report" class="overview-report-details__section">
-          <strong>{{ state.bundle.run.bottleneck_report.title }}</strong>
-          <p>{{ state.bundle.run.bottleneck_report.detail }}</p>
-        </div>
-        <p v-if="dashboardView.overview.claimSummary.value" class="overview-report-details__scope">
-          {{ dashboardView.overview.claimSummary.value }}
-        </p>
-      </details>
+        <aside class="overview-analysis" :aria-label="t('分析路径')">
+          <h2>{{ t("分析路径") }}</h2>
+          <nav class="overview-analysis-index" :aria-label="t('分析路径')" data-help-anchor="overview-actions">
+            <button v-if="access.execution?.enabled !== false" class="button" @click="setView('execution')">
+              {{ t("查看执行与资源") }}
+            </button>
+            <button v-if="access.metrics?.enabled !== false" class="button" @click="setView('metrics')">
+              {{ t("查看性能与瓶颈") }}
+            </button>
+            <button class="button" @click="setView('validation')">{{ t("查看结果边界") }}</button>
+            <button v-if="state.isDemo" class="button" @click="setView('history')">{{ t("打开已有运行") }}</button>
+          </nav>
+        </aside>
+      </div>
     </template>
 
-    <details v-if="state.runId && artifacts.length" class="panel artifact-disclosure">
+    <details v-if="state.runId && artifacts.length" class="artifact-disclosure">
       <summary>
         <span
           ><FileJson :size="18" /><span
@@ -313,127 +343,6 @@ const primarySubsystemName = computed(() => {
       </div>
     </details>
 
-    <!--
-      C0-1 #7b: `cause` and `next_action` are the run report's own verdict and sit at the
-      same level of the payload. They are rendered together, verbatim, at the end of the
-      page, below the domain comparison. `next_action` is never demoted to a hint or rewritten.
-    -->
-    <details v-if="runVerdict" class="panel run-verdict-disclosure" data-help-anchor="overview-verdict">
-      <summary class="run-verdict-summary">
-        <span>
-          <strong>{{ t("后端结论") }}</strong>
-        </span>
-        <span class="run-verdict-summary__action">
-          <ChevronDown :size="16" aria-hidden="true" />
-        </span>
-      </summary>
-      <div class="run-verdict">
-        <dl>
-          <div>
-            <dt><code>cause</code></dt>
-            <dd>
-              <span v-if="runVerdict.cause.text !== null" class="run-verdict__text">{{ runVerdict.cause.text }}</span>
-              <AvailabilityBadge v-else :availability="runVerdict.cause.availability" />
-              <ArtifactEvidenceLink :source-path="runVerdict.cause.sourcePaths[0]" />
-            </dd>
-          </div>
-          <div>
-            <dt><code>next_action</code></dt>
-            <dd>
-              <span v-if="runVerdict.nextAction.text !== null" class="run-verdict__text">{{
-                runVerdict.nextAction.text
-              }}</span>
-              <AvailabilityBadge v-else :availability="runVerdict.nextAction.availability" />
-              <ArtifactEvidenceLink :source-path="runVerdict.nextAction.sourcePaths[0]" />
-            </dd>
-          </div>
-        </dl>
-      </div>
-    </details>
-
     <ReportCoveragePanel v-if="state.bundle.run" section="run" :bundle="state.bundle" />
   </div>
 </template>
-
-<style scoped>
-.run-verdict-disclosure {
-  overflow: hidden;
-}
-.run-verdict-summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 16px 20px;
-  cursor: pointer;
-  list-style: none;
-}
-.run-verdict-summary::-webkit-details-marker {
-  display: none;
-}
-.run-verdict-summary > span:first-child {
-  display: grid;
-  gap: 3px;
-  min-width: 0;
-}
-.run-verdict-summary strong {
-  font-size: var(--text-base);
-}
-.run-verdict-summary small {
-  color: var(--muted);
-  font-size: var(--text-xs);
-}
-.run-verdict-summary__action {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--muted);
-}
-.run-verdict-summary__action > svg:last-child {
-  transition: transform var(--motion-fast) var(--ease-emphasized);
-}
-.run-verdict-disclosure[open] .run-verdict-summary__action > svg:last-child {
-  transform: rotate(180deg);
-}
-.run-verdict {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 0 20px 8px;
-  min-width: 0;
-  border-top: 1px solid var(--line);
-}
-.run-verdict dl {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-}
-.run-verdict dl > div {
-  display: grid;
-  grid-template-columns: minmax(112px, 140px) minmax(0, 1fr);
-  gap: 8px 16px;
-  align-items: start;
-  min-width: 0;
-  padding: 11px 0;
-  border-top: 1px solid var(--line);
-}
-.run-verdict dt {
-  color: var(--muted);
-}
-.run-verdict dt code {
-  font: 600 var(--text-xs)/1.6 var(--font-mono);
-}
-.run-verdict dd {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  min-width: 0;
-  line-height: 1.55;
-}
-.run-verdict__text {
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-</style>

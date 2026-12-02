@@ -144,10 +144,6 @@ const segments = computed(() =>
     }),
 );
 const activeIndex = computed(() => filtered.value.findIndex((row) => row.id === activeStep.value?.id));
-const previousStep = computed(() => (activeIndex.value > 0 ? filtered.value[activeIndex.value - 1] : null));
-const nextStep = computed(() =>
-  activeIndex.value >= 0 && activeIndex.value < filtered.value.length - 1 ? filtered.value[activeIndex.value + 1] : null,
-);
 const playFraction = ref(0);
 const playing = ref(false);
 let playFrame = 0;
@@ -164,7 +160,7 @@ const activeStep = computed(() => {
 const cursorLabel = computed(() => {
   if (!activeStep.value) return "";
   const cursor = BigInt(windowStart.value) + (windowSpan.value * BigInt(Math.round(playFraction.value * 1000))) / 1000n;
-  return `${cursor.toString()} ps · ${durationPs(activeStep.value)}`;
+  return `${cursor.toString()} ps`;
 });
 function stopPlay() {
   playing.value = false;
@@ -426,10 +422,6 @@ const deviceHostEvidence = computed(() => {
             <button type="button" @click="seekSegment(segment.row)">{{ stepLabel(segment.row) }}</button>
           </li>
         </ol>
-        <p class="kernel-replay__neighbors">
-          <span>上一步 {{ previousStep ? stepLabel(previousStep) : "无" }}</span>
-          <span>下一步 {{ nextStep ? stepLabel(nextStep) : "无" }}</span>
-        </p>
       </figure>
       <div v-else class="operator-evidence-scroll">
         <table>
@@ -500,7 +492,7 @@ const deviceHostEvidence = computed(() => {
           }}
         </p>
         <p>
-          <RouterLink :to="rawTarget(selected)">原始证据指针 {{ selected.pointer }}</RouterLink> ·
+          <RouterLink :to="rawTarget(selected)">查看片段原始证据</RouterLink> ·
           <RouterLink
             :to="{
               ...replayTarget(selected),
@@ -512,7 +504,7 @@ const deviceHostEvidence = computed(() => {
         </p>
         <dl>
           <template v-for="key in detailKeys" :key="key"
-            ><dt :title="key">{{ fieldLabel(key) }}</dt>
+            ><dt>{{ fieldLabel(key) }}</dt>
             <dd :title="evidenceValue(selected.attributes[key])">
               {{ show(selected.attributes[key]) }}
             </dd></template
@@ -521,12 +513,11 @@ const deviceHostEvidence = computed(() => {
         <details v-if="deviceHostEvidence.length" open>
           <summary>设备命令与宿主提交（后端报告）</summary>
           <p class="operator-evidence__cost-note">
-            <span>声明模型成本</span> 对应 host_logical_dispatch_ps；<span>设备实测时间</span> 对应
-            host_command_submit_ps。仅展示后端已报告字段。
+            <span>声明模型成本</span> 指逻辑分派耗时；<span>设备实测时间</span>指命令提交耗时。
           </p>
           <dl>
             <template v-for="[key, value] in deviceHostEvidence" :key="key">
-              <dt :title="key">
+              <dt>
                 {{ fieldLabel(key) }}
                 <span v-if="key === 'host_logical_dispatch_ps'" class="operator-evidence__tag">声明模型成本</span>
                 <span v-else-if="key === 'host_command_submit_ps'" class="operator-evidence__tag">设备实测时间</span>
@@ -536,7 +527,7 @@ const deviceHostEvidence = computed(() => {
                 <ArtifactEvidenceLink
                   v-if="selected.pointer"
                   :source-path="`request-attribution:${selected.pointer}/attributes/${key}`"
-                  label="指针"
+                  label="查看原始证据"
                 />
               </dd>
             </template>
@@ -546,7 +537,7 @@ const deviceHostEvidence = computed(() => {
           <summary>缓冲池与占用</summary>
           <dl>
             <template v-for="[key, value] in bufferEvidence" :key="key"
-              ><dt :title="key">{{ fieldLabel(key) }}</dt>
+              ><dt>{{ fieldLabel(key) }}</dt>
               <dd>{{ show(value) }}</dd></template
             >
           </dl>
@@ -654,13 +645,6 @@ const deviceHostEvidence = computed(() => {
 .kernel-replay__story .is-kernel button {
   border-color: var(--accent);
   color: var(--accent);
-}
-.kernel-replay__neighbors {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 10px 0 0;
-  color: var(--muted);
 }
 .kernel-replay__track {
   position: relative;

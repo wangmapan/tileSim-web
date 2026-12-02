@@ -4225,7 +4225,7 @@ onBeforeUnmount(() => {
               })
             }}</span>
           </section>
-          <EvidenceStrip v-if="!['experiment', 'evidence_lab', 'history', 'replay'].includes(state.view)" />
+          <EvidenceStrip v-if="!['overview', 'experiment', 'evidence_lab', 'history', 'replay'].includes(state.view)" />
           <Transition name="route-view" mode="out-in" appear>
             <KeepAlive include="ExperimentView">
               <component

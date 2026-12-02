@@ -29,8 +29,8 @@ export const coreEnglishCatalog: Readonly<Record<string, string>> = {
   "使用播放、暂停、逐步前进和慢放速度控制查看记录；减少动态效果时可改用按事件前进。":
     "Use play, pause, step, and slow-motion controls to inspect records; with reduced motion, advance one event at a time.",
   时间轴与详情: "Timeline and details",
-  "时间轴只排列已报告的阶段、事件和路径。选择任一条目后，右侧详情会定位到同一份证据。":
-    "The timeline orders only reported stages, events, and paths. Selecting an item focuses the same evidence in the details panel.",
+  "选择已报告的阶段、事件、路径或集合步骤，在时间轴下方查看详情。使用证据链接可打开对应的原始记录。":
+    "Select a reported stage, event, path, or collective step to see its details below the timeline. Follow the evidence link to open the source record.",
   路径与集合通信: "Paths and collectives",
   "拓扑高亮和集合步骤均来自后端 canonical 工件，不从拓扑连线推断实际路径，也不把聚合指标拆成伪事件。":
     "Topology highlights and collective steps come from canonical backend artifacts; paths are not inferred and aggregates are not split into fake events.",
@@ -324,22 +324,10 @@ export const coreEnglishCatalog: Readonly<Record<string, string>> = {
   中文: "Chinese",
   切换到英文: "Switch to English",
   切换到中文: "Switch to Chinese",
-  "选择界面主题，当前：{theme}": "Choose interface theme, current: {theme}",
-  选择界面主题: "Choose interface theme",
   切换到深色模式: "Switch to dark mode",
   切换到浅色模式: "Switch to light mode",
   浅色: "Light",
   深色: "Dark",
-  界面主题: "Interface theme",
-  选择适合当前工作环境的配色: "Choose a palette for your workspace",
-  晴空蓝: "Light sky",
-  轻盈通透的浅蓝白: "Airy light blue and white",
-  云雾白: "Cloud white",
-  克制柔和的中性白: "Soft, restrained neutral white",
-  薄荷青: "Mint",
-  清爽低饱和的青绿色: "Fresh low-saturation teal",
-  经典深绿: "Classic deep green",
-  保留原始深绿视觉: "Preserves the original deep-green look",
   仿真实验台: "Simulation Studio",
   新建实验: "New experiment",
   主导航: "Main navigation",

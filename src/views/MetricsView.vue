@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { ArrowRight, ChevronDown, Network, Target, TimerReset } from "@lucide/vue";
-import { computed } from "vue";
+import { computed, defineAsyncComponent } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { communicationSection, isCommunicationHash, requestEvidenceSection } from "../entities/navigation/model";
+import InlineEvidenceSection from "../components/InlineEvidenceSection.vue";
 import EmptyState from "../components/EmptyState.vue";
 import InlineHelp from "../components/InlineHelp.vue";
 import StatCard from "../components/StatCard.vue";
@@ -21,7 +24,14 @@ import {
 import { useEvidenceSelectionStore } from "../stores/evidence-selection";
 import { availabilityDescription, availabilityLabel, ReportCoveragePanel } from "../features/report-coverage";
 
-const { state, dashboardView, setView } = useDashboard();
+const CommunicationEvidenceSection = defineAsyncComponent(
+  () => import("../components/CommunicationEvidenceSection.vue"),
+);
+const { state, dashboardView } = useDashboard();
+const route = useRoute();
+const router = useRouter();
+const sectionQuery = computed(() => ({ ...route?.query, run: route?.query.run ?? state.runId ?? undefined }));
+const showCommunication = computed(() => isCommunicationHash(route?.hash));
 const { t } = useI18n();
 const evidenceSelection = useEvidenceSelectionStore();
 const requestLatencyVisualization = computed(() => buildRequestLatencyVisualization(state.bundle.metrics));
@@ -300,10 +310,28 @@ function placementAssignmentLabel(assignments: typeof pdPlacementAssignments.val
         <p>{{ t("先看整体速度，再定位通信等待和慢请求原因。") }}</p>
       </div>
       <nav class="analysis-page-intro__links" :aria-label="t('性能下钻')">
-        <button type="button" class="text-button" @click="setView('fabric')">
+        <button
+          id="show-communication"
+          type="button"
+          class="text-button"
+          aria-controls="communication"
+          :aria-expanded="showCommunication"
+          data-help-anchor="metrics-communication"
+          @click="
+            router.push({
+              ...communicationSection,
+              query: sectionQuery,
+              hash: showCommunication ? '' : communicationSection.hash,
+            })
+          "
+        >
           <Network :size="15" />{{ t("查看通信瓶颈") }}<ArrowRight :size="15" />
         </button>
-        <button type="button" class="text-button" @click="setView('attribution')">
+        <button
+          type="button"
+          class="text-button"
+          @click="router.push({ ...requestEvidenceSection, query: sectionQuery })"
+        >
           <Target :size="15" />{{ t("查看慢请求原因") }}<ArrowRight :size="15" />
         </button>
       </nav>
@@ -337,6 +365,14 @@ function placementAssignmentLabel(assignments: typeof pdPlacementAssignments.val
         :tone="dashboardView.metrics.endToEndP95Ps.availability === 'available' ? 'accent' : 'muted'"
       />
     </section>
+    <InlineEvidenceSection
+      v-if="showCommunication"
+      id="communication"
+      trigger-id="show-communication"
+      :label="t('网络与通信')"
+    >
+      <CommunicationEvidenceSection />
+    </InlineEvidenceSection>
     <details class="panel metrics-visualization-disclosure" open>
       <summary class="panel-header">
         <h2>{{ t("请求延迟分布") }}</h2>

@@ -1179,7 +1179,6 @@ function operatorEvents(input: ReplayNormalizeInput): ReplayEvent[] {
       sourceArtifact: "request-attribution",
       sourceSchema: payload.schemaIdentity,
       availability: "available" as const,
-      detail: JSON.stringify(row.raw),
     };
     if (
       Object.keys(row.attributes).some(
@@ -1239,7 +1238,6 @@ function operatorEvents(input: ReplayNormalizeInput): ReplayEvent[] {
       sourceArtifact: "request-attribution",
       sourceSchema: payload.schemaIdentity,
       availability: "available",
-      detail: JSON.stringify(event),
     });
   }
   for (const [i, value] of arrayValue(record(payload.value).metrics, "request_metrics").entries()) {
@@ -1267,7 +1265,6 @@ function operatorEvents(input: ReplayNormalizeInput): ReplayEvent[] {
       sourceArtifact: "request-attribution",
       sourceSchema: payload.schemaIdentity,
       availability: "available",
-      detail: JSON.stringify(metric),
     });
   }
   return events;

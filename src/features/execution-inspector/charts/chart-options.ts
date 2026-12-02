@@ -35,7 +35,7 @@ export function chartOption(visualization: LayerVisualization): EChartsCoreOptio
   const split = cssColor("--line", "#e8ece9");
   const panel = cssColor("--panel-strong", "#ffffff");
   const fontFamily = cssColor("--font-sans", "system-ui, sans-serif");
-  const palette = ["#3376a3", "#357868", "#a8732a", "#b35d4f", "#727e8b"].map((fallback, index) =>
+  const palette = ["#2a78d6", "#eb6834", "#169f70", "#eda100", "#e87ba4"].map((fallback, index) =>
     cssColor(`--chart-series-${index + 1}`, fallback),
   );
   const seriesColors = visualization.series.map((series, index) => series.color || palette[index % palette.length]);

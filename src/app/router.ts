@@ -1,3 +1,9 @@
+import {
+  communicationSection,
+  isCommunicationHash,
+  isRequestEvidenceHash,
+  requestEvidenceSection,
+} from "../entities/navigation/model";
 import { createRouter, createWebHistory, type RouteLocationNormalized, type RouteLocationRaw } from "vue-router";
 
 export const routeViewIds = [
@@ -5,8 +11,6 @@ export const routeViewIds = [
   "execution",
   "replay",
   "metrics",
-  "fabric",
-  "attribution",
   "validation",
   "raw_evidence",
   "evidence_agent",
@@ -30,8 +34,15 @@ function firstQueryString(value: unknown): string | null {
   return null;
 }
 
-export function restoredLegacyRoute(to: Pick<RouteLocationNormalized, "query">): RouteLocationRaw | true {
+export function restoredLegacyRoute(to: Pick<RouteLocationNormalized, "query" | "hash">): RouteLocationRaw | true {
   const legacyView = firstQueryString(to.query.view);
+  const section =
+    legacyView === "fabric" ? communicationSection : legacyView === "attribution" ? requestEvidenceSection : null;
+  if (section) {
+    const query = { ...to.query };
+    delete query.view;
+    return { ...section, query, hash: to.hash || section.hash };
+  }
   if (!isRouteViewId(legacyView)) return true;
 
   const query: Record<string, string> = {};
@@ -51,7 +62,12 @@ export function restoredLegacyRoute(to: Pick<RouteLocationNormalized, "query">):
 
 export const router = createRouter({
   history: createWebHistory(),
-  scrollBehavior: () => ({ top: 0 }),
+  // Inline evidence controls focus and scroll when its section mounts (including lazy route loads).
+  scrollBehavior: (to) =>
+    (to.name === "metrics" && isCommunicationHash(to.hash)) ||
+    (to.name === "execution" && isRequestEvidenceHash(to.hash))
+      ? false
+      : { top: 0 },
   routes: [
     {
       path: "/",
@@ -97,15 +113,11 @@ export const router = createRouter({
     },
     {
       path: "/fabric",
-      name: "fabric",
-      component: () => import("../views/FabricView.vue"),
-      meta: { workspace: "professional" },
+      redirect: (to) => ({ ...communicationSection, query: to.query, hash: to.hash || communicationSection.hash }),
     },
     {
       path: "/attribution",
-      name: "attribution",
-      component: () => import("../views/AttributionView.vue"),
-      meta: { workspace: "professional" },
+      redirect: (to) => ({ ...requestEvidenceSection, query: to.query, hash: to.hash || requestEvidenceSection.hash }),
     },
     {
       path: "/validation",

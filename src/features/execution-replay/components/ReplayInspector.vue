@@ -12,7 +12,6 @@ defineProps<{
   selectedFabricEventId?: string | null;
   selectedCollectiveStepId?: string | null;
   selectedStageId?: string | null;
-  artifactShaById?: Record<string, string>;
   visibleLayers?: ReplayLayerVisibility;
   showTopology?: boolean;
   topologyOnly?: boolean;
@@ -48,7 +47,6 @@ const emit = defineEmits<{ selectRoute: [routeId: string] }>();
       :selected-fabric-event-id="selectedFabricEventId"
       :selected-collective-step-id="selectedCollectiveStepId"
       :selected-stage-id="selectedStageId"
-      :artifact-sha-by-id="artifactShaById"
     />
   </aside>
 </template>

@@ -248,6 +248,7 @@ const AUTHORIZATION_TOOLS = new Set([
   "list_run_evidence",
   "query_verified_metrics",
 ]);
+// Wire vocabulary also accepts historical authorization receipts; navigation only uses published page identities.
 const AUTHORIZATION_PAGES = new Set([
   "overview",
   "execution",

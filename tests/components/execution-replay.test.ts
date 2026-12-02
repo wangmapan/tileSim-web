@@ -96,7 +96,7 @@ describe("ReplayControls", () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
     await wrapper.vm.$nextTick();
     expect(wrapper.get(".replay-controls__play").attributes("disabled")).toBeDefined();
-    expect(wrapper.get(".replay-coverage-status").text()).toContain("0 条已报告证据");
+    expect(wrapper.get(".replay-coverage-status").text()).toContain("0 条回放记录");
     wrapper.unmount();
   });
 
@@ -163,7 +163,7 @@ describe("ReplayControls", () => {
     });
     await new Promise((resolve) => setTimeout(resolve, 20));
     await wrapper.vm.$nextTick();
-    const summary = wrapper.find(".replay-coverage-note summary");
+    const summary = wrapper.find(".replay-summary summary");
     expect(summary.exists()).toBe(true);
     await summary.trigger("keydown", { key: " " });
     expect(wrapper.get(".replay-controls__play").text()).toContain("播放");
@@ -657,7 +657,7 @@ describe("ReplayTopologyCanvas", () => {
 });
 
 describe("ExecutionReplayPanel layout", () => {
-  it("places the topology above the timeline and keeps evidence details collapsed", async () => {
+  it("starts with the timeline and reveals the selected stage before topology", async () => {
     const wrapper = mount(ExecutionReplayPanel, {
       props: {
         runId: "run-execution-replay-fixture",
@@ -686,10 +686,15 @@ describe("ExecutionReplayPanel layout", () => {
     expect(overview.find(".replay-topology").exists()).toBe(true);
     expect(overview.find(".replay-collective").exists()).toBe(false);
     expect(
-      overview.get(".replay-topology").element.compareDocumentPosition(overview.get(".replay-timeline").element) &
+      overview.get(".replay-timeline").element.compareDocumentPosition(overview.get(".replay-topology").element) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(overview.get(".replay-workspace__more").attributes("open")).toBeUndefined();
+    expect(wrapper.get(".replay-summary").attributes("open")).toBeUndefined();
+    expect(wrapper.get(".replay-operator").attributes("open")).toBeUndefined();
+    expect(overview.find(".replay-details").exists()).toBe(false);
+    await overview.get(".replay-marker--stage").trigger("click");
+    expect(overview.get(".replay-details h3").text()).toBe(overview.get(".replay-marker--stage").text());
+    expect(overview.find(".replay-details details").exists()).toBe(false);
     expect(wrapper.get(".replay-layer-selector").text()).toContain("选择要查看的证据层");
     expect(wrapper.find('input[aria-label="Fabric 路径"]').exists()).toBe(true);
     wrapper.unmount();
@@ -723,7 +728,7 @@ describe("ExecutionReplayPanel layout", () => {
     await fabricToggle.setValue(false);
     await wrapper.vm.$nextTick();
     expect(wrapper.find(".replay-topology__flow-links").exists()).toBe(false);
-    expect(wrapper.get(".replay-coverage-status").text()).toContain("条已报告证据");
+    expect(wrapper.get(".replay-coverage-status").text()).toContain("条回放记录");
     wrapper.unmount();
   });
 });
@@ -866,85 +871,69 @@ describe("ReplayCollectivePanel", () => {
   });
 });
 
-describe("ReplayDetailsPanel provenance", () => {
-  it("uses the selected source artifact SHA instead of runtime-events SHA", () => {
-    const document = normalizeReplayDocument({
-      runId: "run-execution-replay-fixture",
-      topology: executionReplayFabricRouteTopologyFixture,
-      fabricRoutes: executionReplayFabricRouteFixture,
-    });
+describe("ReplayDetailsPanel evidence links", () => {
+  const document = normalizeReplayDocument({
+    runId: "run-execution-replay-fixture",
+    envelope: executionReplayEnvelopeFixture,
+    runtimeEvents: {
+      ...executionReplayRuntimeEvents,
+      events: [{ ...executionReplayRuntimeEvents.events[0], detail: "Request received" }],
+    },
+    topology: executionReplayFabricRouteTopologyFixture,
+    fabricRoutes: executionReplayFabricRouteFixture,
+    collectiveSteps: {
+      value: executionReplayCollectiveStepsFixture,
+      artifactId: "execution-replay",
+      sha256: "c".repeat(64),
+      schemaIdentity: "tilesim.execution_replay.v1",
+      availability: "available",
+    },
+  });
+  it.each([
+    {
+      selection: { selectedStageId: "runtime" },
+      label: "查看阶段证据",
+      source: "execution-envelope:/stages/0",
+      facts: ["运行时调度", "9007199254740993000 – 9007199254740997000 ps"],
+    },
+    {
+      selection: { selectedEventId: "arrival-0" },
+      label: "查看事件证据",
+      source: "runtime-events:/events/0",
+      facts: ["到达", "req-0 / batch-0", "Request received"],
+    },
+    {
+      selection: { selectedRouteId: "req-0-0" },
+      label: "查看路径证据",
+      source: "request-attribution:/evidence/fabric/timeline/0",
+      facts: ["路径已报告", "gpu-0 → switch-0 → gpu-1"],
+    },
+    {
+      selection: { selectedRouteId: "req-0-0", selectedFabricEventId: "req-0-0-event-0" },
+      label: "查看事件证据",
+      source: "request-attribution:/evidence/fabric/timeline/0/execution_events/0",
+      facts: ["入队", "link-0", "9007199254740993100 ps"],
+    },
+    {
+      selection: { selectedCollectiveStepId: "collective-step-0" },
+      label: "查看步骤证据",
+      source: "execution-replay:/collective_steps/0",
+      facts: ["0 / 0", "gpu-0 → gpu-1", "无依赖"],
+    },
+  ])("links directly to $source alongside the reported facts", ({ selection, label, source, facts }) => {
     const wrapper = mount(ReplayDetailsPanel, {
-      props: {
-        document,
-        cursorPs: "0",
-        selectedEventId: null,
-        selectedRouteId: "req-0-0",
-        artifactShaById: { "runtime-events": "a".repeat(64), "request-attribution": "b".repeat(64) },
-      },
-      global: { stubs: { ArtifactEvidenceLink: { template: "<span />" } } },
-    });
-    expect(wrapper.text()).toContain("b".repeat(64));
-    expect(wrapper.text()).not.toContain("a".repeat(64));
-    const stageDocument = normalizeReplayDocument({
-      runId: "run-execution-replay-fixture",
-      envelope: executionReplayEnvelopeFixture,
-    });
-    const stageWrapper = mount(ReplayDetailsPanel, {
-      props: {
-        document: stageDocument,
-        cursorPs: "0",
-        selectedEventId: null,
-        selectedStageId: "runtime",
-        artifactShaById: { "execution-envelope": "c".repeat(64), "runtime-events": "a".repeat(64) },
-      },
-      global: { stubs: { ArtifactEvidenceLink: { template: "<span />" } } },
-    });
-    expect(stageWrapper.text()).toContain("c".repeat(64));
-    expect(stageWrapper.text()).not.toContain("a".repeat(64));
-    const stageDetails = stageWrapper.findAll("dt");
-    expect(stageDetails.find((entry) => entry.text() === "阶段")?.element.nextElementSibling?.textContent).toBe(
-      "运行时调度",
-    );
-    expect(
-      stageDetails.find((entry) => entry.text() === "技术阶段标识")?.element.nextElementSibling?.textContent,
-    ).toContain("runtime");
-    expect(stageWrapper.get("summary").text()).toBe("查看阶段证据");
-    expect(stageWrapper.get("details").attributes("open")).toBeUndefined();
-
-    const fabricWrapper = mount(ReplayDetailsPanel, {
-      props: {
-        document,
-        cursorPs: "0",
-        selectedEventId: null,
-        selectedFabricEventId: "req-0-0-event-0",
-        artifactShaById: { "request-attribution": "b".repeat(64) },
-      },
-      global: { stubs: { ArtifactEvidenceLink: { template: "<span />" } } },
-    });
-    expect(fabricWrapper.get("summary").text()).toBe("查看事件证据");
-    expect(fabricWrapper.get("details").attributes("open")).toBeUndefined();
-
-    const collectiveDocument = normalizeReplayDocument({
-      runId: "run-execution-replay-fixture",
-      collectiveSteps: {
-        value: executionReplayCollectiveStepsFixture,
-        artifactId: "execution-replay",
-        sha256: "c".repeat(64),
-        schemaIdentity: "tilesim.execution_replay.v1",
-        availability: "available",
+      props: { document, cursorPs: "0", selectedEventId: null, ...selection },
+      global: {
+        stubs: {
+          ArtifactEvidenceLink: { props: ["sourcePath", "label"], template: '<a :href="sourcePath">{{ label }}</a>' },
+        },
       },
     });
-    const collectiveWrapper = mount(ReplayDetailsPanel, {
-      props: {
-        document: collectiveDocument,
-        cursorPs: "0",
-        selectedEventId: null,
-        selectedCollectiveStepId: "collective-step-0",
-        artifactShaById: { "execution-replay": "c".repeat(64) },
-      },
-      global: { stubs: { ArtifactEvidenceLink: { template: "<span />" } } },
-    });
-    expect(collectiveWrapper.get("summary").text()).toBe("查看步骤证据");
-    expect(collectiveWrapper.get("details").attributes("open")).toBeUndefined();
+    const link = wrapper.get(`a[href="${source}"]`);
+    expect(link.text()).toBe(label);
+    expect(wrapper.find("details").exists()).toBe(false);
+    expect(wrapper.text()).not.toMatch(/SHA-256|Pointer|sourcePath|schema|技术阶段标识|技术事件类型/i);
+    expect(wrapper.text()).not.toContain(source);
+    for (const fact of facts) expect(wrapper.text()).toContain(fact);
   });
 });

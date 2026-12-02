@@ -19,8 +19,6 @@ const RESULT_ANALYSIS_ROUTE_NAMES = new Set([
   "execution",
   "raw_evidence",
   "metrics",
-  "fabric",
-  "attribution",
   "validation",
   "evidence_agent",
   "evidence_lab",

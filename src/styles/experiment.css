@@ -9,9 +9,12 @@
   gap: 20px;
 }
 .service-warning {
-  color: var(--warning-ink);
+  color: var(--ink-soft);
   border-left-color: var(--warning);
-  background: color-mix(in srgb, var(--warning-soft) 36%, transparent);
+  background: var(--panel);
+}
+.service-warning > svg {
+  color: var(--warning-ink);
 }
 .service-warning div {
   display: grid;
@@ -2869,10 +2872,6 @@ details > summary:hover {
   .evidence-strip {
     grid-template-columns: minmax(0, 1fr) auto;
   }
-  .evidence-friendly-summary {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
   .page-primer {
     grid-template-columns: auto minmax(0, 1fr);
   }
@@ -3136,10 +3135,6 @@ details > summary:hover {
     grid-template-columns: 1fr;
     gap: 10px;
     padding: 12px;
-  }
-  .evidence-friendly-summary {
-    grid-column: auto;
-    grid-row: auto;
   }
   .evidence-technical-disclosure {
     justify-self: start;

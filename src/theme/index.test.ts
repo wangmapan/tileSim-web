@@ -1,71 +1,74 @@
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it } from "vitest";
-import {
-  appearanceStorageKey,
-  currentAppearance,
-  customColorStorageKey,
-  setCustomColor,
-  currentTheme,
-  setAppearance,
-  setTheme,
-  supportedThemes,
-  themeStorageKey,
-  toggleAppearance,
-} from "./index";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const key = "tilesim-web.appearance.v1";
+
+function mockSystem(matches: boolean) {
+  const media = Object.assign(new EventTarget(), { matches });
+  vi.stubGlobal("matchMedia", () => media);
+  return (dark: boolean) => media.dispatchEvent(Object.assign(new Event("change"), { matches: dark }));
+}
+
+beforeEach(() => {
+  vi.resetModules();
+  localStorage.clear();
+});
 afterEach(() => {
-  setTheme("blue");
-  setAppearance("light");
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
-describe("application theme", () => {
-  it("persists custom RGB without changing status or chart colors and clears overrides for presets", () => {
-    expect(setCustomColor("#D05A20")).toBe(true);
-    expect(currentTheme()).toBe("custom");
-    expect(localStorage.getItem(customColorStorageKey)).toBe("#d05a20");
-    expect(localStorage.getItem(themeStorageKey)).toBe("custom");
-    const light = document.documentElement.style.getPropertyValue("--accent");
-    setAppearance("dark");
-    expect(document.documentElement.style.getPropertyValue("--accent")).not.toBe(light);
-    expect(document.documentElement.style.getPropertyValue("--warning")).toBe("");
-    expect(document.documentElement.style.getPropertyValue("--chart-series-1")).toBe("");
-    expect(setCustomColor("invalid")).toBe(false);
-    expect(localStorage.getItem(customColorStorageKey)).toBe("#d05a20");
-    setTheme("blue");
-    expect(document.documentElement.style.getPropertyValue("--accent")).toBe("");
-    expect(document.documentElement.style.getPropertyValue("--on-accent")).toBe("");
-    for (const property of ["--nav", "--nav-soft", "--nav-hover", "--nav-muted", "--header-bg", "--table-header"]) {
-      expect(document.documentElement.style.getPropertyValue(property)).toBe("");
-    }
-  });
-  it("uses blue as the default theme and applies the selected theme to the document", () => {
-    setTheme("blue");
-    expect(currentTheme()).toBe("blue");
-    expect(document.documentElement.dataset.theme).toBe("blue");
-  });
-
-  it("exposes and persists every supported palette", () => {
-    expect(supportedThemes).toEqual(["blue", "cloud", "mint", "classic"]);
-    for (const theme of supportedThemes) {
-      setTheme(theme);
-      expect(currentTheme()).toBe(theme);
-      expect(window.localStorage.getItem(themeStorageKey)).toBe(theme);
-      expect(document.documentElement.dataset.theme).toBe(theme);
-    }
-  });
-
-  it("keeps appearance independent from the selected palette", () => {
-    setTheme("mint");
-    setAppearance("dark");
-    expect(currentTheme()).toBe("mint");
+describe("appearance", () => {
+  it("follows the system until the user makes an explicit choice", async () => {
+    const changeSystem = mockSystem(true);
+    const { currentAppearance, useAppearance } = await import("./index");
     expect(currentAppearance()).toBe("dark");
-    expect(document.documentElement.dataset.appearance).toBe("dark");
+    changeSystem(false);
+    expect(document.documentElement.dataset.appearance).toBe("light");
+    expect(localStorage.getItem(key)).toBeNull();
+    useAppearance().toggleAppearance();
+    expect(currentAppearance()).toBe("dark");
     expect(document.documentElement.style.colorScheme).toBe("dark");
-    expect(window.localStorage.getItem(appearanceStorageKey)).toBe("dark");
+    expect(localStorage.getItem(key)).toBe("dark");
+    changeSystem(true);
+    changeSystem(false);
+    expect(currentAppearance()).toBe("dark");
+  });
 
-    toggleAppearance();
+  it.each(["blue", "mint", "cloud", "classic", "custom"])(
+    "discards the %s skin and keeps saved appearance",
+    async (skin) => {
+      mockSystem(true);
+      localStorage.setItem(key, "light");
+      localStorage.setItem("tilesim-web.theme.v1", skin);
+      localStorage.setItem("tilesim-web.custom-color.v1", "#578899");
+      localStorage.setItem("unrelated", "keep");
+      const { currentAppearance } = await import("./index");
+      expect(currentAppearance()).toBe("light");
+      expect(localStorage.getItem(key)).toBe("light");
+      expect(localStorage.getItem("tilesim-web.theme.v1")).toBeNull();
+      expect(localStorage.getItem("tilesim-web.custom-color.v1")).toBeNull();
+      expect(localStorage.getItem("unrelated")).toBe("keep");
+      expect(document.documentElement.dataset.theme).toBeUndefined();
+    },
+  );
+
+  it("ignores invalid saved appearance", async () => {
+    mockSystem(true);
+    localStorage.setItem(key, "invalid");
+    const { currentAppearance } = await import("./index");
+    expect(currentAppearance()).toBe("dark");
+  });
+
+  it("keeps the toggle usable when storage is blocked", async () => {
+    mockSystem(true);
+    vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+      throw new DOMException("Storage disabled", "SecurityError");
+    });
+    const { currentAppearance, useAppearance } = await import("./index");
+    expect(currentAppearance()).toBe("dark");
+    useAppearance().toggleAppearance();
     expect(currentAppearance()).toBe("light");
-    expect(currentTheme()).toBe("mint");
   });
 });

@@ -56,7 +56,7 @@ describe("guided help catalog", () => {
     expect(copyFor(guideRegistry.execution).join(" ")).toContain(
       "网络完成或反压可通过资源操作与执行依赖影响运行时推进和请求指标",
     );
-    expect(copyFor(guideRegistry.attribution).join(" ")).toContain(
+    expect(copyFor(guideRegistry.execution).join(" ")).toContain(
       "统一仿真执行、校准验证和指标输出记录保留为审计证据，不作为延迟来源",
     );
     expect(copyFor(guideRegistry.validation).join(" ")).toContain("synthetic consistency");

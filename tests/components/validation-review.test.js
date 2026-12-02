@@ -44,6 +44,8 @@ describe("validation report review", () => {
     expect(summary.get("h2").text()).toBe("Exploratory claims");
     expect(summary.text()).toContain("Synthetic consistency only.");
     expect(summary.text()).toContain("Uncalibrated");
+    expect(summary.text()).not.toMatch(/Technical field:|calibration_level =/);
+    expect(summary.find('[data-source="validation:/trace_provenance/calibration_level"]').exists()).toBe(true);
     expect(summary.text()).toContain("Synthetic consistency check");
     expect(summary.text()).toContain("Production use requires separate validation.");
     expect(summary.text()).not.toContain("Held-out validation");
@@ -87,8 +89,13 @@ describe("validation report review", () => {
     const fidelity = details.get('[data-help-anchor="validation-fidelity"]');
     await fidelity.get("summary").trigger("click");
     const analytical = fidelity.findAll(".fidelity-row")[2];
-    expect(analytical.text()).toContain("requested_fidelity = des");
-    expect(analytical.text()).toContain("actual_fidelity = analytical");
+    expect(
+      analytical.findAll(".fidelity-value").map((item) => [item.get("small").text(), item.get("b").text()]),
+    ).toEqual([
+      ["Requested simulation fidelity", "Discrete-event simulation (DES)"],
+      ["Actual simulation fidelity", "Analytical estimation"],
+    ]);
+    expect(analytical.text()).not.toMatch(/requested_fidelity|actual_fidelity|Backend original:/);
     expect(analytical.get("a").attributes("data-source")).toBe("validation:/resolution_entries/2");
     const checks = details
       .findAll(".validation-disclosure")

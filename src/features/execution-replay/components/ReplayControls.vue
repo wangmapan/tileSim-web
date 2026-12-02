@@ -177,14 +177,6 @@ const emit = defineEmits<{
   flex-wrap: wrap;
   gap: 6px;
   align-items: center;
-  padding: 3px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: color-mix(in srgb, var(--surface) 72%, transparent);
-}
-
-.replay-controls__group--primary {
-  border-color: color-mix(in srgb, var(--accent) 32%, var(--line));
 }
 
 .replay-speed {

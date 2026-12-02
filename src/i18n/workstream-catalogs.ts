@@ -9,7 +9,6 @@ import { workbenchReviewEnglishCatalog } from "./workstreams/workbench-review";
 import { shellReviewEnglishCatalog } from "./workstreams/shell-review";
 import { reportCoverageEnglishCatalog } from "./workstreams/report-coverage";
 
-import { themeColorEnglishCatalog } from "./workstreams/theme-color";
 import { semanticGlossaryEnglishCatalog } from "./workstreams/semantic-glossary";
 import { topologyEditorEnglishCatalog } from "./workstreams/topology-editor";
 import { structuredInputEnglishCatalog } from "./workstreams/structured-input";
@@ -25,7 +24,6 @@ export const workstreamEnglishCatalogs: Readonly<Record<string, string>> = {
   ...workbenchReviewEnglishCatalog,
   ...shellReviewEnglishCatalog,
   ...reportCoverageEnglishCatalog,
-  ...themeColorEnglishCatalog,
   ...semanticGlossaryEnglishCatalog,
   ...topologyEditorEnglishCatalog,
   ...structuredInputEnglishCatalog,

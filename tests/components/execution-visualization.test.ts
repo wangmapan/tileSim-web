@@ -57,9 +57,7 @@ describe("execution visualization panel", () => {
         props: { visualization },
         global: { stubs: { ExecutionChart: true, ArtifactEvidenceLink: true } },
       });
-      const disclosure = wrapper.get<HTMLDetailsElement>(".visualization-data");
-      disclosure.element.open = true;
-      await disclosure.trigger("toggle");
+      await wrapper.get(".visualization-view-toggle").trigger("click");
       expect(wrapper.get("tbody").text()).toContain("75%");
       expect(wrapper.text()).not.toContain("[0, 1]");
     },
@@ -112,7 +110,7 @@ describe("execution visualization panel", () => {
     expect(wrapper.text()).toContain("JSON 中没有对应字段");
   });
 
-  it("shows matrix values and their JSON source paths without a chart", () => {
+  it("shows matrix values without exposing schema paths or duplicating the matrix", () => {
     const wrapper = mount(ExecutionVisualizationPanel, {
       props: {
         visualization: {
@@ -147,13 +145,13 @@ describe("execution visualization panel", () => {
     expect(wrapper.find(".execution-chart").exists()).toBe(false);
     expect(wrapper.text()).toContain("输入来源模式");
     expect(wrapper.text()).toContain("真实系统采集 Trace");
-    expect(wrapper.text()).toContain("技术字段：source_mode = real_trace");
-    expect(wrapper.text()).toContain("/validation/trace_provenance/source_mode");
-    expect(wrapper.text()).toContain("字段质量提醒");
-    expect(wrapper.text()).toContain("calibration_level");
+    expect(wrapper.text()).not.toContain("技术字段：source_mode = real_trace");
+    expect(wrapper.text()).not.toContain("/validation/trace_provenance/source_mode");
+    expect(wrapper.text()).not.toContain("字段质量提醒");
+    expect(wrapper.text()).not.toContain("calibration_level");
   });
 
-  it("uses explained English labels and retains raw field/value pairs", () => {
+  it("uses explained English labels without field assignments", () => {
     setLocale("en-US");
     const wrapper = mount(ExecutionVisualizationPanel, {
       props: {
@@ -184,10 +182,10 @@ describe("execution visualization panel", () => {
     expect(wrapper.text()).toContain("Input source mode");
     expect(wrapper.text()).toContain("Synthetic trace");
     expect(wrapper.text()).toContain("Generated, not captured from a real system");
-    expect(wrapper.text()).toContain("Technical field: source_mode = synthetic_trace");
+    expect(wrapper.text()).not.toContain("Technical field: source_mode = synthetic_trace");
   });
 
-  it("shows safe unknown-field and unknown-value fallbacks with raw traceability", () => {
+  it("shows safe unknown-field and unknown-value fallbacks without rendering raw assignments", () => {
     const wrapper = mount(ExecutionVisualizationPanel, {
       props: {
         visualization: {
@@ -210,8 +208,8 @@ describe("execution visualization panel", () => {
     });
     expect(wrapper.text()).toContain("未收录字段");
     expect(wrapper.text()).toContain("未识别值");
-    expect(wrapper.text()).toContain("future_field = future_value");
-    expect(wrapper.text()).toContain("validation:/future_field");
+    expect(wrapper.text()).not.toContain("future_field = future_value");
+    expect(wrapper.text()).not.toContain("validation:/future_field");
   });
 
   it("keeps self-explanatory calibration and fidelity states compact", () => {
@@ -254,7 +252,7 @@ describe("execution visualization panel", () => {
     expect(wrapper.text()).toContain("校准级别未校准");
     expect(wrapper.text()).toContain("请求的仿真精细度离散事件模拟（DES）");
     expect(wrapper.text()).toContain("实际仿真精细度分析估算（Analytical）");
-    expect(wrapper.text()).toContain("calibration_level = uncalibrated");
+    expect(wrapper.text()).not.toContain("calibration_level = uncalibrated");
     expect(wrapper.text()).not.toContain("真实测量校准证据");
     expect(wrapper.text()).not.toContain("全局时间轴上的动态事件模拟");
     expect(wrapper.text()).not.toContain("结构化成本模型估算");
@@ -309,11 +307,11 @@ describe("execution visualization panel", () => {
     expect(wrapper.find(".visualization-reading-protocol").exists()).toBe(false);
     expect(wrapper.get(".visualization-title-line .inline-help__bubble").text()).toBe("直接显示报告值。");
     expect(wrapper.findAll(".visualization-table-scroll tbody tr")).toHaveLength(0);
-    const disclosure = wrapper.get<HTMLDetailsElement>(".visualization-data");
-    disclosure.element.open = true;
-    await disclosure.trigger("toggle");
+    await wrapper.get(".visualization-view-toggle").trigger("click");
     expect(wrapper.findAll(".visualization-table-scroll tbody tr")).toHaveLength(2);
-    expect(wrapper.text()).toContain("end_to_end_latency_ps: 0 ps");
+    expect(wrapper.text()).not.toContain("end_to_end_latency_ps");
+    expect(wrapper.text()).not.toMatch(/查看数据与证据|字段范围|metrics:\/request_metrics|技术字段/);
+    await wrapper.get(".visualization-view-toggle").trigger("click");
     wrapper.findComponent({ name: "AsyncComponentWrapper" }).vm.$emit("rowSelected", 0);
     await wrapper.vm.$nextTick();
     expect(wrapper.get(".visualization-selection").text()).toContain("request-0");
@@ -367,11 +365,9 @@ describe("execution visualization panel", () => {
     await flushPromises();
     expect(mounts).toBe(1);
     expect(wrapper.find(".visualization-table-scroll").exists()).toBe(false);
-    expect(wrapper.get(".visualization-title-line .inline-help__bubble").text()).toContain("不补造数据");
-    expect(wrapper.get(".visualization-boundary").text()).toContain("解读边界");
-    const disclosure = wrapper.get<HTMLDetailsElement>(".visualization-data");
-    disclosure.element.open = true;
-    await disclosure.trigger("toggle");
+    expect(wrapper.get(".visualization-title-line .inline-help__bubble").text()).toBe("报告原值");
+    expect(wrapper.get(".visualization-boundary").text()).toContain("不补造数据");
+    await wrapper.get(".visualization-view-toggle").trigger("click");
     expect(wrapper.findAll("tbody tr")).toHaveLength(25);
     expect(wrapper.findAll("tbody tr")[0].text()).toContain("0");
     expect(wrapper.get("thead").text()).toContain("报告状态");
@@ -380,16 +376,17 @@ describe("execution visualization panel", () => {
     await wrapper.get(".record-pager button:last-child").trigger("click");
     expect(wrapper.findAll("tbody tr")).toHaveLength(10);
     expect(wrapper.findAll("tbody tr")[0].text()).toContain("9007199254740993");
-    expect(wrapper.findAll("tbody tr")[0].text()).toContain("metrics:/request_metrics/50");
+    expect(wrapper.findAll("tbody tr")[0].text()).not.toContain("metrics:/request_metrics/50");
+    await wrapper.get(".visualization-view-toggle").trigger("click");
     wrapper.findComponent(chartProbe).vm.$emit("rowSelected", 0);
     await wrapper.vm.$nextTick();
     expect(wrapper.find(".visualization-selection").exists()).toBe(true);
     await wrapper.setProps({ visualization: { ...visualization, rows: visualization.rows.slice(0, 2) } });
     expect(wrapper.find(".visualization-selection").exists()).toBe(false);
+    await wrapper.get(".visualization-view-toggle").trigger("click");
     expect(wrapper.findAll("tbody tr")).toHaveLength(2);
     expect(wrapper.find(".record-pager").exists()).toBe(false);
-    disclosure.element.open = false;
-    await disclosure.trigger("toggle");
+    await wrapper.get(".visualization-view-toggle").trigger("click");
     expect(wrapper.find(".visualization-table-scroll").exists()).toBe(false);
     expect(mounts).toBe(1);
     expect(disposals).toBe(0);

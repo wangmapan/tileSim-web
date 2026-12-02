@@ -15,7 +15,6 @@ describe("run-bound evidence panel", () => {
       history: createMemoryHistory(),
       routes: [
         { path: "/metrics", name: "metrics", component: { template: "<div />" } },
-        { path: "/attribution", name: "attribution", component: { template: "<div />" } },
         { path: "/execution", name: "execution", component: { template: "<div />" } },
         { path: "/validation", name: "validation", component: { template: "<div />" } },
       ],

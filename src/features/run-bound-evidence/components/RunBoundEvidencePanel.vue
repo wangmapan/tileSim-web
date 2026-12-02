@@ -41,8 +41,7 @@ const peerSubsystems: RunBoundEvidenceNode["subsystem"][] = ["S3", "S4", "S5"];
 const outputSubsystems: RunBoundEvidenceNode["subsystem"][] = ["S7", "S8", "S9"];
 const pageLinks = [
   { name: "metrics", label: "性能指标" },
-  { name: "attribution", label: "慢请求原因" },
-  { name: "execution", label: "执行过程" },
+  { name: "execution", label: "执行与资源" },
   { name: "validation", label: "结果可信度" },
 ] as const;
 const visiblePageLinks = computed(() => pageLinks.filter((page) => page.name !== route.name));
@@ -63,6 +62,7 @@ function chooseRequest(event: Event, replace = false) {
   emit("requestSelected", requestId);
   void router[replace ? "replace" : "push"]({
     name: route.name || "execution",
+    hash: route.hash,
     query: { ...route.query, ...routeQuery(requestId) },
   });
 }
@@ -72,6 +72,7 @@ function chooseExplicitRequest(requestId: string) {
   emit("requestSelected", requestId);
   void router.push({
     name: route.name || "execution",
+    hash: route.hash,
     query: { ...route.query, ...routeQuery(requestId) },
   });
 }
@@ -83,12 +84,19 @@ watch(
       chain.value.requestOptions.map((option) => `${option.requestId}:${option.isTailExplainedEntity}`).join("\u0000"),
     ] as const,
   ([runId]) => {
-    if (!runId || props.selectedRequestId) return;
+    if (
+      !runId ||
+      (route.query.run && route.query.run !== runId) ||
+      props.selectedRequestId ||
+      route.query.evidence_request
+    )
+      return;
     const explicitTail = chain.value.requestOptions.find((option) => option.isTailExplainedEntity);
     if (!explicitTail) return;
     emit("requestSelected", explicitTail.requestId);
     void router.replace({
       name: route.name || "execution",
+      hash: route.hash,
       query: { ...route.query, ...routeQuery(explicitTail.requestId) },
     });
   },
@@ -264,15 +272,15 @@ function requestOptionLabel(index: number, isTailExplainedEntity: boolean) {
               <dd>{{ chain.week8Execution.provenance.sourceMode }}</dd>
             </div>
             <div v-if="chain.week8Execution.provenance">
-              <dt>provenance.calibration_level</dt>
+              <dt>{{ t("校准级别") }}</dt>
               <dd>{{ chain.week8Execution.provenance.calibrationLevel || t("后端未写出该字段") }}</dd>
             </div>
             <div v-if="chain.week8Execution.provenance">
-              <dt>provenance.allowed_claim_scope</dt>
+              <dt>{{ t("允许声明范围") }}</dt>
               <dd>{{ chain.week8Execution.provenance.allowedClaimScope || t("后端未写出该字段") }}</dd>
             </div>
             <div v-if="chain.week8Execution.provenance">
-              <dt>provenance.trace_kind</dt>
+              <dt>{{ t("Trace 语义类型") }}</dt>
               <dd>{{ chain.week8Execution.provenance.traceKind || t("后端未写出该字段") }}</dd>
             </div>
           </dl>
@@ -284,27 +292,27 @@ function requestOptionLabel(index: number, isTailExplainedEntity: boolean) {
           </section>
           <dl v-if="chain.week8Execution.stateSummary" class="week8-execution-grid">
             <div>
-              <dt>logical_time_ps</dt>
+              <dt>{{ t("逻辑时间 (ps)") }}</dt>
               <dd>{{ formatNumber(chain.week8Execution.stateSummary.logicalTimePs) }}</dd>
             </div>
             <div>
-              <dt>partition_count</dt>
+              <dt>{{ t("分区数") }}</dt>
               <dd>{{ formatNumber(chain.week8Execution.stateSummary.partitionCount) }}</dd>
             </div>
             <div>
-              <dt>synchronization_window_count</dt>
+              <dt>{{ t("同步窗口数") }}</dt>
               <dd>{{ stateSummaryValue(chain.week8Execution.stateSummary.synchronizationWindowCount) }}</dd>
             </div>
             <div>
-              <dt>committed_event_count</dt>
+              <dt>{{ t("已提交事件数") }}</dt>
               <dd>{{ formatNumber(chain.week8Execution.stateSummary.committedEventCount) }}</dd>
             </div>
             <div>
-              <dt>pending_event_count</dt>
+              <dt>{{ t("待处理事件数") }}</dt>
               <dd>{{ formatNumber(chain.week8Execution.stateSummary.pendingEventCount) }}</dd>
             </div>
             <div>
-              <dt>committed_event_digest</dt>
+              <dt>{{ t("已提交事件摘要") }}</dt>
               <dd>
                 <code v-if="chain.week8Execution.stateSummary.committedEventDigest">{{
                   chain.week8Execution.stateSummary.committedEventDigest
@@ -313,23 +321,23 @@ function requestOptionLabel(index: number, isTailExplainedEntity: boolean) {
               </dd>
             </div>
             <div>
-              <dt>validation_lane</dt>
+              <dt>{{ t("验证路径") }}</dt>
               <dd>{{ chain.week8Execution.stateSummary.validationLane || t("后端未写出该字段") }}</dd>
             </div>
             <div>
-              <dt>claim_scope</dt>
+              <dt>{{ t("声明范围") }}</dt>
               <dd>{{ chain.week8Execution.stateSummary.claimScope || t("后端未写出该字段") }}</dd>
             </div>
             <div>
-              <dt>stream_record_count</dt>
+              <dt>{{ t("已列出的流记录数") }}</dt>
               <dd>{{ stateSummaryValue(chain.week8Execution.stateSummary.streamRecordCount) }}</dd>
             </div>
             <div>
-              <dt>total_stream_record_count</dt>
+              <dt>{{ t("流记录总数") }}</dt>
               <dd>{{ stateSummaryValue(chain.week8Execution.stateSummary.totalStreamRecordCount) }}</dd>
             </div>
             <div>
-              <dt>stream_records_truncated</dt>
+              <dt>{{ t("流记录已截断") }}</dt>
               <dd>
                 {{
                   chain.week8Execution.stateSummary.streamRecordsTruncated === null
@@ -370,7 +378,7 @@ function requestOptionLabel(index: number, isTailExplainedEntity: boolean) {
               <code>{{ chain.week8Execution.checkpoint.archiveSchemaIdentity }}</code>
               <code>{{ chain.week8Execution.checkpoint.archiveDigest }}</code>
               <span>
-                checkpoint_logical_time_ps ·
+                {{ t("检查点逻辑时间 (ps)") }} ·
                 {{ formatNumber(chain.week8Execution.checkpoint.checkpointLogicalTimePs) }}
               </span>
               <span>

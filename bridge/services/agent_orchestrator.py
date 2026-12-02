@@ -50,11 +50,9 @@ PUBLISHED_PAGE_DIRECTORY: tuple[dict[str, Any], ...] = tuple(
     }
     for page_id, capabilities in (
         ("overview", ("overview",)),
-        ("execution", ("execution", "run_bound")),
+        ("execution", ("execution", "attribution", "run_bound")),
         ("replay", ("execution_replay", "run_bound")),
-        ("metrics", ("metrics", "run_bound")),
-        ("fabric", ("fabric", "run_bound")),
-        ("attribution", ("attribution", "run_bound")),
+        ("metrics", ("metrics", "fabric", "run_bound")),
         ("validation", ("validation", "run_bound")),
         ("raw_evidence", ("raw_evidence", "run_bound")),
         ("evidence_agent", ("evidence_agent", "run_bound")),

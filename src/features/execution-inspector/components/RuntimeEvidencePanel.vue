@@ -21,6 +21,14 @@ const definitions: { id: EvidenceId; label: string; description: string }[] = [
   },
 ];
 
+const summaryLabels = {
+  total_events: "事件总数",
+  first_event_time_ps: "首个事件时间 (ps)",
+  last_event_time_ps: "最后一个事件时间 (ps)",
+  peak_active_requests: "活跃请求峰值",
+  monotonic_time_order: "时间按顺序排列",
+};
+
 const props = defineProps<{
   runId: string | null;
   artifactManifest: ArtifactManifestResponse | null;
@@ -54,7 +62,7 @@ function object(value: unknown): Record<string, unknown> {
 
 function value(value: unknown): string {
   if (value === null || value === undefined) return t("未报告");
-  if (typeof value === "boolean") return value ? "true" : "false";
+  if (typeof value === "boolean") return value ? t("是") : t("否");
   return String(value);
 }
 
@@ -132,18 +140,8 @@ async function load() {
       </p>
       <template v-else-if="record">
         <div v-if="selected === 'runtime-summary' || selected === 'runtime-analysis'" class="runtime-evidence-facts">
-          <span
-            v-for="field in [
-              'total_events',
-              'first_event_time_ps',
-              'last_event_time_ps',
-              'peak_active_requests',
-              'monotonic_time_order',
-            ]"
-            :key="field"
-          >
-            <code>{{ field }}</code
-            >: {{ value(object(selected === "runtime-analysis" ? record.summary : record)[field]) }}
+          <span v-for="(fieldLabel, field) in summaryLabels" :key="field">
+            {{ t(fieldLabel) }} · {{ value(object(selected === "runtime-analysis" ? record.summary : record)[field]) }}
             <ArtifactEvidenceLink
               :source-path="`${selected}:${selected === 'runtime-analysis' ? '/summary' : ''}/${field}`"
             />

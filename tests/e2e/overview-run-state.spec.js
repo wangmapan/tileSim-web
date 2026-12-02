@@ -5,7 +5,7 @@ import { demoBundle } from "../../src/data/demo.js";
 const runId = "run-overview-state";
 const revision = `sha256:${"1".repeat(64)}`;
 
-async function openOverview(page, { status, reports = {}, input = false }) {
+async function openOverview(page, { status, reports = {}, input = false, name }) {
   const files = { ...reports };
   if (input) files["input-runtime-trace"] = { trace_name: "state-fixture" };
   const entries = Object.entries(files).map(([id, value]) => {
@@ -17,7 +17,7 @@ async function openOverview(page, { status, reports = {}, input = false }) {
       sha256: createHash("sha256").update(text).digest("hex"),
       media_type: "application/json",
       schema_identity: "",
-      report_kind: id === "input-runtime-trace" ? null : id,
+      report_kind: id === "run-result" ? "run" : id === "input-runtime-trace" ? null : id,
       contract_status: "legacy_compatibility",
     };
   });
@@ -38,6 +38,7 @@ async function openOverview(page, { status, reports = {}, input = false }) {
       runs: [
         {
           run_id: runId,
+          run_name: name,
           status,
           ...(status === "failed"
             ? { failure_code: "cli_nonzero_exit", error: "CLI stopped", stderr_summary: "stack frame 42", exit_code: 8 }
@@ -64,6 +65,27 @@ async function openOverview(page, { status, reports = {}, input = false }) {
   );
   await page.goto(`/overview?run=${runId}`);
 }
+
+test("a named run leads with its result and keeps backend interpretation in one disclosure", async ({ page }) => {
+  const name = "Batch sweep / grouped requests";
+  await openOverview(page, {
+    name,
+    status: "completed",
+    reports: {
+      "run-result": { ...demoBundle.run, next_action: "Inspect the reported queue." },
+      metrics: demoBundle.metrics,
+    },
+  });
+  const result = page.locator('[data-help-anchor="overview-status"]');
+  await expect(result.getByRole("heading", { level: 2, name, exact: true })).toBeVisible();
+  await expect(result.locator('[data-help-anchor="overview-metrics"]')).toContainText("3 / 3");
+  const details = page.locator(".overview-report-details");
+  await expect(details.getByText(demoBundle.run.cause)).toBeHidden();
+  await details.locator("summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(details.getByText(demoBundle.run.cause)).toBeVisible();
+  await expect(details.getByText("Inspect the reported queue.")).toBeVisible();
+});
 
 test("an input-only run offers experiment setup and retains its raw input", async ({ page }) => {
   await openOverview(page, { status: "incomplete", input: true });
