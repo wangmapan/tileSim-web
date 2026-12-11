@@ -303,6 +303,10 @@ onBeforeUnmount(() => {
   padding: 4px 8px;
   font-size: 12px;
 }
+.request-table .select-menu__value {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
 .select-menu__trigger[aria-expanded="true"] .select-menu__chevron {
   transform: rotate(180deg);
 }

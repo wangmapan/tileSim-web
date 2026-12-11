@@ -6,6 +6,7 @@ import { t } from "../../i18n";
 import { generatedBridgeClient } from "./client";
 import { apiRoots, isRecord, rawJsonBytesRequest, rawJsonTextRequest } from "./transport";
 import { SUPPORTED_BRIDGE_API_VERSION } from "./manifest";
+import { sha256Hex as sha256HexFallback } from "../sha256";
 
 export async function getArtifactManifest(runId: string, expectedRevision?: string): Promise<ArtifactManifestResponse> {
   const manifest = (await generatedBridgeClient.getArtifactManifest(runId)) as unknown as ArtifactManifestResponse;
@@ -220,15 +221,11 @@ function validateArtifactEntries(manifest: ArtifactManifestResponse) {
 }
 
 async function sha256Hex(bytes: Uint8Array): Promise<string> {
-  if (!globalThis.crypto?.subtle) {
-    throw new BridgeApiError(t("当前浏览器无法校验运行工件哈希。"), {
-      status: 0,
-      code: "artifact_hash_unavailable",
-      retryable: false,
-    });
+  if (globalThis.crypto?.subtle) {
+    const digest = await globalThis.crypto.subtle.digest("SHA-256", Uint8Array.from(bytes).buffer);
+    return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
   }
-  const digest = await globalThis.crypto.subtle.digest("SHA-256", Uint8Array.from(bytes).buffer);
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return sha256HexFallback(bytes);
 }
 
 function artifactSchemaIdentity(value: unknown): string {

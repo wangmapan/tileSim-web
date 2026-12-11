@@ -572,6 +572,7 @@ function setExperimentModel(event) {
               :id="`experiment-module-panel-${activeModule}`"
               :key="activeModule"
               class="experiment-module-stage"
+              :data-module="activeModule"
               role="tabpanel"
               :aria-label="t(moduleCopy[activeModule].label)"
             >

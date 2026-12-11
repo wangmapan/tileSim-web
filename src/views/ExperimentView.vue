@@ -34,6 +34,7 @@ import { UNPUBLISHED_CONTEXT_REVISION, createPageContextRevisionKeeper } from ".
 import { useDashboard } from "../store/dashboard";
 import { useI18n } from "../i18n";
 import { StepReplacementPanel } from "../features/kernel-authoring";
+import { createRandomUUID } from "../lib/random-uuid";
 
 const props = defineProps({
   agentContextPublisher: { type: Function, default: null },
@@ -686,7 +687,7 @@ async function submit() {
       if (pendingSubmission.payloadText !== payloadText || !pendingSubmission.idempotencyKey) {
         updateExperimentSubmission({
           payloadText,
-          idempotencyKey: `run-${crypto.randomUUID()}`,
+          idempotencyKey: `run-${createRandomUUID()}`,
           runId: "",
         });
       }

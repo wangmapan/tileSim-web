@@ -6462,7 +6462,8 @@ def main() -> None:
         raise SystemExit("TILESIM_WEB_PORT must be an integer from 1 to 65535.") from error
     if not 1 <= port <= 65_535:
         raise SystemExit("TILESIM_WEB_PORT must be an integer from 1 to 65535.")
-    server = ThreadingHTTPServer(("127.0.0.1", port), BridgeHandler)
+    host = os.environ.get("TILESIM_WEB_HOST", "127.0.0.1")
+    server = ThreadingHTTPServer((host, port), BridgeHandler)
     def warm_connection_cache() -> None:
         for read in (backend_identity, simulation_model_ids, agent_orchestration_capability_snapshot):
             try:
@@ -6471,7 +6472,7 @@ def main() -> None:
                 continue
 
     threading.Thread(target=warm_connection_cache, name="tilesim-connection-warm", daemon=True).start()
-    print(f"TileSim Web bridge listening at http://127.0.0.1:{port} (UI: {STATIC_ROOT}, CLI: {TILESIM_CLI})")
+    print(f"TileSim Web bridge listening at http://{host}:{port} (UI: {STATIC_ROOT}, CLI: {TILESIM_CLI})")
     server.serve_forever()
 
 

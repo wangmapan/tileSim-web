@@ -117,11 +117,19 @@ const largeTrackState = computed(() => ({
 const hasLargeEvidence = computed(() => Object.values(largeTrackState.value).some(Boolean));
 const visibleStages = computed(() => (largeTrackState.value.stages ? [] : timedStages.value));
 const visibleEvents = computed(() => (largeTrackState.value.events ? [] : timedEvents.value));
+const isOperatorTimelineEvent = (event: ReplayEvent) =>
+  event.kind === "operator_operator" || event.kind === "operator_kernel";
+const visibleOperatorEvents = computed(() => visibleEvents.value.filter(isOperatorTimelineEvent));
+const visibleRuntimeEvents = computed(() => visibleEvents.value.filter((event) => !isOperatorTimelineEvent(event)));
 const visibleRoutes = computed(() => (largeTrackState.value.routes ? [] : timedRoutes.value));
 const visibleFabricEvents = computed(() => (largeTrackState.value.fabricEvents ? [] : timedFabricEvents.value));
 const visibleCollectiveSteps = computed(() => (largeTrackState.value.collective ? [] : timedCollectiveSteps.value));
 const visibleUntimedStages = computed(() => (largeTrackState.value.stages ? [] : untimedStages.value));
 const visibleUntimedEvents = computed(() => (largeTrackState.value.events ? [] : untimedEvents.value));
+const visibleUntimedOperatorEvents = computed(() => visibleUntimedEvents.value.filter(isOperatorTimelineEvent));
+const visibleUntimedRuntimeEvents = computed(() =>
+  visibleUntimedEvents.value.filter((event) => !isOperatorTimelineEvent(event)),
+);
 const visibleUntimedRoutes = computed(() => (largeTrackState.value.routes ? [] : untimedRoutes.value));
 const visibleUntimedFabricEvents = computed(() =>
   largeTrackState.value.fabricEvents ? [] : untimedFabricEvents.value,
@@ -460,18 +468,47 @@ function activateStage(stage: ReplayDocument["stages"][number]) {
         </div>
       </div>
     </div>
-    <div v-if="showRunTracks && visibleEvents.length" class="replay-track replay-track--events">
+    <div v-if="showRunTracks && visibleOperatorEvents.length" class="replay-track replay-track--operators">
+      <div class="replay-track__label">算子替换</div>
+      <div class="replay-track__canvas">
+        <button
+          v-for="(event, eventIndex) in visibleOperatorEvents"
+          :key="event.eventId"
+          class="replay-marker replay-marker--operator"
+          :class="[
+            `replay-marker--${eventState(event, cursorPs || document.startPs || '0')}`,
+            { 'is-selected': selectedEventId === event.eventId },
+          ]"
+          :style="{
+            left: `${point(event.timing.type === 'interval' ? event.timing.startPs : event.timing.atPs, eventIndex, visibleOperatorEvents.length)}%`,
+            width:
+              event.timing.type === 'interval'
+                ? `${Math.max(point(event.timing.endPs) - point(event.timing.startPs), 1)}%`
+                : undefined,
+          }"
+          type="button"
+          :aria-label="`${event.label} ${eventTime(event)} ps`"
+          :aria-pressed="selectedEventId === event.eventId"
+          @click="emit('selectEvent', event.eventId)"
+        >
+          <span>{{ event.label }}</span>
+          <span class="replay-marker__tooltip">{{ event.detail || event.label }} · {{ eventTime(event) }} ps</span>
+        </button>
+        <span class="replay-cursor" :style="{ left: `${cursorPoint()}%` }" aria-hidden="true"></span>
+      </div>
+    </div>
+    <div v-if="showRunTracks && visibleRuntimeEvents.length" class="replay-track replay-track--events">
       <div class="replay-track__label">运行期事件</div>
       <div class="replay-track__canvas">
         <button
-          v-for="(event, eventIndex) in visibleEvents"
+          v-for="(event, eventIndex) in visibleRuntimeEvents"
           :key="event.eventId"
           class="replay-marker replay-marker--event"
           :class="[
             `replay-marker--${eventState(event, cursorPs || document.startPs || '0')}`,
             { 'is-selected': selectedEventId === event.eventId },
           ]"
-          :style="{ left: `${point(eventTime(event), eventIndex, visibleEvents.length)}%` }"
+          :style="{ left: `${point(eventTime(event), eventIndex, visibleRuntimeEvents.length)}%` }"
           type="button"
           :aria-label="`${event.label} ${eventTime(event)} ps`"
           :aria-pressed="selectedEventId === event.eventId"
@@ -496,8 +533,24 @@ function activateStage(stage: ReplayDocument["stages"][number]) {
       <span class="replay-untimed__label">{{ fallbackEvidenceLabel }}</span>
       <div class="replay-untimed__items" role="list">
         <div
-          v-for="event in showRunTracks ? visibleUntimedEvents : []"
+          v-for="event in showRunTracks ? visibleUntimedRuntimeEvents : []"
           :key="`event-${event.eventId}`"
+          class="replay-untimed__item"
+          role="listitem"
+        >
+          <button
+            type="button"
+            :class="{ 'is-selected': selectedEventId === event.eventId }"
+            :aria-pressed="selectedEventId === event.eventId"
+            @click="emit('selectEvent', event.eventId)"
+          >
+            {{ event.label }} · {{ eventTime(event) }} ps
+          </button>
+          <ArtifactEvidenceLink :source-path="event.sourcePath" label="证据" />
+        </div>
+        <div
+          v-for="event in showRunTracks ? visibleUntimedOperatorEvents : []"
+          :key="`operator-${event.eventId}`"
           class="replay-untimed__item"
           role="listitem"
         >
@@ -792,6 +845,25 @@ function activateStage(stage: ReplayDocument["stages"][number]) {
   border-radius: 50%;
   background: var(--warning);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--warning) 18%, transparent);
+}
+
+.replay-marker--operator {
+  top: 7px;
+  overflow: hidden;
+  min-width: 7px;
+  height: 27px;
+  border: 1px solid color-mix(in srgb, var(--accent) 76%, var(--line-strong));
+  background: color-mix(in srgb, var(--accent-soft) 82%, var(--surface));
+  box-shadow: 0 2px 5px -4px var(--accent);
+}
+
+.replay-marker--operator > span:first-child {
+  display: block;
+  overflow: hidden;
+  padding: 4px 6px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
 }
 
 .replay-marker--completed {

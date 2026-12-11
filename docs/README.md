@@ -77,6 +77,7 @@ Agent Harness 阶段 5 local-dev 批处理已通过 `LOCAL_PHASE5_PASS`，但仍
 
 ### 架构、部署与研究
 
+- [`architecture/FRONTEND_PROTOTYPE_DESIGN.md`](architecture/FRONTEND_PROTOTYPE_DESIGN.md)：桌面端页面职责、关键流程线框、交互状态和原型验收草案。
 - [`architecture/UI_REDESIGN_ROADMAP_2026-11-30.md`](architecture/UI_REDESIGN_ROADMAP_2026-11-30.md)：仿真实验台全面 UI/UX 改造路线图，涵盖信息架构、视觉系统、可视化、分阶段交付、可访问性和验收矩阵。
 - [`architecture/UI_REFACTOR_EXECUTION_REPORT_2026-11-06.md`](architecture/UI_REFACTOR_EXECUTION_REPORT_2026-11-06.md)：非回放、非助手页面的易用化改造报告、后端语义边界、拓扑重构方案、删减规则和验收矩阵。
 - [`architecture/TOPOLOGY_UI_REFERENCE_SURVEY_2026-11-06.md`](architecture/TOPOLOGY_UI_REFERENCE_SURVEY_2026-11-06.md)：GNS3、EVE-NG、FABRIC、CloudLab、OMNeT++、NetAnim、Mininet、netlab 等同类工具的拓扑/仿真网页设计调研，以及 TileSim 的分层页面建议。

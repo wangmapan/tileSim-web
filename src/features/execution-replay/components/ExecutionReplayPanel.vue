@@ -15,6 +15,7 @@ import ReplayControls from "./ReplayControls.vue";
 import ReplayWorkspace from "./ReplayWorkspace.vue";
 import ReplayCoverageState from "./ReplayCoverageState.vue";
 import ReplayLayerSelector from "./ReplayLayerSelector.vue";
+import ReplayProcessFlow from "./ReplayProcessFlow.vue";
 import {
   defaultReplayLayerVisibility,
   replayEventLayer,
@@ -565,6 +566,7 @@ onBeforeUnmount(() => {
       @next-collective="stepCollective(1)"
       @update:speed="updateSpeed"
     />
+    <ReplayProcessFlow :document="document" :inputs="inputs" />
     <details v-if="!concise" class="replay-display-options">
       <summary>显示</summary>
       <ReplayLayerSelector :document="document" :visibility="layerVisibility" @update:visibility="onLayerVisibility" />
@@ -595,7 +597,7 @@ onBeforeUnmount(() => {
     >
       <summary v-if="!concise">{{ t("算子执行详情") }}</summary>
       <OperatorEvidencePanel
-        :concise="concise"
+        :concise="true"
         :fragment-id="document.events.find((e) => e.eventId === selectedEventId)?.fragmentId"
         :run-id="runId"
         :backend-identity="backendIdentity"

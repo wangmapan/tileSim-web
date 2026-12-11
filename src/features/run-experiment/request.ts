@@ -251,8 +251,10 @@ export function buildExperimentRequest(options: BuildExperimentRequestOptions): 
     // contract (`create-run-request.schema.json:24-30`), so once either JSON
     // document has user content, both documents are required and the request
     // cannot silently fall back to scalar overrides.
+    const runtimeTrace = parseJsonObject(options.runtimeJson, "/custom_inputs/runtime_trace", "Runtime trace");
+    delete runtimeTrace.dense_execution;
     request.custom_inputs = {
-      runtime_trace: parseJsonObject(options.runtimeJson, "/custom_inputs/runtime_trace", "Runtime trace"),
+      runtime_trace: runtimeTrace,
       topology: parseJsonObject(options.topologyJson, "/custom_inputs/topology", "Fabric topology"),
     };
   } else if (mode === "controls" && hasAnyStructuredDocument) {
@@ -267,8 +269,10 @@ export function buildExperimentRequest(options: BuildExperimentRequestOptions): 
       if (value !== undefined && value !== null) setRequestValueByPointer(request, field.requestJsonPointer, value);
     }
   } else if (mode === "json") {
+    const runtimeTrace = parseJsonObject(options.runtimeJson, "/custom_inputs/runtime_trace", "Runtime trace");
+    delete runtimeTrace.dense_execution;
     request.custom_inputs = {
-      runtime_trace: parseJsonObject(options.runtimeJson, "/custom_inputs/runtime_trace", "Runtime trace"),
+      runtime_trace: runtimeTrace,
       topology: parseJsonObject(options.topologyJson, "/custom_inputs/topology", "Fabric topology"),
     };
   } else {

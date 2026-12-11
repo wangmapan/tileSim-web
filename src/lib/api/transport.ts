@@ -17,6 +17,9 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 
 export function apiRoots(): string[] {
   if (["5173", "4173"].includes(window.location.port)) return ["/api"];
+  if (window.location.hostname !== "127.0.0.1" && window.location.hostname !== "localhost") {
+    return ["/api", "http://127.0.0.1:5173/api"];
+  }
   return ["http://127.0.0.1:5173/api", "/api"];
 }
 

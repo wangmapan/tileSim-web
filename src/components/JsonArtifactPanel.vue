@@ -19,6 +19,7 @@ import { useDashboard } from "../store/dashboard";
 import type { ReportKind } from "../contracts/report-model";
 import { useI18n } from "../i18n";
 import { GuidedHelpTrigger } from "../features/guided-help";
+import { sha256Hex } from "../lib/sha256";
 
 interface ArtifactDefinition {
   id: string;
@@ -117,9 +118,11 @@ function valueSchemaIdentity(value: unknown) {
 }
 
 async function localTextHash(text: string) {
-  if (!globalThis.crypto?.subtle) return "f".repeat(64);
-  const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  if (globalThis.crypto?.subtle) {
+    const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  }
+  return sha256Hex(new TextEncoder().encode(text));
 }
 
 function resetIndexedView() {

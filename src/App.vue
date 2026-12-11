@@ -12,6 +12,14 @@ import { useDashboard } from "./store/dashboard";
 import { queryContext } from "./store/dashboard-state";
 import { unsupportedSchemaReports } from "./lib/reports";
 import { useI18n } from "./i18n";
+import { createRandomUUID } from "./lib/random-uuid";
+
+// Chromium disables Web Crypto UUID helpers on this HTTP-only intranet
+// origin. Install the local standards-compatible fallback before stores and
+// routed views create any idempotency keys.
+if (typeof globalThis.crypto?.randomUUID !== "function" && globalThis.crypto) {
+  Object.defineProperty(globalThis.crypto, "randomUUID", { value: createRandomUUID, configurable: true });
+}
 import { useEvidenceSelectionStore } from "./stores/evidence-selection";
 import { useEvidenceAgentStore } from "./stores/evidence-agent";
 import { guideFor, GuidedHelpHost, PagePrimer, type GuideId } from "./features/guided-help";

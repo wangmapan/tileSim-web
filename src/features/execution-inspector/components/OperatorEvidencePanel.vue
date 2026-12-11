@@ -22,11 +22,12 @@ const props = defineProps<{
   cursorPs?: string;
   fragmentId?: string;
   concise?: boolean;
+  compact?: boolean;
 }>();
 const emit = defineEmits<{ seek: [time: string] }>();
 const route = inject(routeLocationKey, null) || { query: {} as LocationQuery },
   chosen = ref(""),
-  filter = ref(props.concise ? "aggregate" : "all"),
+  filter = ref(props.concise || props.compact ? "aggregate" : "all"),
   page = ref(0);
 const entry = computed(() => props.artifactManifest?.artifacts.find((e) => e.artifact_id === "request-attribution"));
 const query = useQuery(
@@ -83,16 +84,16 @@ const filtered = computed(() => {
       r.attributes.kernel_strategy === filter.value ||
       (filter.value === "tilelang_source" && Boolean(r.attributes.source_kernel_sha256)),
   );
-  const rows = [...matched];
-  if (props.concise && filter.value === "aggregate") {
-    const present = new Set(
-      matched.map((row) => String(row.attributes.operation_kind || row.attributes.source_operator_instance || "")),
-    );
+  const aggregateView = (props.concise || props.compact) && filter.value === "aggregate";
+  const rows = aggregateView ? [] : [...matched];
+  if (aggregateView) {
     const groups = new Map<string, OperatorEvidence[]>();
     for (const row of records.value) {
-      if (row.attributes.kernel_view !== "source_operations") continue;
-      const instance = row.attributes.source_operator_instance;
-      if (typeof instance !== "string" || !instance || present.has(instance)) continue;
+      const rawInstance = String(
+        row.attributes.source_operator_instance || row.attributes.operation_kind || row.fragmentId || "",
+      );
+      const instance = rawInstance.replace(/^layer_\d+::/, "");
+      if (!instance) continue;
       const group = groups.get(instance) || [];
       group.push(row);
       groups.set(instance, group);
@@ -230,7 +231,7 @@ watch(filter, () => {
   playFraction.value = 0;
 });
 watch(
-  () => props.concise,
+  () => props.concise || props.compact,
   (value) => {
     if (value) filter.value = "aggregate";
   },

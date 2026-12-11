@@ -3334,6 +3334,125 @@ details > summary:hover {
   gap: 12px;
   min-width: 0;
 }
+
+/* The topology, fabric and request editors are already inside the active
+ * experiment stage. Remove their nested wells and use quiet separators so the
+ * page reads as one editor surface like the other workbench views. */
+.experiment-module-stage[data-module="requests"],
+.experiment-module-stage[data-module="topology"],
+.experiment-module-stage[data-module="fabric"] {
+  padding-top: 4px;
+  border-top: 0;
+}
+.experiment-module-stage[data-module="requests"] .structured-block--requests,
+.experiment-module-stage[data-module="topology"] .topology-editor,
+.experiment-module-stage[data-module="fabric"] .topology-editor,
+.experiment-module-stage[data-module="fabric"] .domain-inventory {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.experiment-module-stage[data-module="requests"] .structured-block__header,
+.experiment-module-stage[data-module="fabric"] .structured-block__header,
+.experiment-module-stage[data-module="topology"] .structured-block__header {
+  padding: 0 0 10px;
+}
+.experiment-module-stage[data-module="requests"] .request-table th,
+.experiment-module-stage[data-module="requests"] .request-table td {
+  border-bottom-color: color-mix(in srgb, var(--line) 68%, transparent);
+}
+.experiment-module-stage[data-module="requests"] .request-table tbody tr:hover {
+  background: color-mix(in srgb, var(--accent-soft) 28%, transparent);
+}
+.experiment-module-stage[data-module="topology"] .topology-workspace,
+.experiment-module-stage[data-module="fabric"] .topology-workspace {
+  gap: 16px;
+}
+.experiment-module-stage[data-module="topology"] .topology-resource-list,
+.experiment-module-stage[data-module="topology"] .topology-device-inspector,
+.experiment-module-stage[data-module="topology"] .topology-workspace > .topology-link-panel,
+.experiment-module-stage[data-module="fabric"] .topology-resource-list,
+.experiment-module-stage[data-module="fabric"] .topology-device-inspector,
+.experiment-module-stage[data-module="fabric"] .topology-workspace > .topology-link-panel {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.experiment-module-stage[data-module="topology"] .device-inventory,
+.experiment-module-stage[data-module="fabric"] .device-inventory {
+  padding: 0;
+  background: transparent;
+}
+.experiment-module-stage[data-module="topology"] .device-inventory-row,
+.experiment-module-stage[data-module="fabric"] .device-inventory-row,
+.experiment-module-stage[data-module="fabric"] .domain-inventory-row {
+  border-right: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
+  border-left: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.experiment-module-stage[data-module="fabric"] .domain-inventory-row {
+  padding-inline: 0;
+}
+.experiment-module-stage[data-module="fabric"] .domain-inventory-row__members {
+  border-top-color: color-mix(in srgb, var(--line) 62%, transparent);
+}
+.experiment-module-stage[data-module="topology"] .topology-direct-canvas,
+.experiment-module-stage[data-module="fabric"] .topology-direct-canvas {
+  border-color: color-mix(in srgb, var(--line) 70%, transparent);
+  box-shadow: none;
+}
+
+/* Final flat treatment for the three structured editors. Their controls keep
+ * their own field borders, while all grouping shells become whitespace. */
+.experiment-module-stage[data-module="requests"] .structured-block--requests,
+.experiment-module-stage[data-module="topology"] .topology-editor,
+.experiment-module-stage[data-module="topology"] .topology-workspace,
+.experiment-module-stage[data-module="topology"] .topology-resource-list,
+.experiment-module-stage[data-module="topology"] .topology-device-inspector,
+.experiment-module-stage[data-module="topology"] .topology-workspace > .topology-link-panel,
+.experiment-module-stage[data-module="topology"] .device-inventory,
+.experiment-module-stage[data-module="fabric"] .topology-editor,
+.experiment-module-stage[data-module="fabric"] .topology-workspace,
+.experiment-module-stage[data-module="fabric"] .topology-resource-list,
+.experiment-module-stage[data-module="fabric"] .topology-device-inspector,
+.experiment-module-stage[data-module="fabric"] .topology-workspace > .topology-link-panel,
+.experiment-module-stage[data-module="fabric"] .device-inventory,
+.experiment-module-stage[data-module="fabric"] .domain-inventory,
+.experiment-module-stage[data-module="fabric"] .topology-module-bindings,
+.experiment-module-stage[data-module="fabric"] .topology-summary,
+.experiment-module-stage[data-module="fabric"] .topology-view-more {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.experiment-module-stage[data-module="topology"] .device-inventory-row,
+.experiment-module-stage[data-module="fabric"] .device-inventory-row,
+.experiment-module-stage[data-module="fabric"] .domain-inventory-row {
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.experiment-module-stage[data-module="fabric"] .domain-inventory-row__members {
+  border-top: 0 !important;
+}
+.experiment-module-stage[data-module="requests"] .request-table .select-menu__trigger {
+  min-height: 30px;
+  padding: 4px 6px;
+  border: 1px solid var(--line-strong) !important;
+  border-radius: 6px;
+  background: var(--control-bg);
+  font-size: var(--text-xs);
+}
+.experiment-module-stage[data-module="requests"] .request-table th:nth-child(4),
+.experiment-module-stage[data-module="requests"] .request-table td:nth-child(4) {
+  min-width: 84px;
+}
 .structured-stack {
   display: grid;
   gap: 14px;
