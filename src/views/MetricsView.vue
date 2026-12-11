@@ -1,6 +1,9 @@
 <script setup lang="ts">
-import { ChevronDown, TimerReset } from "@lucide/vue";
-import { computed } from "vue";
+import { ArrowRight, ChevronDown, Network, Target, TimerReset } from "@lucide/vue";
+import { computed, defineAsyncComponent } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { communicationSection, isCommunicationHash, requestEvidenceSection } from "../entities/navigation/model";
+import InlineEvidenceSection from "../components/InlineEvidenceSection.vue";
 import EmptyState from "../components/EmptyState.vue";
 import InlineHelp from "../components/InlineHelp.vue";
 import StatCard from "../components/StatCard.vue";
@@ -13,6 +16,7 @@ import { useI18n } from "../i18n";
 import ArtifactEvidenceLink from "../components/ArtifactEvidenceLink.vue";
 import { RequestEvidenceAction } from "../features/run-bound-evidence";
 import {
+  buildDeviceActivityVisualization,
   buildRequestLatencyVisualization,
   ExecutionVisualizationPanel,
   requestMetricSource,
@@ -20,10 +24,18 @@ import {
 import { useEvidenceSelectionStore } from "../stores/evidence-selection";
 import { availabilityDescription, availabilityLabel, ReportCoveragePanel } from "../features/report-coverage";
 
+const CommunicationEvidenceSection = defineAsyncComponent(
+  () => import("../components/CommunicationEvidenceSection.vue"),
+);
 const { state, dashboardView } = useDashboard();
+const route = useRoute();
+const router = useRouter();
+const sectionQuery = computed(() => ({ ...route?.query, run: route?.query.run ?? state.runId ?? undefined }));
+const showCommunication = computed(() => isCommunicationHash(route?.hash));
 const { t } = useI18n();
 const evidenceSelection = useEvidenceSelectionStore();
 const requestLatencyVisualization = computed(() => buildRequestLatencyVisualization(state.bundle.metrics));
+const deviceActivityVisualization = computed(() => buildDeviceActivityVisualization(state.bundle.metrics));
 const metricsTraceProvenance = computed(() => {
   const metricsProvenance = state.bundle.metrics?.trace_provenance || {};
   const validationProvenance = state.bundle.validation?.trace_provenance || {};
@@ -76,7 +88,7 @@ function requestSampleState(request: RequestMetric, field: RequestLatencyField) 
       : field === "tpot_ps"
         ? request.has_tpot_sample
         : request.has_end_to_end_latency_sample;
-  if (flag === false) return "未采样";
+  if (flag === false) return "当前没有足够样本比较";
   if (flag === true && isLosslessInteger(request[field])) {
     const provenance = request.metric_provenance?.[field];
     const source = request[`${field}_source`];
@@ -104,7 +116,7 @@ function requestSampleState(request: RequestMetric, field: RequestLatencyField) 
 
 function requestLatency(request: RequestMetric, field: RequestLatencyField) {
   const stateLabel = requestSampleState(request, field);
-  if (stateLabel === "未采样" || stateLabel === "不可用") return stateLabel;
+  if (stateLabel === "当前没有足够样本比较" || stateLabel === "不可用") return stateLabel;
   return formatPicoseconds(request[field]);
 }
 
@@ -285,12 +297,46 @@ function placementAssignmentLabel(assignments: typeof pdPlacementAssignments.val
 <template>
   <EmptyState
     v-if="!state.bundle.metrics"
-    title="还没有性能结果"
+    title="还没有性能与瓶颈结果"
     description="请先打开一次已完成的实验，或运行一个新实验。"
     action-label="新建实验"
     action-to="/experiment"
   />
   <div v-else class="view-stack">
+    <section class="analysis-page-intro" data-help-anchor="metrics-heading">
+      <div>
+        <p class="section-kicker">{{ t("性能诊断") }}</p>
+        <h1>{{ t("性能与瓶颈") }}</h1>
+        <p>{{ t("先看整体速度，再定位通信等待和慢请求原因。") }}</p>
+      </div>
+      <nav class="analysis-page-intro__links" :aria-label="t('性能下钻')">
+        <button
+          id="show-communication"
+          type="button"
+          class="text-button"
+          aria-controls="communication"
+          :aria-expanded="showCommunication"
+          data-help-anchor="metrics-communication"
+          @click="
+            router.push({
+              ...communicationSection,
+              query: sectionQuery,
+              hash: showCommunication ? '' : communicationSection.hash,
+            })
+          "
+        >
+          <Network :size="15" />{{ t("查看通信瓶颈") }}<ArrowRight :size="15" />
+        </button>
+        <button
+          type="button"
+          class="text-button"
+          @click="router.push({ ...requestEvidenceSection, query: sectionQuery })"
+        >
+          <Target :size="15" />{{ t("查看慢请求原因") }}<ArrowRight :size="15" />
+        </button>
+      </nav>
+    </section>
+
     <section class="stat-grid" data-help-anchor="metrics-summary">
       <StatCard
         :label="t('吞吐')"
@@ -319,54 +365,14 @@ function placementAssignmentLabel(assignments: typeof pdPlacementAssignments.val
         :tone="dashboardView.metrics.endToEndP95Ps.availability === 'available' ? 'accent' : 'muted'"
       />
     </section>
-    <nav class="metric-evidence-links" :aria-label="t('汇总指标证据')" data-help-anchor="metrics-evidence">
-      <ArtifactEvidenceLink
-        :source-path="dashboardView.metrics.throughputRequestsPerSecond.sourcePaths[0]"
-        label="吞吐证据"
-      />
-      <ArtifactEvidenceLink :source-path="dashboardView.metrics.ttftP95Ps.sourcePaths[0]" label="首 Token 延迟证据" />
-      <ArtifactEvidenceLink :source-path="dashboardView.metrics.tpotP95Ps.sourcePaths[0]" label="每 Token 延迟证据" />
-      <ArtifactEvidenceLink :source-path="dashboardView.metrics.endToEndP95Ps.sourcePaths[0]" label="端到端 P95 证据" />
-    </nav>
-
-    <ReportCoveragePanel section="metrics" :bundle="state.bundle" />
-
-    <details class="panel metrics-provenance" data-help-anchor="metrics-provenance">
-      <summary class="panel-header">
-        <div>
-          <h2>{{ t("指标来源与声明范围") }}</h2>
-          <small>{{ t("来源模式 · 校准级别 · 声明范围") }}</small>
-        </div>
-        <ChevronDown :size="17" />
-      </summary>
-      <dl class="metrics-pd-summary metrics-provenance-grid">
-        <div class="metrics-summary-item">
-          <dt>{{ t("来源模式") }}</dt>
-          <dd :class="provenanceValueClass(metricsTraceProvenance.source_mode)">
-            {{ provenanceLabel(metricsTraceProvenance.source_mode) }}
-          </dd>
-        </div>
-        <div class="metrics-summary-item">
-          <dt>{{ t("校准级别") }}</dt>
-          <dd :class="provenanceValueClass(metricsTraceProvenance.calibration_level)">
-            {{ provenanceLabel(metricsTraceProvenance.calibration_level) }}
-          </dd>
-        </div>
-        <div class="metrics-summary-item">
-          <dt>{{ t("声明范围") }}</dt>
-          <dd :class="provenanceValueClass(metricsTraceProvenance.allowed_claim_scope)">
-            {{ provenanceLabel(metricsTraceProvenance.allowed_claim_scope) }}
-          </dd>
-        </div>
-        <div class="metrics-summary-item">
-          <dt>{{ t("Trace 类型") }}</dt>
-          <dd :class="provenanceValueClass(metricsTraceProvenance.trace_kind)">
-            {{ provenanceLabel(metricsTraceProvenance.trace_kind) }}
-          </dd>
-        </div>
-      </dl>
-    </details>
-
+    <InlineEvidenceSection
+      v-if="showCommunication"
+      id="communication"
+      trigger-id="show-communication"
+      :label="t('网络与通信')"
+    >
+      <CommunicationEvidenceSection />
+    </InlineEvidenceSection>
     <details class="panel metrics-visualization-disclosure" open>
       <summary class="panel-header">
         <h2>{{ t("请求延迟分布") }}</h2>
@@ -378,9 +384,8 @@ function placementAssignmentLabel(assignments: typeof pdPlacementAssignments.val
     <article class="panel" data-help-anchor="metrics-requests">
       <header class="panel-header panel-header--row">
         <div>
-          <p class="section-kicker">{{ t("逐个请求") }}</p>
-          <h2>{{ t("请求级结果") }}</h2>
-          <InlineHelp :text="t('比较每个请求第一次开始响应、连续生成和全部完成所需的时间。')" />
+          <h2>{{ t("请求表现") }}</h2>
+          <InlineHelp :text="t('比较每个请求开始响应、连续生成和完成所需的时间。')" />
         </div>
         <div class="panel-count">
           <TimerReset :size="16" />{{
@@ -445,6 +450,54 @@ function placementAssignmentLabel(assignments: typeof pdPlacementAssignments.val
         </table>
       </div>
     </article>
+
+    <nav class="metric-evidence-links" :aria-label="t('汇总指标证据')" data-help-anchor="metrics-evidence">
+      <ArtifactEvidenceLink
+        :source-path="dashboardView.metrics.throughputRequestsPerSecond.sourcePaths[0]"
+        label="吞吐证据"
+      />
+      <ArtifactEvidenceLink :source-path="dashboardView.metrics.ttftP95Ps.sourcePaths[0]" label="首 Token 延迟证据" />
+      <ArtifactEvidenceLink :source-path="dashboardView.metrics.tpotP95Ps.sourcePaths[0]" label="每 Token 延迟证据" />
+      <ArtifactEvidenceLink :source-path="dashboardView.metrics.endToEndP95Ps.sourcePaths[0]" label="端到端 P95 证据" />
+    </nav>
+
+    <ReportCoveragePanel section="metrics" :bundle="state.bundle" />
+
+    <details class="panel metrics-provenance" data-help-anchor="metrics-provenance">
+      <summary class="panel-header">
+        <div>
+          <h2>{{ t("指标来源与声明范围") }}</h2>
+          <small>{{ t("来源模式 · 校准级别 · 声明范围") }}</small>
+        </div>
+        <ChevronDown :size="17" />
+      </summary>
+      <dl class="metrics-pd-summary metrics-provenance-grid">
+        <div class="metrics-summary-item">
+          <dt>{{ t("来源模式") }}</dt>
+          <dd :class="provenanceValueClass(metricsTraceProvenance.source_mode)">
+            {{ provenanceLabel(metricsTraceProvenance.source_mode) }}
+          </dd>
+        </div>
+        <div class="metrics-summary-item">
+          <dt>{{ t("校准级别") }}</dt>
+          <dd :class="provenanceValueClass(metricsTraceProvenance.calibration_level)">
+            {{ provenanceLabel(metricsTraceProvenance.calibration_level) }}
+          </dd>
+        </div>
+        <div class="metrics-summary-item">
+          <dt>{{ t("声明范围") }}</dt>
+          <dd :class="provenanceValueClass(metricsTraceProvenance.allowed_claim_scope)">
+            {{ provenanceLabel(metricsTraceProvenance.allowed_claim_scope) }}
+          </dd>
+        </div>
+        <div class="metrics-summary-item">
+          <dt>{{ t("Trace 类型") }}</dt>
+          <dd :class="provenanceValueClass(metricsTraceProvenance.trace_kind)">
+            {{ provenanceLabel(metricsTraceProvenance.trace_kind) }}
+          </dd>
+        </div>
+      </dl>
+    </details>
 
     <details class="panel metrics-diagnostics metrics-detail-disclosure" data-help-anchor="metrics-waits">
       <summary class="panel-header">
@@ -587,6 +640,12 @@ function placementAssignmentLabel(assignments: typeof pdPlacementAssignments.val
           </dd>
         </div>
       </dl>
+      <ExecutionVisualizationPanel
+        v-if="deviceMetrics.length"
+        :visualization="deviceActivityVisualization"
+        compact
+        show-boundary
+      />
       <details class="metrics-detail-disclosure">
         <summary>
           <span>
@@ -782,3 +841,35 @@ function placementAssignmentLabel(assignments: typeof pdPlacementAssignments.val
     </details>
   </div>
 </template>
+
+<style scoped>
+.analysis-page-intro {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 2px;
+}
+.analysis-page-intro h1 {
+  margin: 4px 0 0;
+  font-size: clamp(24px, 2.4vw, 34px);
+  line-height: 1.2;
+}
+.analysis-page-intro p:not(.section-kicker) {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.analysis-page-intro__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  justify-content: flex-end;
+}
+.analysis-page-intro__links .text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+</style>

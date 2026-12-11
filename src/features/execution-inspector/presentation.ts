@@ -28,6 +28,7 @@ export interface SemanticPresentation {
   value: string;
   valueLabel: string;
   valueDescription: string;
+  reportedLabel: string;
   technicalText: string;
   knownField: boolean;
   knownValue: boolean;
@@ -517,6 +518,8 @@ export function semanticFieldPresentation(field: string, raw: unknown): Semantic
     fieldLabel: definition ? t(definition.label) : t("未收录字段"),
     fieldDescription: definition ? t(definition.description) : t("未知字段，保留原字段名。"),
     ...value,
+    reportedLabel:
+      !value.knownValue && raw != null && raw !== "" ? `${value.valueLabel} (${value.value})` : value.valueLabel,
     technicalText: t("技术字段：{field} = {value}", { field, value: value.value }),
     knownField: Boolean(definition),
   };

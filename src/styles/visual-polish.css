@@ -22,6 +22,13 @@
   max-width: none;
 }
 
+:root.switching-appearance,
+:root.switching-appearance *,
+:root.switching-appearance *::before,
+:root.switching-appearance *::after {
+  transition: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --motion-fast: 0ms;
@@ -151,15 +158,6 @@
   }
 }
 
-body {
-  background-color: var(--canvas);
-  background-image:
-    linear-gradient(color-mix(in srgb, var(--line) 16%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--line) 16%, transparent) 1px, transparent 1px);
-  background-size: 28px 28px, 28px 28px;
-  background-attachment: fixed;
-}
-
 .app-sidebar {
   box-shadow: 8px 0 28px -26px color-mix(in srgb, var(--ink) 65%, transparent);
 }
@@ -210,7 +208,6 @@ body {
   position: relative;
 }
 
-
 .panel-header .section-kicker {
   color: var(--muted);
 }
@@ -242,49 +239,8 @@ body {
   box-shadow: var(--shadow);
 }
 
-.visualization-title-icon {
-  transition:
-    transform var(--motion-interaction) var(--ease-emphasized),
-    background-color var(--motion-fast) var(--ease-standard);
-}
-
-.visualization-panel:hover .visualization-title-icon {
-  background: color-mix(in srgb, var(--accent-soft) 72%, var(--accent));
-  transform: translateY(-1px) rotate(-3deg);
-}
-
-.visualization-data > summary {
-  transition:
-    color var(--motion-fast) var(--ease-standard),
-    background-color var(--motion-fast) var(--ease-standard);
-}
-
-.visualization-data > summary:hover {
-  color: var(--accent-ink);
-  background: color-mix(in srgb, var(--accent-soft) 52%, transparent);
-}
-
 .status-pill {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 7%, transparent);
-}
-
-.evidence-friendly-summary {
-  position: relative;
-  overflow: hidden;
-}
-
-.evidence-friendly-summary::after {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    105deg,
-    transparent 0%,
-    color-mix(in srgb, var(--panel) 22%, transparent) 45%,
-    transparent 70%
-  );
-  content: "";
-  opacity: 0;
-  transform: translateX(-55%);
 }
 
 .route-view-enter-active,
@@ -426,158 +382,143 @@ details > summary {
   --motion-base: 180ms;
 }
 
-  /* The palette editor is also the live theme preview. Keep its own mount
-   * instantaneous so the preview and contrast audit always see one palette. */
-  .theme-menu.menu-pop-enter-active,
-  .theme-menu.menu-pop-leave-active {
-    transition: none;
-  }
+.menu-pop-enter-active,
+.menu-pop-leave-active {
+  transition:
+    opacity var(--motion-panel) var(--ease-standard),
+    transform var(--motion-panel) var(--ease-emphasized);
+}
 
-  .menu-pop-enter-active,
-  .menu-pop-leave-active {
-    transition:
-      opacity var(--motion-panel) var(--ease-standard),
-      transform var(--motion-panel) var(--ease-emphasized);
-  }
+.modal-fade-enter-active,
+.modal-fade-leave-active {
+  transition: opacity var(--motion-panel) var(--ease-standard);
+}
 
-  .modal-fade-enter-active,
-  .modal-fade-leave-active {
-    transition: opacity var(--motion-panel) var(--ease-standard);
-  }
+.modal-fade-enter-active .modal-card,
+.modal-fade-leave-active .modal-card {
+  transition:
+    opacity var(--motion-panel) var(--ease-standard),
+    transform var(--motion-panel) var(--ease-emphasized);
+}
 
-  .modal-fade-enter-active .modal-card,
-  .modal-fade-leave-active .modal-card {
-    transition:
-      opacity var(--motion-panel) var(--ease-standard),
-      transform var(--motion-panel) var(--ease-emphasized);
-  }
+.toast-shift-enter-active,
+.toast-shift-leave-active,
+.toast-shift-move,
+.heading-swap-enter-active,
+.heading-swap-leave-active {
+  transition:
+    opacity var(--motion-panel) var(--ease-standard),
+    transform var(--motion-panel) var(--ease-emphasized);
+}
 
-  .toast-shift-enter-active,
-  .toast-shift-leave-active,
-  .toast-shift-move,
-  .heading-swap-enter-active,
-  .heading-swap-leave-active {
-    transition:
-      opacity var(--motion-panel) var(--ease-standard),
-      transform var(--motion-panel) var(--ease-emphasized);
-  }
+details[open] > :not(summary) {
+  animation-duration: var(--motion-disclosure);
+}
 
-  details[open] > :not(summary) {
-    animation-duration: var(--motion-disclosure);
-  }
+.agent-copilot-entry__trigger {
+  transition:
+    color var(--motion-interaction) var(--ease-standard),
+    border-color var(--motion-interaction) var(--ease-standard),
+    background-color var(--motion-interaction) var(--ease-standard),
+    box-shadow var(--motion-interaction) var(--ease-standard),
+    transform var(--motion-interaction) var(--ease-emphasized);
+}
 
-  .agent-copilot-entry__trigger {
-    transition:
-      color var(--motion-interaction) var(--ease-standard),
-      border-color var(--motion-interaction) var(--ease-standard),
-      background-color var(--motion-interaction) var(--ease-standard),
-      box-shadow var(--motion-interaction) var(--ease-standard),
-      transform var(--motion-interaction) var(--ease-emphasized);
-  }
+.agent-copilot-entry__trigger:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-raised);
+}
 
-  .agent-copilot-entry__trigger:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-raised);
-  }
-
-  /* Theme tokens are changed atomically. Keep their host surfaces out of the
+/* Theme tokens are changed atomically. Keep their host surfaces out of the
    * shared colour interpolation so contrast checks and live status colours
    * never expose a half-applied palette. Interaction motion stays on the
    * foreground affordances below. */
-  body,
-  .app-sidebar,
-  .app-header,
-  .panel {
-    transition-duration: 0ms;
-  }
+body,
+.app-sidebar,
+.app-header,
+.panel {
+  transition-duration: 0ms;
+}
 
-  .new-run-button {
-    transition:
-      transform var(--motion-interaction) var(--ease-emphasized),
-      border-color 0ms var(--ease-standard),
-      background-color 0ms var(--ease-standard),
-      box-shadow var(--motion-interaction) var(--ease-standard);
-  }
+.new-run-button {
+  transition:
+    transform var(--motion-interaction) var(--ease-emphasized),
+    border-color 0ms var(--ease-standard),
+    background-color 0ms var(--ease-standard),
+    box-shadow var(--motion-interaction) var(--ease-standard);
+}
 
-  .nav-link {
-    transition:
-      color 0ms var(--ease-standard),
-      background-color 0ms var(--ease-standard),
-      transform var(--motion-interaction) var(--ease-emphasized);
-  }
+.nav-link {
+  transition:
+    color 0ms var(--ease-standard),
+    background-color 0ms var(--ease-standard),
+    transform var(--motion-interaction) var(--ease-emphasized);
+}
 
-  .bridge-card {
-    transition:
-      border-color 0ms var(--ease-standard),
-      background-color 0ms var(--ease-standard);
-  }
+.bridge-card {
+  transition:
+    border-color 0ms var(--ease-standard),
+    background-color 0ms var(--ease-standard);
+}
 
-  .experiment-module-stage > .control-sections > .schema-control-group,
-  .experiment-module-stage > .structured-stack > *,
-  .json-editor-section > .json-toolbar,
-  .json-editor-section > .json-grid > *,
-  .trace-package-state {
-    animation: ts-module-detail-in var(--motion-panel) var(--ease-emphasized) backwards;
-  }
+.experiment-module-stage > .control-sections > .schema-control-group,
+.experiment-module-stage > .structured-stack > *,
+.json-editor-section > .json-toolbar,
+.json-editor-section > .json-grid > *,
+.trace-package-state {
+  animation: ts-module-detail-in var(--motion-panel) var(--ease-emphasized) backwards;
+}
 
-  .experiment-module-stage > .control-sections > .schema-control-group:nth-child(2),
-  .experiment-module-stage > .structured-stack > :nth-child(2),
-  .json-editor-section > .json-grid > :nth-child(2) {
-    animation-delay: 45ms;
-  }
+.experiment-module-stage > .control-sections > .schema-control-group:nth-child(2),
+.experiment-module-stage > .structured-stack > :nth-child(2),
+.json-editor-section > .json-grid > :nth-child(2) {
+  animation-delay: 45ms;
+}
 
-  .experiment-module-stage > .control-sections > .schema-control-group:nth-child(3),
-  .experiment-module-stage > .structured-stack > :nth-child(3) {
-    animation-delay: 90ms;
-  }
+.experiment-module-stage > .control-sections > .schema-control-group:nth-child(3),
+.experiment-module-stage > .structured-stack > :nth-child(3) {
+  animation-delay: 90ms;
+}
 
-  .experiment-module-stage > .control-sections > .schema-control-group:nth-child(n + 4),
-  .experiment-module-stage > .structured-stack > :nth-child(n + 4) {
-    animation-delay: 125ms;
-  }
+.experiment-module-stage > .control-sections > .schema-control-group:nth-child(n + 4),
+.experiment-module-stage > .structured-stack > :nth-child(n + 4) {
+  animation-delay: 125ms;
+}
 
-  .stat-card {
-    transition-property: color, background-color, border-color, box-shadow, transform;
-  }
+.stat-card {
+  transition-property: color, background-color, border-color, box-shadow, transform;
+}
 
-  /* Theme tokens change atomically. Interpolating a report surface while the
+/* Theme tokens change atomically. Interpolating a report surface while the
      appearance toggle is settling can expose muted evidence text against an
      in-between background (and make an AA-safe pair fail in the same frame).
      Keep the visualization surface transition-only for its interaction edge;
      chart and boundary text must always resolve against the final theme. */
-  .visualization-panel {
-    transition-property: border-color, box-shadow, transform;
-  }
+.visualization-panel {
+  transition-property: border-color, box-shadow, transform;
+}
 
-  .button,
-  .icon-button,
-  .text-button {
-    transition-duration: var(--motion-interaction);
-  }
+.button,
+.icon-button,
+.text-button {
+  transition-duration: var(--motion-interaction);
+}
 
-  .view-stack > :where(.panel, .stat-grid, .two-column-layout, .analysis-stage, .evidence-strip) {
-    animation: ts-view-enter var(--motion-enter) var(--ease-emphasized) backwards;
-  }
+.view-stack > :where(.panel, .stat-grid, .two-column-layout, .analysis-stage, .evidence-strip) {
+  animation: ts-view-enter var(--motion-enter) var(--ease-emphasized) backwards;
+}
 
-  .view-stack > :where(.panel, .stat-grid, .two-column-layout, .analysis-stage, .evidence-strip):nth-child(2) {
-    animation-delay: 45ms;
-  }
+.view-stack > :where(.panel, .stat-grid, .two-column-layout, .analysis-stage, .evidence-strip):nth-child(2) {
+  animation-delay: 45ms;
+}
 
-  .view-stack > :where(.panel, .stat-grid, .two-column-layout, .analysis-stage, .evidence-strip):nth-child(3) {
-    animation-delay: 90ms;
-  }
+.view-stack > :where(.panel, .stat-grid, .two-column-layout, .analysis-stage, .evidence-strip):nth-child(3) {
+  animation-delay: 90ms;
+}
 
-  .view-stack > :where(.panel, .stat-grid, .two-column-layout, .analysis-stage, .evidence-strip):nth-child(n + 4) {
-    animation-delay: 135ms;
-  }
-
-  .evidence-friendly-summary:hover::after {
-    opacity: 1;
-    transform: translateX(55%);
-    transition:
-      opacity var(--motion-interaction) var(--ease-standard),
-      transform 520ms var(--ease-emphasized);
-  }
+.view-stack > :where(.panel, .stat-grid, .two-column-layout, .analysis-stage, .evidence-strip):nth-child(n + 4) {
+  animation-delay: 135ms;
+}
 
 details[open] > :not(summary) {
   animation: ts-detail-reveal var(--motion-disclosure) var(--ease-emphasized) backwards;
@@ -585,33 +526,27 @@ details[open] > :not(summary) {
 
 @keyframes ts-view-enter {
   from {
-    opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(4px);
   }
   to {
-    opacity: 1;
     transform: none;
   }
 }
 
 @keyframes ts-detail-reveal {
   from {
-    opacity: 0;
     transform: translateY(6px) scale(0.995);
   }
   to {
-    opacity: 1;
     transform: none;
   }
 }
 
 @keyframes ts-module-detail-in {
   from {
-    opacity: 0;
     transform: translateY(5px);
   }
   to {
-    opacity: 1;
     transform: none;
   }
 }
@@ -623,26 +558,6 @@ details[open] > :not(summary) {
   border-color: color-mix(in srgb, var(--line-strong) 78%, var(--accent) 22%);
   box-shadow: 0 14px 34px -30px color-mix(in srgb, var(--ink) 72%, transparent);
   animation: ts-replay-panel-in var(--motion-panel) var(--ease-emphasized) backwards;
-}
-
-.execution-replay-panel .replay-coverage-status {
-  padding: 5px 9px;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  background: var(--surface-muted);
-  font-weight: 600;
-  letter-spacing: 0.01em;
-}
-
-.execution-replay-panel .replay-identity {
-  align-items: center;
-  padding-block: 5px 13px;
-}
-
-.execution-replay-panel .replay-identity > span {
-  padding: 4px 8px;
-  border-left: 2px solid color-mix(in srgb, var(--accent) 58%, var(--line));
-  background: color-mix(in srgb, var(--surface-subtle) 78%, transparent);
 }
 
 .execution-replay-panel .replay-controls {
@@ -801,11 +716,15 @@ details[open] > :not(summary) {
 }
 
 .execution-replay-panel .replay-marker--active {
-  box-shadow: 0 0 0 2px var(--ink), 0 0 0 5px color-mix(in srgb, var(--accent) 22%, transparent);
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 0 0 5px color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
 .execution-replay-panel .replay-marker--event.replay-marker--active {
-  box-shadow: 0 0 0 2px var(--ink), 0 0 0 5px color-mix(in srgb, var(--warning) 24%, transparent);
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 0 0 5px color-mix(in srgb, var(--warning) 24%, transparent);
 }
 
 .execution-replay-panel .replay-topology__links line.is-highlighted {
@@ -1020,7 +939,6 @@ details[open] > :not(summary) {
   box-shadow: none;
 }
 
-.visualization-panel:hover .visualization-title-icon,
 .experiment-module-card:hover .experiment-module-card__icon,
 .experiment-module-card.is-active .experiment-module-card__icon {
   background: transparent;

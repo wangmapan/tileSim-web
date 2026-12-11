@@ -74,7 +74,7 @@ for (const mode of ["kernel_strategy", "tilelang_source", "execution_partition"]
       .toBe("completed");
     await page.goto(`/execution?run=${run.run_id}`);
     await page.getByRole("button", { name: /^执行语义建模模块/ }).click();
-    await page.locator(".execution-detail-disclosure > summary").click();
+    await expect(page.locator(".execution-detail-disclosure")).toHaveAttribute("open", "");
     const evidence = page.getByRole("region", { name: "算子 Kernel 执行片段证据", exact: true });
     await expect(evidence.getByRole("link", { name: "回放片段" }).first()).toBeVisible({ timeout: 45000 });
     if (mode !== "execution_partition")
@@ -159,10 +159,12 @@ test("native explicit TP2 source preserves ranks and finite admission evidence",
     .toBe("completed");
   await page.goto(`/execution?run=${run.run_id}`);
   await page.getByRole("button", { name: /^执行语义建模模块/ }).click();
-  await page.locator(".execution-detail-disclosure > summary").click();
+  await expect(page.locator(".execution-detail-disclosure")).toHaveAttribute("open", "");
   const evidence = page.getByRole("region", { name: "算子 Kernel 执行片段证据", exact: true });
   await evidence.getByText("运行输入与 Kernel 来源", { exact: true }).click();
-  const sourceSummary = evidence.locator("summary").filter({ hasText: "prefill_attention_output · Prefill / Attention 输出" });
+  const sourceSummary = evidence
+    .locator("summary")
+    .filter({ hasText: "prefill_attention_output · Prefill / Attention 输出" });
   await sourceSummary.click();
   await expect(evidence).toContainText('显式 Rank：["gpu0","gpu1"]');
   await expect(evidence).toContainText("安全窗口");

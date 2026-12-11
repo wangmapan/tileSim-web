@@ -1,11 +1,9 @@
 import type { GuideDefinition, GuideId, RoutedGuideId } from "./schema";
-import { attributionGuide } from "./guides/attribution";
 import { designSpaceGuide } from "./guides/design-space";
 import { evidenceAgentGuide } from "./guides/evidence-agent";
 import { evidenceLabGuide } from "./guides/evidence-lab";
 import { executionGuide } from "./guides/execution";
 import { experimentGuide } from "./guides/experiment";
-import { fabricGuide } from "./guides/fabric";
 import { historyGuide } from "./guides/history";
 import { metricsGuide } from "./guides/metrics";
 import { overviewGuide } from "./guides/overview";
@@ -20,8 +18,6 @@ export const guideRegistry = Object.freeze({
   execution: executionGuide,
   replay: replayGuide,
   metrics: metricsGuide,
-  fabric: fabricGuide,
-  attribution: attributionGuide,
   validation: validationGuide,
   design_space: designSpaceGuide,
   history: historyGuide,
@@ -37,8 +33,6 @@ export const viewGuides = Object.freeze({
   execution: executionGuide,
   replay: replayGuide,
   metrics: metricsGuide,
-  fabric: fabricGuide,
-  attribution: attributionGuide,
   validation: validationGuide,
   design_space: designSpaceGuide,
   history: historyGuide,

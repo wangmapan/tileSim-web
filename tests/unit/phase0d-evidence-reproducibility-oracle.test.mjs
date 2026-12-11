@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,7 +15,11 @@ import {
 } from "../oracles/phase0d-evidence-reproducibility.mjs";
 
 const webRoot = resolve(fileURLToPath(new URL("../..", import.meta.url)));
-const backendRoot = resolve(webRoot, "..", "tileSim");
+const backendRoot = process.env.TILESIM_BACKEND_ROOT
+  ? resolve(process.env.TILESIM_BACKEND_ROOT)
+  : resolve(webRoot, "..", "tileSim");
+const backendAvailable = existsSync(join(backendRoot, ".git"));
+const backendUnavailable = `TileSim backend repository is not available at ${backendRoot}`;
 const catalogPath = join(webRoot, "bridge", "contracts", "agent_orchestration_capability", "catalog-content.json");
 const badBaseline = "09c22c0efff890253a1eacf403c2979f56fd9ba6";
 
@@ -129,52 +133,60 @@ test("synthetic execution cannot upgrade calibration, held-out validation, or cl
   }
 });
 
-test("current catalog reports only the three known dirty-only 09c22c0 references, or fully closes after rebinding", () => {
-  const catalog = JSON.parse(readFileSync(catalogPath, "utf8"));
-  const result = validateCatalogEvidence(catalog, {
-    repositories: { "D:/tileSim": backendRoot },
-    anchors: evidenceAnchors,
-  });
-  const referencedRevisions = new Set(
-    catalog.parameter_descriptors.flatMap((descriptor) =>
-      descriptor.execution_evidence.map((evidence) => evidence.revision),
-    ),
-  );
-  if (referencedRevisions.size === 1 && referencedRevisions.has(badBaseline)) {
-    assert.deepEqual(
-      result.errors.map((error) => [error.context.field_id, error.code]),
-      [
-        ["s0.workload.message_size_multiplier", "dirty_only_execution_evidence"],
-        ["s6.fabric.scale_up_bandwidth_gbps", "dirty_only_execution_evidence"],
-        ["s6.fabric.scale_up_latency_us", "dirty_only_execution_evidence"],
-      ],
+test(
+  "current catalog reports only the three known dirty-only 09c22c0 references, or fully closes after rebinding",
+  { skip: backendAvailable ? false : backendUnavailable },
+  () => {
+    const catalog = JSON.parse(readFileSync(catalogPath, "utf8"));
+    const result = validateCatalogEvidence(catalog, {
+      repositories: { "D:/tileSim": backendRoot },
+      anchors: evidenceAnchors,
+    });
+    const referencedRevisions = new Set(
+      catalog.parameter_descriptors.flatMap((descriptor) =>
+        descriptor.execution_evidence.map((evidence) => evidence.revision),
+      ),
     );
-    assert.equal(result.verified.length, 5);
-  } else {
-    assert.deepEqual(
-      result.errors.map((error) => ({ code: error.code, context: error.context })),
-      [],
-    );
-    assert.equal(result.verified.length, 8);
-  }
-});
+    if (referencedRevisions.size === 1 && referencedRevisions.has(badBaseline)) {
+      assert.deepEqual(
+        result.errors.map((error) => [error.context.field_id, error.code]),
+        [
+          ["s0.workload.message_size_multiplier", "dirty_only_execution_evidence"],
+          ["s6.fabric.scale_up_bandwidth_gbps", "dirty_only_execution_evidence"],
+          ["s6.fabric.scale_up_latency_us", "dirty_only_execution_evidence"],
+        ],
+      );
+      assert.equal(result.verified.length, 5);
+    } else {
+      assert.deepEqual(
+        result.errors.map((error) => ({ code: error.code, context: error.context })),
+        [],
+      );
+      assert.equal(result.verified.length, 8);
+    }
+  },
+);
 
-test("committed release closure uses UTF-8 for cross-runtime digest checks", () => {
-  const catalog = JSON.parse(readFileSync(catalogPath, "utf8"));
-  const backendRevisions = new Set(
-    catalog.parameter_descriptors.flatMap((descriptor) =>
-      descriptor.execution_evidence.map((evidence) => evidence.revision),
-    ),
-  );
-  assert.equal(backendRevisions.size, 1);
-  const webRevision = git(webRoot, "rev-parse", "HEAD");
-  const result = verifyCommittedWebRelease({
-    webRepository: webRoot,
-    webRevision,
-    backendRepository: backendRoot,
-    backendRevision: [...backendRevisions][0],
-    checkGenerated: false,
-  });
-  assert.equal(result.web_revision, webRevision);
-  assert.equal(result.verified_evidence_count, 8);
-});
+test(
+  "committed release closure uses UTF-8 for cross-runtime digest checks",
+  { skip: backendAvailable ? false : backendUnavailable },
+  () => {
+    const catalog = JSON.parse(readFileSync(catalogPath, "utf8"));
+    const backendRevisions = new Set(
+      catalog.parameter_descriptors.flatMap((descriptor) =>
+        descriptor.execution_evidence.map((evidence) => evidence.revision),
+      ),
+    );
+    assert.equal(backendRevisions.size, 1);
+    const webRevision = git(webRoot, "rev-parse", "HEAD");
+    const result = verifyCommittedWebRelease({
+      webRepository: webRoot,
+      webRevision,
+      backendRepository: backendRoot,
+      backendRevision: [...backendRevisions][0],
+      checkGenerated: false,
+    });
+    assert.equal(result.web_revision, webRevision);
+    assert.equal(result.verified_evidence_count, 8);
+  },
+);

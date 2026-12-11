@@ -50,8 +50,8 @@ export const evidenceAgentGuide = defineGuide({
     },
   ],
   next: {
-    label: "慢请求原因",
-    routeName: "attribution",
+    label: "执行与资源",
+    routeName: "execution",
   },
   advanced: {
     title: "原始记录与复核",

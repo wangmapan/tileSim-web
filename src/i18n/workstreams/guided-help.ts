@@ -105,12 +105,12 @@ export const guidedHelpEnglishCatalog: Readonly<Record<string, string>> = {
     "Candidate rankings apply only to the current workload, model, execution scope, and fidelity. They do not establish real-hardware or whole-system optimality. Higher-fidelity refinement is not calibration.",
   "当比较仅执行网络配置时，未执行的运行时、缓存、设备或集合通信变量保留 unresolved_not_executed。不能把候选配置中出现的变量全部视为已经模拟。":
     "When a comparison executes only network configuration, unexecuted runtime, cache, device, or collective variables retain unresolved_not_executed. Presence in a candidate configuration does not establish execution.",
-  候选与细化阶段: "Candidates and refinement",
-  "候选数量、筛选和细化记录说明实际参与比较的方案。Analytical 用于广泛筛选，DES 用于动态行为分析，Cycle 用于具备条件的局部机制细化；当前可用阶段以报告为准。":
-    "Candidate, screening, and refinement records identify the options actually compared. Analytical supports broad screening, DES resolves dynamic behavior, and Cycle refines eligible local mechanisms. Available stages follow the report.",
+  候选与比较目标: "Candidates and objectives",
+  "先看候选数量与正式比较目标。前沿成员数来自报告对每个候选的标记。":
+    "Start with the candidate count and reported objectives. The frontier count uses each candidate’s reported membership.",
   排名与多目标比较: "Rankings and multiple objectives",
-  "排名、P95/P99 和 Pareto 集直接来自报告。比较需要同时考虑指标方向、实际执行范围以及候选是否进入后续细化。":
-    "Rankings, P95/P99, and Pareto membership come directly from the report. Compare metric direction, executed scope, and whether candidates were promoted for refinement.",
+  "选择排名表中的候选名称，可以查看该方案的精度、支配关系、参数和原始证据。":
+    "Select a candidate in the ranking table to inspect its fidelity, dominance relationships, parameters, and source evidence.",
   候选配置与证据: "Candidate configuration and evidence",
   "候选记录区分请求参数和实际采用参数。复现时保留 candidate ID、输入配置及对应报告，不根据显示结果反推未报告参数。":
     "Candidate records distinguish requested from resolved parameters. Preserve the candidate ID, input configuration, and report for reproduction; do not infer unreported parameters from displayed results.",
@@ -213,8 +213,6 @@ export const guidedHelpEnglishCatalog: Readonly<Record<string, string>> = {
   "在统一单位下比较不同网络域的利用率、排队与拥塞等待。纵向扩展和横向扩展网络的范围及拓扑层级以当前配置为准。":
     "Compare utilization, queueing, and congestion waits across domains using consistent units. Scale-up and scale-out scope and topology hierarchy follow the current configuration.",
   请求贡献与证据: "Request contributions and evidence",
-  "请求贡献用于关联通信开销与请求上下文。通过原始证据链接核对报告位置，再结合慢请求原因页面分析等待传播。":
-    "Request contributions connect communication costs with request context. Verify report locations through evidence links, then use attribution to examine wait propagation.",
   反压: "Backpressure",
   "下游资源无法继续接收或服务时，对上游传输与执行产生的等待反馈。":
     "Waiting feedback to upstream transmission and execution when downstream resources cannot accept or serve more work.",
@@ -261,14 +259,14 @@ export const guidedHelpEnglishCatalog: Readonly<Record<string, string>> = {
   "运行完成表示执行结束，不代表模型已通过真实系统验证。指标应在报告声明的数据来源、校准状态和适用范围内使用。":
     "A completed run has finished executing; it does not establish real-system validation. Interpret metrics within the report’s declared source, calibration status, and scope.",
   运行状态与服务连接: "Run status and service connection",
-  "当前实验区域显示运行名称及证据范围。服务连接状态与实验状态分别报告；未连接服务时，示例或导入报告不应视为已提交运行。":
-    "The current-experiment area identifies the run and its evidence scope. Service connectivity and run status are reported separately. Offline examples and imported reports are not submitted runs.",
+  "先看实验名称、模拟时长和主要瓶颈。展开「报告详情」可核对运行状态和数据来源。":
+    "Start with the experiment name, simulation duration and main bottleneck. Open Report details to check the run status and data source.",
   核心指标: "Core metrics",
   "总时长、吞吐与请求完成数来自运行报告。数值缺失时保留缺失状态；验证完整度反映字段覆盖，不是预测准确率。":
     "Duration, throughput, and completed-request counts come from the run report. Missing values remain missing. Validation completeness describes field coverage, not prediction accuracy.",
   瓶颈摘要: "Bottleneck summary",
-  "瓶颈摘要呈现后端报告给出的主要贡献项。需要核查具体请求或网络等待时，可进入慢请求原因或网络与通信页面查看对应证据。":
-    "The summary presents the main contributors identified by the backend report. Use attribution or network analysis to inspect evidence for individual requests and network waits.",
+  "瓶颈摘要呈现后端报告给出的主要贡献项。进入执行与资源可核查请求证据，进入性能与瓶颈可核查通信等待。":
+    "The summary presents the main contributors identified by the backend report. Open Execution & Resources for request evidence or Performance & Bottlenecks for communication waits.",
   分析页面: "Analysis pages",
   "执行过程展示运行结构，性能指标用于比较请求表现，结果可信度列出校准状态和未关闭缺口。页面之间的分析应使用同一运行上下文。":
     "Execution shows run structure, metrics compare request performance, and result confidence lists calibration status and open gaps. Keep the same run context when moving between analyses.",

@@ -575,18 +575,229 @@ td small {
   margin: 0;
   font-size: var(--text-md);
 }
-.overview-view > .stat-grid {
-  gap: 0;
-  border-block: 1px solid var(--line);
-  padding-block: 4px;
+.overview-view {
+  container-type: inline-size;
+  min-width: 0;
 }
-.overview-view > .stat-grid > .stat-card {
+.overview-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-section);
+  padding: clamp(var(--space-panel), 2.2cqi, 36px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--panel);
+}
+.overview-lead,
+.overview-analysis,
+.overview-network-observation {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.overview-lead__status,
+.overview-stage .hero-measure > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+.overview-lead__status,
+.overview-stage .hero-measure__label,
+.overview-stage .finding-panel > p {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.overview-lead > h2 {
+  margin: 8px 0 var(--space-section);
+  font: 650 clamp(24px, 3.3cqi, 42px)/1.14 var(--font-sans);
+}
+.overview-stage .finding-panel > p {
+  margin: 0;
+}
+.overview-stage .finding-panel h3 {
+  margin: 4px 0 12px;
+  font-size: var(--text-lg);
+}
+.overview-stage .hero-measure {
+  display: grid;
+  align-content: center;
+  gap: 6px;
+  min-width: 0;
+  align-self: start;
+  padding: clamp(18px, 2.5cqi, 36px);
+  border-radius: var(--radius-panel);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.overview-report-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  color: var(--muted);
+}
+.overview-lead__status::before {
+  content: "";
+  align-self: center;
+  width: 20px;
+  height: 2px;
+  background: var(--accent);
+}
+html[data-appearance="light"] .overview-stage .hero-measure[data-availability="available"] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 154px;
+  background: linear-gradient(115deg, #152f60, #214c9e 68%, #356ccc);
+  color: #fff;
+}
+html[data-appearance="light"] .hero-measure[data-availability="available"] :is(.hero-measure__label, small) {
+  color: #e0ebff;
+}
+html[data-appearance="light"] .overview-stage .hero-measure[data-availability="available"]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-image: radial-gradient(circle, #dceaff61 1px, transparent 1.4px);
+  background-size: 12px 12px;
+  mask-image: linear-gradient(115deg, transparent 50%, black);
+}
+html[data-appearance="light"] .overview-stage .hero-measure[data-availability="available"]::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -37px;
+  right: -12px;
+  width: 100px;
+  height: 100px;
+  transform: rotate(-32deg) skew(15deg, 10deg);
+  border: 1px solid #e0edff91;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #adcfff31, #77aaff0a);
+  box-shadow:
+    -6px 7px 0 -1px #3965aa,
+    -6px 7px 0 0 #d3e5ff70,
+    -12px 14px 0 -1px #345ca0,
+    -12px 14px 0 0 #d3e5ff52;
+}
+@media (forced-colors: active) {
+  .overview-stage .hero-measure::before,
+  .overview-stage .hero-measure::after {
+    display: none;
+  }
+}
+.overview-stage .hero-measure strong {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font: 550 clamp(32px, 5.6cqi, 72px)/1.1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.overview-stage .hero-measure:not([data-availability="available"]) {
+  color: var(--muted);
+  background: var(--surface-subtle);
+}
+.overview-stage .hero-measure:not([data-availability="available"]) strong {
+  font-size: var(--text-lg);
+}
+.overview-stage .hero-measure small {
+  color: var(--muted);
+  font-size: var(--text-lg);
+}
+.overview-stat-line {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-panel);
+  padding-top: var(--space-panel);
+  border-top: 1px solid var(--line);
+}
+.overview-stat-line .stat-card {
+  min-height: 0;
+  padding: 0;
   border: 0;
-  border-radius: 0;
   background: transparent;
 }
-.overview-view > .stat-grid > .stat-card + .stat-card {
-  border-left: 1px solid var(--line);
+.overview-stat-line .stat-card + .stat-card {
+  border: 0;
+}
+.overview-stat-line .stat-card p {
+  margin-bottom: 4px;
+}
+.overview-stat-line .stat-card:not(.stat-card--muted) strong {
+  color: var(--ink);
+}
+.overview-support {
+  display: grid;
+  gap: var(--space-section);
+  align-items: start;
+}
+.overview-support--network {
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+}
+.overview-support--network .overview-analysis {
+  border-inline-start: 1px solid var(--line);
+  padding-inline-start: var(--space-panel);
+}
+.overview-analysis h2 {
+  margin: 4px 0 10px;
+  font-size: var(--text-lg);
+}
+.overview-analysis-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--space-panel);
+}
+.overview-analysis-index .button {
+  min-height: 32px;
+  padding: 0;
+  color: var(--accent-ink);
+  background: transparent;
+  border: 0;
+}
+.overview-view .overview-report-details {
+  margin-top: 12px;
+}
+.overview-view .run-verdict h3 {
+  font-size: var(--text-sm);
+}
+.overview-view .run-verdict dl,
+.overview-view .run-verdict dd {
+  margin: 0;
+}
+.overview-view .run-verdict dt {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.overview-view .run-verdict__text {
+  white-space: pre-wrap;
+}
+.overview-view .artifact-disclosure {
+  border-block-start: 1px solid var(--line);
+}
+.overview-view .artifact-disclosure > summary {
+  padding-inline: 0;
+}
+@container (max-width: 52rem) {
+  .overview-support--network {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .overview-support--network .overview-analysis {
+    border-inline-start: 0;
+    padding-inline-start: 0;
+  }
+}
+@container (max-width: 36rem) {
+  .overview-stage,
+  .overview-stat-line {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .overview-stage .hero-measure {
+    padding: 0;
+    border: 0;
+  }
 }
 @media (max-width: 1080px) {
   .metrics-pd-summary,

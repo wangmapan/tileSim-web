@@ -1,68 +1,76 @@
 <script setup lang="ts">
+import { t } from "../../../i18n";
 import { coverageLabel } from "../model/coverage";
-import type { ReplayCoverage } from "../model/types";
+import { formatReportedPicoseconds } from "../model/playback";
+import type { ReplayDocument } from "../model/types";
 
-defineProps<{ coverage: ReplayCoverage; compact?: boolean }>();
+defineProps<{
+  document: ReplayDocument;
+  runName?: string;
+  evidenceCount: number;
+  routeHeadline: string;
+  error?: string | null;
+  concise?: boolean;
+}>();
 </script>
 
 <template>
-  <section class="replay-coverage-state" :class="{ 'is-compact': compact }" :data-status="coverage.status">
-    <div class="replay-coverage-state__headline">
-      <span class="section-kicker">证据边界</span>
-      <strong>{{ coverageLabel(coverage.status) }}</strong>
-    </div>
-    <p v-if="!compact" class="replay-coverage-state__copy">
-      回放只移动后端已报告的时间、设备和链路事实；未报告内容不会生成推断路径或动画。
-    </p>
-    <ul v-if="coverage.reasons.length && !compact" class="replay-coverage-state__reasons">
-      <li v-for="reason in coverage.reasons" :key="reason">{{ reason }}</li>
+  <details class="replay-summary" data-help-anchor="replay-overview">
+    <summary>
+      <strong>{{ runName || t("回放范围") }}</strong>
+      <span v-if="!concise" class="replay-coverage-status" :data-status="document.coverage.status">
+        {{ t(coverageLabel(document.coverage.status)) }} · {{ t("{count} 条回放记录", { count: evidenceCount }) }}
+      </span>
+      <span v-if="document.hasValidRange" class="replay-summary__time">
+        {{ formatReportedPicoseconds(document.startPs) }} – {{ formatReportedPicoseconds(document.endPs) }}
+      </span>
+    </summary>
+    <dl>
+      <template v-if="document.runId"
+        ><dt>运行 ID</dt>
+        <dd>{{ document.runId }}</dd></template
+      >
+      <dt>来源模式</dt>
+      <dd>{{ document.traceProvenance.sourceMode || t("未报告") }}</dd>
+      <dt>校准级别</dt>
+      <dd>{{ document.traceProvenance.calibrationLevel || t("未报告") }}</dd>
+      <dt>声明范围</dt>
+      <dd>{{ document.traceProvenance.allowedClaimScope || t("未报告") }}</dd>
+      <dt v-if="!concise">路径</dt>
+      <dd v-if="!concise">{{ routeHeadline }}</dd>
+    </dl>
+    <ul v-if="!concise && document.coverage.reasons.length">
+      <li v-for="reason in document.coverage.reasons" :key="reason">{{ reason }}</li>
     </ul>
-  </section>
+    <p v-if="error">{{ error }}</p>
+  </details>
 </template>
 
 <style scoped>
-.replay-coverage-state {
-  display: grid;
-  gap: 6px;
-  padding: 11px 22px 13px;
-  border-top: 1px solid var(--line);
+.replay-summary {
+  padding: 10px 22px;
   color: var(--muted);
-  background: var(--surface-subtle);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
 }
-.replay-coverage-state__headline {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
+.replay-summary summary {
+  cursor: pointer;
 }
-.replay-coverage-state__headline strong {
-  color: var(--ink-soft);
+.replay-summary strong {
+  color: var(--ink);
 }
-.replay-coverage-state[data-status="available"] .replay-coverage-state__headline strong {
-  color: var(--positive-ink);
+.replay-summary summary span {
+  margin-inline-start: 1em;
 }
-.replay-coverage-state[data-status="unsupported_schema"] .replay-coverage-state__headline strong {
-  color: var(--danger-ink);
+.replay-summary__time {
+  font-variant-numeric: tabular-nums;
 }
-.replay-coverage-state__copy,
-.replay-coverage-state__reasons {
-  margin: 0;
-}
-.replay-coverage-state__reasons {
+.replay-summary dl {
   display: grid;
-  gap: 3px;
-  padding-left: 18px;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 14px;
 }
-.replay-coverage-state.is-compact {
-  display: inline-flex;
-  padding: 5px 9px;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  background: var(--surface-muted);
-  white-space: nowrap;
-}
-.replay-coverage-state.is-compact .section-kicker {
-  display: none;
+.replay-summary dd {
+  margin: 0;
 }
 </style>

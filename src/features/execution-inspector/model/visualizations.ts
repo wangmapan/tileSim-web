@@ -13,14 +13,6 @@ import {
 } from "./evidence-pointers";
 import type { LayerId, LayerVisualization, VisualizationRow } from "./types";
 
-const colors = {
-  runtime: "#3f7868",
-  queue: "#d89a45",
-  congestion: "#bd6457",
-  latency: "#4d7f70",
-  occupancy: "#567fb0",
-};
-
 function reading(question: string, firstLook: string, boundary: string) {
   return { question, firstLook, boundary };
 }
@@ -249,7 +241,7 @@ export function buildLayerVisualizations(id: LayerId, bundle: ReportBundle, inpu
         ],
         derivation: "display_group",
         columns: ["估算延迟"],
-        series: [{ name: "估算延迟", color: colors.latency }],
+        series: [{ name: "估算延迟" }],
         rows,
       },
     ];
@@ -277,7 +269,7 @@ export function buildLayerVisualizations(id: LayerId, bundle: ReportBundle, inpu
           ],
           derivation: "display_group",
           columns: ["设备延迟 (µs)", "Occupancy"],
-          series: [{ name: "Device task", color: colors.occupancy }],
+          series: [{ name: "Device task" }],
           rows: complete.map((row) => ({
             label: row.device_task_id || "unknown-device-task",
             values: [row.device_latency_us ?? null, row.device_occupancy_ratio ?? null],
@@ -318,7 +310,7 @@ export function buildLayerVisualizations(id: LayerId, bundle: ReportBundle, inpu
         sourcePaths: ["metrics:/system_summary/phase_fabric_contributions/*/{device_task_id,device_latency_us}"],
         derivation: "display_group",
         columns: ["设备延迟"],
-        series: [{ name: "设备延迟", color: colors.latency }],
+        series: [{ name: "设备延迟" }],
         rows,
       },
     ];
@@ -359,9 +351,9 @@ export function buildLayerVisualizations(id: LayerId, bundle: ReportBundle, inpu
         derivation: "display_sum",
         columns: ["Runtime", "Queue", "Congestion"],
         series: [
-          { name: "Runtime", color: colors.runtime },
-          { name: "Queue", color: colors.queue },
-          { name: "Congestion", color: colors.congestion },
+          { name: "Runtime" },
+          { name: "Queue" },
+          { name: "Congestion" },
         ],
         rows,
       },
@@ -393,9 +385,9 @@ export function buildLayerVisualizations(id: LayerId, bundle: ReportBundle, inpu
       derivation: "identity",
       columns: ["Runtime", "Queue", "Congestion"],
       series: [
-        { name: "Runtime", color: colors.runtime },
-        { name: "Queue", color: colors.queue },
-        { name: "Congestion", color: colors.congestion },
+        { name: "Runtime" },
+        { name: "Queue" },
+        { name: "Congestion" },
       ],
       rows: requestRows,
     });
@@ -423,7 +415,7 @@ export function buildLayerVisualizations(id: LayerId, bundle: ReportBundle, inpu
       sourcePaths: ["metrics:/system_summary/fabric_domain_utilization/*/{domain_id,utilization_ratio}"],
       derivation: "identity",
       columns: ["利用率"],
-      series: [{ name: "利用率", color: colors.occupancy }],
+      series: [{ name: "利用率" }],
       rows: domainRows,
     });
   return visualizations.length
@@ -498,7 +490,7 @@ export function buildStageTimeline(stages: ExecutionStage[]): LayerVisualization
     columns: ["相对开始 (ns)", "持续时间 (ns)"],
     rawColumns: ["start_time_ps", "end_time_ps"],
     rawUnit: "ps",
-    series: [{ name: "相对开始" }, { name: "持续时间", color: colors.runtime }],
+    series: [{ name: "相对开始" }, { name: "持续时间" }],
     rows,
   };
 }

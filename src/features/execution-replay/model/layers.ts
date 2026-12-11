@@ -147,9 +147,8 @@ export function replayLayerDefinitions(document: ReplayDocument): ReplayLayerDef
     const availability = replayLayerAvailability(document, definition.key);
     const count = replayLayerCount(document, definition.key);
     const defaultVisible = [
+      "operator",
       "kernel",
-      "fragment",
-      "buffer",
       "execution",
       "device",
       "fabric",

@@ -174,6 +174,10 @@ describe("runtime evidence panel", () => {
     await wrapper.get(".runtime-evidence-controls > button").trigger("click");
     await flushPromises();
     expect(wrapper.text()).toContain("18446744073709551615");
+    const facts = wrapper.get(".runtime-evidence-facts");
+    expect(facts.text()).toContain("首个事件时间 (ps) · 9007199254740993");
+    expect(facts.text()).toContain("时间按顺序排列 · 是");
+    expect(facts.text()).not.toContain("first_event_time_ps");
     expect(wrapper.text()).toContain("r-analysis");
     expect(wrapper.text()).toContain("9007199254740997");
     expect(wrapper.findAll("tbody tr")).toHaveLength(2);

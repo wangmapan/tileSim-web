@@ -43,10 +43,24 @@ describe("overview workbench", () => {
   it.each(["failed", "running", "unknown", undefined])("does not describe %s as a completed run", (status) => {
     state.bundle.run.status = status;
     const wrapper = mount(OverviewView);
-    expect(wrapper.get(".analysis-stage__primary h2").text()).toBe("运行摘要");
+    expect(wrapper.get(".overview-lead h2").text()).toBe("运行摘要");
     expect(wrapper.getComponent(StatusPill).props("value")).toBe(status || "unknown");
-    expect(wrapper.get(".analysis-stage__primary").text()).not.toContain("已完成");
+    expect(wrapper.get(".overview-lead").text()).not.toContain("已完成");
     expect(wrapper.get(".hero-measure strong").text()).toBe("0");
+  });
+
+  it("reads completion counts independently and only attaches units to reported durations", async () => {
+    state.bundle.metrics.summary = { request_count: 8 };
+    const wrapper = mount(OverviewView);
+    const cards = wrapper.findAll('[data-help-anchor="overview-metrics"] .stat-card');
+    expect(cards).toHaveLength(3);
+    expect(cards[1].get("strong").text()).toBe("缺失 / 8");
+    expect(wrapper.get(".hero-measure small").text()).toBe("µs");
+    state.bundle.metrics.summary.completed_request_count = 0;
+    delete state.bundle.run.summary.end_to_end_latency_us;
+    await wrapper.vm.$nextTick();
+    expect(cards[1].get("strong").text()).toBe("0 / 8");
+    expect(wrapper.find(".hero-measure > div > small").exists()).toBe(false);
   });
 
   it("keeps the partial boundary, caps domain DOM and preserves report order", async () => {
@@ -56,7 +70,8 @@ describe("overview workbench", () => {
     }));
     const wrapper = mount(OverviewView);
     expect(wrapper.getComponent(StatusPill).props("value")).toBe("partial");
-    expect(wrapper.getComponent(StatusPill).text()).toBe("部分完成");
+    expect(wrapper.get(".overview-report-details .overview-report-status").text()).toContain("部分完成");
+    expect(wrapper.get(".overview-lead__status").text()).not.toContain("部分完成");
     const rows = wrapper.findAll(".overview-domain-list tr");
     expect(rows).toHaveLength(6);
     expect(rows[0].text()).toContain("domain-0");
@@ -72,11 +87,13 @@ describe("overview workbench", () => {
   it("uses current module terminology without rewriting the raw bottleneck report", async () => {
     state.bundle.run.bottleneck_report = { primary_subsystem: "S6", title: "raw-S6", detail: "unmodified evidence" };
     const wrapper = mount(OverviewView);
-    expect(wrapper.get(".finding-panel h2").text()).toBe("网络与硬件资源模块");
-    expect(wrapper.get(".finding-raw-disclosure").text()).toContain("raw-S6");
+    expect(wrapper.get(".finding-panel h3").text()).toBe("网络与硬件资源模块");
+    const details = wrapper.get(".overview-report-details");
+    expect(details.text()).toContain("raw-S6");
+    expect(details.text()).toContain("unmodified evidence");
     setLocale("en-US");
     await wrapper.vm.$nextTick();
-    expect(wrapper.get(".finding-panel h2").text()).toBe("Network and hardware resources");
+    expect(wrapper.get(".finding-panel h3").text()).toBe("Network and hardware resources");
     expect(wrapper.get(".overview-network-empty").text()).not.toMatch(/[\u3400-\u9fff]/u);
     expect(wrapper.get(".overview-analysis-index").text()).not.toMatch(/[\u3400-\u9fff]/u);
   });
@@ -97,10 +114,20 @@ describe("overview workbench", () => {
     expect(wrapper.get(".overview-network-observation .inline-help__bubble").text()).toContain("不相加解释为请求耗时");
   });
 
+  it("shows the demo warning next to the result while keeping the compact boundary free of duplicate identity", () => {
+    state.isDemo = true;
+    const wrapper = mount(OverviewView);
+    expect(wrapper.get(".overview-lead__status").text()).toContain("示例数据 · 未执行");
+    expect(wrapper.find(".evidence-strip .evidence-identity").exists()).toBe(false);
+    expect(wrapper.get(".overview-report-details .evidence-tags").exists()).toBe(true);
+  });
+
   it("retains one overview control per analysis destination", () => {
     const wrapper = mount(OverviewView);
     const labels = wrapper.findAll("button").map((button) => button.text());
-    for (const label of ["查看执行过程", "查看性能指标", "结果可信度", "查看网络与通信"]) {
+    expect(labels).not.toContain("查看网络与通信");
+    expect(labels).not.toContain("查看原因");
+    for (const label of ["查看执行与资源", "查看性能与瓶颈", "查看结果边界"]) {
       expect(labels.filter((text) => text === label)).toHaveLength(1);
     }
   });

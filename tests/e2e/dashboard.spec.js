@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fixtureCase } from "../helpers/fixtures";
+import { executionReplayEnvelopeFixture } from "../fixtures/execution-replay";
 import { createF8ExperimentDescriptor, f8Capabilities, f8SchemaRevision } from "../fixtures/experiment-descriptor";
 import { createEvidenceAgentDescriptor, f9DescriptorRevision } from "../fixtures/evidence-agent-descriptor";
 
@@ -373,7 +374,7 @@ test("Agent copilot fails closed when a synthetic model returns an unknown field
 test("request evidence rows preserve parallel resources and exact binding details", async ({ page }) => {
   const fixture = fixtureCase("synthetic-s1-s6-complete");
   addWeek8Contracts(fixture, "req-0");
-  const failures = await openFixture(page, fixture, "attribution");
+  const failures = await openFixture(page, fixture, "execution#request-evidence");
   const panel = page.locator(".run-bound-evidence-panel");
   await expect(panel.locator(".run-bound-peer-group .run-bound-node header strong")).toHaveText([
     "KV Cache",
@@ -392,8 +393,7 @@ test("request evidence rows preserve parallel resources and exact binding detail
   await page.keyboard.press("Enter");
   await expect(rule).toHaveAttribute("open", "");
   await expect(rule).toContainText("phase_id");
-  const output = path.resolve("runtime/visual-review/batch11/after");
-  await mkdir(output, { recursive: true });
+  const output = test.info().outputDir;
   for (const width of [1440, 1100, 960, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     await expectNoUnexpectedTextOverflow(page);
@@ -487,7 +487,7 @@ test("Agent result review keeps claim groups and exact evidence without nested c
 test("P99 table and shared brand stay legible without card styling or inferred navigation", async ({ page }) => {
   const fixture = fixtureCase("synthetic-s1-s6-complete");
   addWeek8Contracts(fixture, "req-0");
-  const failures = await openFixture(page, fixture, "attribution");
+  const failures = await openFixture(page, fixture, "execution#request-evidence");
   const panel = page.locator(".percentile-subjects");
   await expect(panel.locator("tbody .percentile-value")).toHaveText("9,007,199,254,740,993,123");
   await expect(panel.locator("article")).toHaveCount(0);
@@ -508,8 +508,7 @@ test("P99 table and shared brand stay legible without card styling or inferred n
   await page.keyboard.press("Enter");
   await expect(panel.locator("details code").filter({ hasText: "nearest_rank_backend_selected" })).toBeVisible();
   await page.keyboard.press("Enter");
-  const output = path.resolve("runtime/visual-review/batch9/after");
-  await mkdir(output, { recursive: true });
+  const output = test.info().outputDir;
   for (const width of [1440, 1100, 960, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -587,6 +586,13 @@ test("workbench keeps bounded real-value previews and accessible analysis paths"
   });
   const failures = await openFixture(page, fixture, "overview");
   await page.setViewportSize({ width: 1100, height: 900 });
+  const preview = page.getByRole("list", { name: "通信域利用率摘要" }).getByRole("listitem");
+  await expect(preview).toHaveCount(6);
+  await expect(preview.first()).toHaveText(/domain-0-.*0%$/);
+  await expect(page.locator(".overview-network-table")).toBeHidden();
+  const details = page.getByText("查看预览明细（6/40 个域）", { exact: true });
+  await details.click();
+  await expect(page.locator(".overview-network-table")).toBeVisible();
   await expect(page.locator(".overview-domain-list tr")).toHaveCount(6);
   await expect(page.locator(".overview-domain-list tr").first()).toContainText("0%");
   await expect(page.locator(".overview-domain-list tr").last()).toContainText("domain-5-");
@@ -594,22 +600,23 @@ test("workbench keeps bounded real-value previews and accessible analysis paths"
   await page.getByRole("button", { name: "切换到英文" }).click();
   for (const appearance of ["light", "dark"]) {
     if (appearance === "dark") await page.getByRole("button", { name: /Switch to dark/ }).click();
-    if (appearance === "dark")
-      await expect(page.locator(".app-header")).toHaveCSS("background-color", "rgb(25, 26, 28)");
+    await expect(page.locator("html")).toHaveAttribute("data-appearance", appearance);
+    const panelColor = await page
+      .locator(".overview-stage")
+      .evaluate((element) => getComputedStyle(element).backgroundColor);
+    await expect(page.locator(".app-header")).toHaveCSS("background-color", panelColor);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1100);
     await expect(
       page.locator(".overview-domain-list tr").first().locator(".utilization-measure__track > span"),
     ).toHaveCSS("width", "0px");
   }
-  const network = page.getByRole("button", { name: "Inspect the network", exact: true });
-  await network.focus();
+  await expect(page.getByRole("button", { name: "Inspect the network", exact: true })).toHaveCount(0);
+  const performance = page.getByRole("button", { name: "View performance and bottlenecks", exact: true });
+  await performance.focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/fabric\?run=run-fixture-f1/);
-  await expect(page.locator(".fabric-stage")).toBeVisible();
-  await expect(page.locator(".fabric-domain-table tbody tr")).toHaveCount(25);
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await expect(page.locator(".fabric-stage .utilization-measure__track > span")).toHaveCSS("animation-name", "none");
+  await expect(page).toHaveURL(`/metrics?run=${runId}`);
+  await expect(page.getByRole("heading", { name: "Performance and bottlenecks", level: 1 })).toBeVisible();
   expect(failures).toEqual([]);
 });
 
@@ -617,7 +624,7 @@ test("overview keeps a usable first-viewport comparison and keyboard route round
   const fixture = fixtureCase("synthetic-s1-s6-complete");
   addWeek8Contracts(fixture, "req-0");
   const failures = await openFixture(page, fixture, "overview");
-  const firstDomainRow = page.locator(".overview-domain-list tr").first();
+  const firstDomainRow = page.getByRole("list", { name: "通信域利用率摘要" }).getByRole("listitem").first();
   // Readiness: `openFixture` only waits for `domcontentloaded`, and the overview keeps mounting
   // sections for a few frames after that, so a single `boundingBox()` sample can land while the
   // list is detached mid re-render. Sample the geometry through a retrying read instead. The
@@ -637,11 +644,16 @@ test("overview keeps a usable first-viewport comparison and keyboard route round
       .not.toBeNull();
     expect(bounds.y + bounds.height).toBeLessThanOrEqual(900);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await expect(page.locator(".page-heading .page-run")).toHaveText(new RegExp(runId));
+    await expect(page.locator(".overview-stage .button--primary")).toHaveCount(1);
+    if (process.env.TILESIM_VISUAL_PHASE === "after" && width === 1440) {
+      await page.screenshot({ path: "runtime/visual-review/after/overview-report-1440.png" });
+    }
   }
   for (const [label, route] of [
-    ["查看执行过程", "execution"],
-    ["查看性能指标", "metrics"],
-    ["结果可信度", "validation"],
+    ["查看执行与资源", "execution"],
+    ["查看性能与瓶颈", "metrics"],
+    ["查看结果边界", "validation"],
   ]) {
     const button = page.locator(".overview-analysis-index").getByRole("button", { name: label, exact: true });
     await expect(button).toHaveCount(1);
@@ -651,12 +663,12 @@ test("overview keeps a usable first-viewport comparison and keyboard route round
     await page.locator(".app-sidebar").getByRole("button", { name: "运行概览", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/overview\\?run=${runId}`));
   }
-  const summary = page.locator(".hero-technical-summary > summary");
+  const summary = page.locator(".overview-report-details > summary");
   await summary.focus();
   await page.keyboard.press("Enter");
-  await expect(page.locator(".hero-technical-summary p")).toBeVisible();
+  await expect(page.locator(".overview-report-details__scope")).toBeVisible();
   await page.keyboard.press("Enter");
-  await expect(page.locator(".hero-technical-summary p")).not.toBeVisible();
+  await expect(page.locator(".overview-report-details__scope")).not.toBeVisible();
   expect(failures).toEqual([]);
 });
 
@@ -671,7 +683,7 @@ test("attribution pagination retains exact evidence and keyboard access in Engli
     rank: 60 - index,
     share: index === 0 ? 0 : 0.25,
   }));
-  const failures = await openFixture(page, fixture, "attribution");
+  const failures = await openFixture(page, fixture, "execution#request-evidence");
   await page.setViewportSize({ width: 1100, height: 900 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.getByRole("button", { name: "尾延迟归因", exact: true }).click();
@@ -694,7 +706,7 @@ test("attribution pagination retains exact evidence and keyboard access in Engli
   );
   const layout = await page.evaluate(() => ({
     summaryBottom: document.querySelector(".attribution-primary-summary").getBoundingClientRect().bottom,
-    chartTop: document.querySelector(".visualization-panel").getBoundingClientRect().top,
+    chartTop: document.querySelector("#request-evidence .visualization-panel").getBoundingClientRect().top,
   }));
   expect(layout.summaryBottom).toBeLessThanOrEqual(layout.chartTop);
   await page.locator(".attribution-cause-disclosure > summary").focus();
@@ -721,7 +733,7 @@ test("attribution research review captures evidence hierarchy across desktop app
   if (phase) await mkdir(output, { recursive: true });
   const fixture = fixtureCase("synthetic-s1-s6-complete");
   addWeek8Contracts(fixture, "req-0");
-  const failures = await openFixture(page, fixture, "attribution");
+  const failures = await openFixture(page, fixture, "execution#request-evidence");
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const width of [1100, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
@@ -730,7 +742,7 @@ test("attribution research review captures evidence hierarchy across desktop app
       await page.reload({ waitUntil: "domcontentloaded" });
       await expect(page.locator(".evidence-strip")).toContainText("synthetic-s1-s6-complete");
       await page.getByRole("button", { name: /尾延迟归因/ }).click();
-      await expect(page.locator(".execution-chart svg")).toHaveCount(1);
+      await expect(page.locator("#request-evidence .execution-chart svg")).toHaveCount(1);
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
       if (phase)
         await page.screenshot({ path: path.join(output, `attribution-${width}-${appearance}.png`), fullPage: true });
@@ -765,13 +777,30 @@ test("fabric pagination retains exact report pointers and keyboard access in Eng
     dominant_phase_id: undefined,
   }));
   delete summary.dominant_fabric_backpressure_domain_id;
-  const failures = await openFixture(page, fixture, "fabric");
+  const failures = await openFixture(page, fixture, "metrics#communication");
   await page.setViewportSize({ width: 1100, height: 900 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect(page.locator(".fabric-hotspot-panel")).toContainText("主要通信瓶颈信息不完整");
   await expect(page.locator(".fabric-domain-table tbody tr")).toHaveCount(25);
   await expect(page.locator(".fabric-request-table tbody tr")).toHaveCount(25);
   await expect(page.locator(".domain-card")).toHaveCount(0);
+  const selected = page.locator(".fabric-priority-row").nth(1);
+  await selected.focus();
+  await page.keyboard.press("Enter");
+  await expect(selected).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".fabric-domain-inspector h2")).toHaveText("domain-1");
+  const inspectorLink = await page
+    .locator(".fabric-domain-inspector a.artifact-evidence-link")
+    .first()
+    .getAttribute("href");
+  expect(new URL(inspectorLink, "http://tilesim.local").searchParams.get("evidence_pointer")).toBe(
+    "/system_summary/fabric_domain_utilization/1",
+  );
+  await page.getByRole("link", { name: "查看全部通信域详情" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#fabric-all-domains")).toBeFocused();
+  await expect(page.locator(".domain-card").first()).toBeVisible();
+  await page.keyboard.press("Enter");
   const domainNext = page.getByRole("navigation", { name: "通信范围明细分页" }).getByRole("button", { name: "下一页" });
   await domainNext.focus();
   await page.keyboard.press("Enter");
@@ -783,14 +812,19 @@ test("fabric pagination retains exact report pointers and keyboard access in Eng
   );
   expect(evidenceUrl.searchParams.get("evidence_pointer")).toBe("/system_summary/fabric_domain_utilization/25");
   expect(evidenceUrl.searchParams.get("evidence_sha")).toMatch(/^[a-f0-9]{64}$/);
-  const panel = page.locator(".analysis-visualization-stack .visualization-panel").first();
-  await panel.locator(".visualization-data > summary").click();
+  await page.locator(".fabric-visualization-disclosure > summary").click();
+  const panel = page.locator("#communication .analysis-visualization-stack .visualization-panel").first();
+  await panel.locator(".visualization-view-toggle").click();
   await expect(panel.locator("tbody tr")).toHaveCount(25);
   await expect(panel.locator(".visualization-table-scroll")).toHaveCSS("animation-name", "none");
   await panel.locator(".record-pager button").last().click();
   await expect(panel.locator("tbody tr").first()).toContainText("domain-25");
-  await expect(panel.locator("tbody tr").first()).toContainText("metrics:/system_summary/fabric_domain_utilization/25");
-  await panel.locator(".visualization-data > summary").click();
+  const tableTarget = new URL(
+    await panel.locator("tbody tr").first().getByRole("link").getAttribute("href"),
+    page.url(),
+  );
+  expect(tableTarget.href).toBe(evidenceUrl.href);
+  await panel.locator(".visualization-view-toggle").click();
   await expect(panel.locator("tbody tr")).toHaveCount(0);
   await expect(panel.locator(".execution-chart svg")).toHaveCount(1);
   await page.getByRole("button", { name: "切换到英文" }).click();
@@ -802,7 +836,7 @@ test("fabric pagination retains exact report pointers and keyboard access in Eng
     if (appearance === "dark") await page.getByRole("button", { name: /Switch to dark/ }).click();
     expect(
       await page
-        .locator(".visualization-panel")
+        .locator("#communication .visualization-panel")
         .first()
         .evaluate((element) => getComputedStyle(element).transitionProperty),
     ).not.toContain("background-color");
@@ -823,21 +857,26 @@ test("fabric review preserves readable evidence across desktop widths and appear
   if (phase) await mkdir(output, { recursive: true });
   const fixture = fixtureCase("synthetic-s1-s6-complete");
   addWeek8Contracts(fixture, "req-0");
-  const failures = await openFixture(page, fixture, "fabric");
+  const failures = await openFixture(page, fixture, "metrics#communication");
   await page.emulateMedia({ reducedMotion: "no-preference" });
   for (const width of [1100, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     for (const appearance of ["light", "dark"]) {
       await page.evaluate((mode) => localStorage.setItem("tilesim-web.appearance.v1", mode), appearance);
       await page.reload({ waitUntil: "networkidle" });
-      await expect(page.locator(".analysis-visualization-stack .execution-chart svg")).toHaveCount(2, {
+      await expect(page.locator("#communication")).toBeInViewport();
+      await expect(page.locator(".fabric-priority-row").first()).toBeVisible();
+      await expect(page.locator("#communication .analysis-visualization-stack")).toHaveCount(0);
+      if (phase === "after") await page.screenshot({ path: path.join(output, `priority-${width}-${appearance}.png`) });
+      await page.locator(".fabric-visualization-disclosure > summary").click();
+      await expect(page.locator("#communication .analysis-visualization-stack .execution-chart svg")).toHaveCount(2, {
         timeout: 15_000,
       });
       if (phase)
         await page.screenshot({ path: path.join(output, `fabric-${width}-${appearance}.png`), fullPage: true });
       if (phase !== "before") {
-        await expect(page.locator(".visualization-table-scroll")).toHaveCount(0);
-        await expect(page.locator(".visualization-boundary")).toHaveCount(2);
+        await expect(page.locator("#communication .visualization-table-scroll")).toHaveCount(0);
+        await expect(page.locator("#communication .visualization-boundary")).toHaveCount(2);
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       }
@@ -962,6 +1001,7 @@ test("workflow controls remain keyboard accessible in English and both appearanc
         await expect(packageButton).toHaveAttribute("aria-pressed", "true");
         await expect(page.locator(".trace-evidence-fields")).toContainText("real_trace");
         await expect(page.locator("button.run-submit")).toBeDisabled();
+        await expect(page.locator("#submit-readiness")).toHaveText("Select a trace package available for submission");
         await expect(page.locator(".trace-integrity-scope")).toHaveText(
           "Integrity checks do not establish calibration or validation.",
         );
@@ -1562,6 +1602,7 @@ async function installFixtureApi(
     evidenceAgentConfigured = false,
     evidenceAgentHandler = null,
     tracePackageRunHandler = null,
+    capabilities = f8Capabilities,
     agentOrchestrationSnapshot = null,
   } = {},
 ) {
@@ -1679,7 +1720,7 @@ async function installFixtureApi(
         model_ids: ["llama3-8b"],
       };
     } else if (path === "/api/capabilities") {
-      payload = f8Capabilities;
+      payload = capabilities;
     } else if (path === "/api/experiment-schema") {
       payload = createF8ExperimentDescriptor();
     } else if (path.startsWith("/api/templates/")) {
@@ -1811,7 +1852,8 @@ async function installFixtureApi(
   });
 }
 
-async function openFixture(page, fixture, view = "execution", apiOptions = {}) {
+async function openFixture(page, fixture, destination = "execution", apiOptions = {}) {
+  const [view, section] = destination.split("#");
   const browserFailures = [];
   page.on("console", (message) => {
     if (message.type() === "error" && !message.text().startsWith("Failed to load resource:")) {
@@ -1842,7 +1884,7 @@ async function openFixture(page, fixture, view = "execution", apiOptions = {}) {
         : view === "evidence_agent"
           ? "evidence-agent"
           : view;
-  await page.goto(`/${path}?run=${runId}`, { waitUntil: "commit" });
+  await page.goto(`/${path}?run=${runId}${section ? `#${section}` : ""}`, { waitUntil: "commit" });
   await expect(page.locator('.app-shell[data-app-ready="true"]')).toBeVisible({ timeout: 30000 });
   if (view === "experiment") {
     await expect(page.locator("fieldset.experiment-page-lock")).toBeVisible({ timeout: 30000 });
@@ -1863,6 +1905,12 @@ async function expectNoUnexpectedTextOverflow(page) {
         }
         const style = getComputedStyle(element);
         if (style.clip !== "auto") return false;
+        if (
+          element.matches(".page-run") &&
+          style.textOverflow === "ellipsis" &&
+          element.title === element.textContent.trim()
+        )
+          return false;
         if (["auto", "scroll"].includes(style.overflowX)) return false;
         return element.scrollWidth > element.clientWidth + 1;
       })
@@ -1954,7 +2002,7 @@ test("runtime evidence fixture stays lazy, paged, run-bound, and deep-linkable",
 test("synthetic evidence view is stable, accessible, and field-complete", async ({ page }, testInfo) => {
   const fixture = fixtureCase("synthetic-s1-s6-complete");
   const browserFailures = await openFixture(page, fixture);
-  await expect(page.getByRole("heading", { name: "请求执行路线" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "执行与资源", level: 2 })).toBeVisible();
   await expect(page.locator(".flow-node")).toHaveCount(7);
   await expect(page.locator(".execution-current-selection")).toHaveCount(0);
   await expect(page.locator(".run-bound-evidence-panel")).toHaveCount(0);
@@ -1971,14 +2019,21 @@ test("synthetic evidence view is stable, accessible, and field-complete", async 
   await page.locator(".flow-node--fabric").click();
   await expect(page.locator(".layer-visualizations .visualization-panel")).toHaveCount(2);
   await expect(page.locator(".layer-visualizations .visualization-empty")).toHaveCount(0);
-  await expect(page.locator(".visualization-panel > footer").first()).toContainText("request_fabric_contributions");
-  await expect(page.locator(".evidence-warning")).toContainText("查看为什么结果受限");
+  const contribution = page
+    .locator(".layer-visualizations .visualization-panel")
+    .filter({ hasText: "请求级 Fabric 时间构成" });
+  await contribution.getByRole("button", { name: "显示表格" }).click();
+  const rowLink = contribution.getByRole("row").filter({ hasText: "req-0" }).getByRole("link");
+  await expect(rowLink).toBeVisible();
+  const target = new URL(await rowLink.getAttribute("href"), page.url());
+  expect(target.searchParams.get("evidence_pointer")).toBe("/system_summary/request_fabric_contributions/0");
+  await expect(page.getByText("证据范围受限", { exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     await page.evaluate(() => document.documentElement.clientWidth),
   );
 
   await page.getByRole("button", { name: "原始证据", exact: true }).click();
-  await expect(page.locator(".json-artifact-panel")).toHaveAttribute("open", "");
+  await expect(page.locator("header[data-help-anchor='raw_evidence-open']")).toBeVisible();
   await page.locator(".json-artifact-panel select").selectOption("metrics");
   await expect(page.locator(".json-artifact-meta")).toContainText("Worker 已索引");
   await page.locator(".json-artifact-panel select").evaluate((select) => {
@@ -1999,12 +2054,38 @@ test("synthetic evidence view is stable, accessible, and field-complete", async 
   await page.keyboard.press("Tab");
   expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("BODY");
   expect(browserFailures).toEqual([]);
-  await page.getByRole("button", { name: "执行过程", exact: true }).click();
+  await page.getByRole("button", { name: "执行与资源", exact: true }).click();
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(page).toHaveScreenshot(`synthetic-evidence-${testInfo.project.name}.png`, { fullPage: true });
 });
 
-test("semantic glossary stays bilingual and traceable across the five primary result pages", async ({ page }) => {
+test("validation scope leads to the reported gap in the same run", async ({ page }) => {
+  const fixture = fixtureCase("synthetic-s1-s6-complete");
+  fixture.reports.validation.claim_scope_summary = "Only the reported synthetic workload is covered.";
+  const failures = await openFixture(page, fixture, "validation");
+  const scope = page.locator('[data-help-anchor="validation-scope"]');
+  await expect(scope).toContainText(fixture.reports.validation.claim_scope_summary);
+  await expect(scope.locator('[data-help-anchor="validation-gaps"] dd')).toHaveText("1");
+  for (const width of [1180, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(scope.locator("h2")).toBeInViewport();
+    await expectNoUnexpectedTextOverflow(page);
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations.filter((item) => ["serious", "critical"].includes(item.impact))).toEqual([]);
+    if (width === 1180) await page.getByRole("button", { name: "切换到深色模式" }).click();
+  }
+  const gaps = page.locator(".gap-panel");
+  await expect(gaps).toBeHidden();
+  await page.locator(".validation-evidence-disclosure > summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(gaps).toBeVisible();
+  await gaps.getByRole("link").click();
+  await expect(page).toHaveURL(/raw-evidence\?run=run-fixture-f1&evidence_artifact=validation/);
+  await expect(page.locator(".artifact-evidence-target")).toContainText("/open_gaps/0");
+  expect(failures).toEqual([]);
+});
+
+test("glossary stays bilingual across execution, performance and validation", async ({ page }) => {
   const fixture = fixtureCase("synthetic-s1-s6-complete");
   fixture.reports.validation.trace_provenance.trace_kind = "future_trace_kind";
   fixture.reports.metrics.trace_provenance.trace_kind = "future_trace_kind";
@@ -2017,43 +2098,50 @@ test("semantic glossary stays bilingual and traceable across the five primary re
   await expect(provenance).toContainText("输入来源模式");
   await expect(provenance).toContainText("人工生成 Trace");
   await expect(provenance).toContainText("由生成器产生，不是真实采集");
-  await expect(provenance).toContainText("技术字段：source_mode = synthetic_trace");
+  await expect(provenance).not.toContainText("技术字段：source_mode = synthetic_trace");
   await expect(provenance).toContainText("未识别值");
-  await expect(provenance).toContainText("trace_kind = future_trace_kind");
+  await expect(provenance).not.toContainText("trace_kind = future_trace_kind");
 
   await page.getByRole("button", { name: "切换到英文" }).click();
   await expect(provenance).toContainText("Input source mode");
   await expect(provenance).toContainText("Synthetic trace");
-  await expect(provenance).toContainText("Technical field: source_mode = synthetic_trace");
+  await expect(provenance).not.toContainText("Technical field: source_mode = synthetic_trace");
   await expect(provenance).not.toContainText("source mode = synthetic trace");
 
   await page.goto(`/metrics?run=${runId}`, { waitUntil: "domcontentloaded" });
-  const metricsDetails = page.locator(".visualization-data").first();
-  await metricsDetails.locator("summary").click();
-  await expect(metricsDetails).toContainText("Field presentation method");
-  await expect(metricsDetails).toContainText("Technical field: derivation = unit_conversion");
+  const metricsDetails = page.locator(".visualization-panel").first();
+  await metricsDetails.getByRole("button", { name: "Show table" }).click();
+  await expect(metricsDetails.getByRole("table")).toBeVisible();
+  await expect(metricsDetails).not.toContainText("Technical field: derivation = unit_conversion");
 
-  await page.goto(`/fabric?run=${runId}`, { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "View communication bottlenecks", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/metrics\\?run=${runId}#communication$`));
   await expect(page.getByRole("heading", { name: "Longest communication wait" })).toBeVisible();
-  const fabricDetails = page.locator(".visualization-data").first();
-  await fabricDetails.locator("summary").click();
-  await expect(fabricDetails).toContainText("Field presentation method");
+  await page.locator(".fabric-visualization-disclosure > summary").click();
+  const fabricDetails = page.locator("#communication .visualization-panel").first();
+  await fabricDetails.getByRole("button", { name: "Show table" }).click();
+  await expect(fabricDetails.getByRole("table")).toBeVisible();
 
-  await page.goto(`/attribution?run=${runId}`, { waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("button", { name: "View communication bottlenecks", exact: true })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  await page.getByRole("button", { name: "View slow-request causes", exact: true }).click();
+  await expect(page).toHaveURL(/\/execution\?.*#request-evidence$/);
   await page.getByRole("button", { name: "Tail-latency attribution" }).click();
   await expect(page.locator(".attribution-ranking-panel")).toContainText(
-    "Backend original: Fixture queue contribution.",
+    "Queueing-wait contribution reported by the fixture.",
   );
   await page.locator(".attribution-cause-disclosure summary").click();
   await expect(page.locator(".cause-chain")).toContainText("Runtime batching wait");
-  await expect(page.locator(".cause-chain")).toContainText("cause_code = runtime_batching_delay");
-  await expect(page.locator(".cause-chain")).toContainText("Backend original: Request waited before its first batch.");
+  await expect(page.locator(".cause-chain")).not.toContainText("cause_code = runtime_batching_delay");
+  await expect(page.locator(".cause-chain")).toContainText("waited before its first batch");
 
   await page.goto(`/validation?run=${runId}`, { waitUntil: "domcontentloaded" });
   await expect(page.locator(".provenance-grid")).toContainText("Input source mode");
   await expect(page.locator(".provenance-grid")).toContainText("Calibration level");
-  await expect(page.locator(".provenance-grid")).toContainText("Allowed claim scope");
-  await expect(page.locator(".provenance-grid")).toContainText("Technical field: calibration_level = uncalibrated");
+  await expect(page.locator(".validation-claim")).toContainText("Allowed claim scope");
+  await expect(page.locator(".provenance-grid")).not.toContainText("Technical field: calibration_level = uncalibrated");
   await expect(page.locator("html")).toHaveAttribute("data-appearance", "dark");
   await expectNoUnexpectedTextOverflow(page);
   const sourceHelp = page.locator(".provenance-grid article").first().locator(".inline-help__trigger");
@@ -2075,21 +2163,39 @@ test("semantic glossary stays bilingual and traceable across the five primary re
   expect(browserFailures).toEqual([]);
 });
 
+for (const [legacy, destination, section, evidence] of [
+  ["fabric", "metrics", "communication", ".fabric-request-table"],
+  ["attribution", "execution", "request-evidence", ".run-bound-evidence-panel"],
+]) {
+  test(`legacy /${legacy} deep link preserves the run and request in /${destination}`, async ({ page }) => {
+    const fixture = fixtureCase("synthetic-s1-s6-complete");
+    addWeek8Contracts(fixture, "req-0");
+    await installFixtureApi(page, fixture);
+    const query = `?run=${runId}&evidence_request=req-0`;
+    await page.goto(`/${legacy}${query}`);
+    await expect(page).toHaveURL(`/${destination}${query}#${section}`);
+    await expect(page.locator(`#${section} ${evidence}`)).toContainText("req-0");
+    await expect(page.getByRole("navigation", { name: "主导航" }).locator('[aria-current="page"]')).toHaveText(
+      destination === "metrics" ? "性能与瓶颈" : "执行与资源",
+    );
+  });
+}
+
 test("desktop routes preserve run deep links and browser history", async ({ page }) => {
   const fixture = fixtureCase("synthetic-s1-s6-complete");
   const browserFailures = await openFixture(page, fixture, "execution");
   await expect(page.locator(".evidence-strip")).toContainText("synthetic-s1-s6-complete");
   await expect(page).toHaveURL(new RegExp(`/execution\\?run=${runId}$`));
-  await page.getByRole("button", { name: /性能指标/ }).click();
+  await page.getByRole("button", { name: "性能与瓶颈", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/metrics\\?run=${runId}$`));
-  await expect(page.getByRole("heading", { name: "请求级结果" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "请求表现" })).toBeVisible();
 
   await page.goBack();
   await expect(page).toHaveURL(new RegExp(`/execution\\?run=${runId}$`));
-  await expect(page.getByRole("heading", { name: "请求执行路线" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "执行与资源", level: 2 })).toBeVisible();
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page).toHaveURL(new RegExp(`/execution\\?run=${runId}$`));
-  await expect(page.getByRole("heading", { name: "请求执行路线" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "执行与资源", level: 2 })).toBeVisible();
   expect(browserFailures).toEqual([]);
 });
 
@@ -2104,7 +2210,7 @@ test("F6B request evidence stays run-bound across peer resources and S7-S9 pages
   });
   fixture.reports.tail.explained_entity.id = longRequestId;
   addWeek8Contracts(fixture, longRequestId);
-  const browserFailures = await openFixture(page, fixture, "attribution");
+  const browserFailures = await openFixture(page, fixture, "execution#request-evidence");
 
   const panel = page.locator(".run-bound-evidence-panel");
   await expect(panel.getByRole("heading", { name: "请求证据链" })).toBeVisible();
@@ -2125,17 +2231,22 @@ test("F6B request evidence stays run-bound across peer resources and S7-S9 pages
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(page).toHaveScreenshot(`request-evidence-${testInfo.project.name}.png`, { fullPage: true });
 
-  await panel.getByRole("link", { name: "执行过程" }).click();
+  const toggle = page.getByRole("button", { name: "查看证据链", exact: true });
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await toggle.press("Enter");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(page).toHaveURL(/\/execution\?/);
   expect(new URL(page.url()).searchParams.get("run")).toBe(runId);
   expect(new URL(page.url()).searchParams.get("evidence_request")).toBe(longRequestId);
-  await expect(page.getByRole("heading", { name: "请求执行路线" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "执行与资源", level: 2 })).toBeVisible();
 
-  await page.getByRole("button", { name: /^性能指标$/ }).click();
+  await page.getByRole("button", { name: "性能与瓶颈", exact: true }).click();
   await expect(page.locator(".run-bound-evidence-panel")).toHaveCount(0);
   await page.getByRole("button", { name: /^结果可信度$/ }).click();
   await expect(page.locator(".run-bound-evidence-panel")).toHaveCount(0);
-  await page.getByRole("button", { name: /^慢请求原因$/ }).click();
+  await page.getByRole("button", { name: "性能与瓶颈", exact: true }).click();
+  await page.getByRole("button", { name: `联动请求 ${longRequestId}`, exact: true }).click();
+  await expect(page).toHaveURL(/\/execution\?.*#request-evidence$/);
   await expect(page.locator(".run-bound-evidence-panel")).toHaveCount(1);
   await expect(page.locator(".run-bound-evidence-panel select")).toHaveValue(longRequestId);
 
@@ -2435,9 +2546,9 @@ test("Week 7 evidence chain exposes calibration, lineage, and deterministic orch
   await expect(page.getByText("H100")).toBeVisible();
   await expectNoUnexpectedTextOverflow(page);
 
-  await page.getByRole("button", { name: /性能指标/ }).click();
+  await page.getByRole("button", { name: "性能与瓶颈", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/metrics\\?run=${runId}$`));
-  await expect(page.getByRole("heading", { name: "请求级结果" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "请求表现" })).toBeVisible();
   await page.getByRole("button", { name: /校准与追踪/ }).click();
   await expect(page).toHaveURL(/\/evidence-lab$/);
   await expect(page.getByRole("heading", { name: "离线校准工作流" })).toBeVisible();
@@ -2484,7 +2595,8 @@ test("hash-bound evidence links locate JSON Pointers and survive reload", async 
   await expect(page.getByRole("heading", { name: "原始证据", exact: true, level: 1 })).toBeVisible();
   await expect(page.getByRole("button", { name: "原始证据", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(page.locator(".execution-view")).toHaveCount(0);
-  await expect(page.locator(".json-artifact-panel")).toHaveAttribute("open", "");
+  await expect(page.locator("header[data-help-anchor='raw_evidence-open']")).toBeVisible();
+  await expect(page.locator(".json-artifact-meta")).toContainText("SHA-256");
   await expect(page.locator(".artifact-evidence-target")).toContainText("/summary/throughput_requests_per_second");
   await expect(page.locator(".artifact-virtual-line--active")).toContainText("throughput_requests_per_second");
 
@@ -2498,18 +2610,23 @@ test("hash-bound evidence links locate JSON Pointers and survive reload", async 
   await expect(page.locator(".artifact-virtual-line--active")).toContainText("throughput_requests_per_second");
 
   await page.getByRole("button", { name: /结果可信度/ }).click();
+  const details = page.locator(".validation-evidence-disclosure");
+  await expect(details).not.toHaveAttribute("open", "");
+  await details.locator(":scope > summary").focus();
+  await page.keyboard.press("Enter");
   await expect(page.locator(".validation-disclosure").first()).not.toHaveAttribute("open", "");
   await page.locator(".validation-disclosure").filter({ hasText: "逐项验证记录" }).locator("summary").click();
   await expect(page.locator(".check-row .artifact-evidence-link").first()).toBeVisible();
   await expectNoUnexpectedTextOverflow(page);
-  await page.getByRole("button", { name: /慢请求原因/ }).click();
+  await page.getByRole("button", { name: "性能与瓶颈", exact: true }).click();
+  await page.getByRole("button", { name: "查看慢请求原因", exact: true }).click();
   await page.getByRole("button", { name: "尾延迟归因", exact: true }).click();
   await expect(page.locator(".ranking-row .artifact-evidence-link")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "归因守恒与传播审计" })).toBeVisible();
   await expect(page.locator(".attribution-audit-grid")).toHaveCount(0);
   await page.locator(".attribution-audit > summary").focus();
   await page.keyboard.press("Enter");
-  await expect(page.locator(".attribution-audit")).toContainText("partial_attribution");
+  await expect(page.locator(".attribution-audit-grid")).toContainText("部分归因证据");
   await expect(page.locator(".attribution-audit")).toContainText("required_propagation_node_missing_or_unresolved");
   await expectNoUnexpectedTextOverflow(page);
 
@@ -2524,6 +2641,28 @@ test("hash-bound evidence links locate JSON Pointers and survive reload", async 
   expect(browserFailures).toEqual([]);
 });
 
+test("execution shows a single reported note alongside its trace boundary", async ({ page }, testInfo) => {
+  const fixture = fixtureCase("synthetic-s1-s6-complete");
+  const stage = fixture.reports.execution_envelope.stages.find((item) => item.subsystem === "S1");
+  stage.detail = "Scheduler note from the imported report.";
+  const failures = await openFixture(page, fixture);
+  const detail = page.locator(".execution-detail-disclosure");
+  if (!(await detail.evaluate((element) => element.open))) await detail.locator(":scope > summary").click();
+  const section = page.locator(".layer-context-disclosure");
+  await section.locator("summary").first().focus();
+  await page.keyboard.press("Enter");
+  await expect(section).toContainText(stage.detail);
+  await expect(section).not.toContainText("本次报告没有提供说明。");
+  await expect(section).toContainText("独立 canonical trace");
+  await expect(page.locator(".layer-status-summary a").first()).toHaveAttribute("href", /raw-evidence/);
+  for (const appearance of ["light", "dark"]) {
+    if (appearance === "dark") await page.getByRole("button", { name: "切换到深色模式" }).click();
+    await section.scrollIntoViewIfNeeded();
+    await section.screenshot({ path: testInfo.outputPath(`execution-notes-${appearance}.png`) });
+  }
+  expect(failures).toEqual([]);
+});
+
 test("raw evidence is a standalone workspace tool, while execution remains focused", async ({ page }) => {
   const fixture = fixtureCase("synthetic-s1-s6-complete");
   const browserFailures = await openFixture(page, fixture, "execution");
@@ -2533,7 +2672,8 @@ test("raw evidence is a standalone workspace tool, while execution remains focus
 
   await page.getByRole("button", { name: "原始证据", exact: true }).click();
   await expect(page).toHaveURL(/\/raw-evidence\?run=run-fixture-f1$/);
-  await expect(page.locator(".json-artifact-panel")).toHaveAttribute("open", "");
+  await expect(page.locator("header[data-help-anchor='raw_evidence-open']")).toBeVisible();
+  await expect(page.locator(".json-artifact-panel > summary")).toHaveCount(0);
   await expect(page.locator(".artifact-virtual-viewer")).toBeVisible();
   await expectNoUnexpectedTextOverflow(page);
   await page.setViewportSize({ width: 1100, height: 900 });
@@ -2546,7 +2686,7 @@ test("raw evidence is a standalone workspace tool, while execution remains focus
 test("demo metrics remains inspectable after lossless integer normalization", async ({ page }) => {
   await page.goto("/raw-evidence", { waitUntil: "domcontentloaded" });
   const panel = page.locator(".json-artifact-panel");
-  await expect(panel).toHaveAttribute("open", "");
+  await expect(panel.locator("header[data-help-anchor='raw_evidence-open']")).toBeVisible();
   await panel.locator("select").selectOption("metrics");
   await expect(panel.locator(".artifact-virtual-viewer")).toBeVisible();
   await expect(panel.locator(".json-artifact-meta")).toContainText("Worker 已索引");
@@ -2556,23 +2696,56 @@ test("demo metrics remains inspectable after lossless integer normalization", as
   await expect(panel.locator(".artifact-virtual-line--active")).toContainText('"record_count": 49');
 });
 
+test("replay puts stage selection and its run-bound evidence on the timeline", async ({ page }, testInfo) => {
+  const fixture = fixtureCase("synthetic-s1-s6-complete");
+  Object.assign(fixture.reports.execution_envelope, executionReplayEnvelopeFixture, {
+    run_id: runId,
+    evidence_refs: [],
+  });
+  const failures = await openFixture(page, fixture, "replay");
+  const player = page.locator(".execution-replay-panel");
+  await expect(player.locator(".replay-summary")).not.toHaveAttribute("open", "");
+  const stage = player.locator(".replay-marker--stage").first();
+  await stage.focus();
+  await stage.press("Enter");
+  const details = player.locator(".replay-details");
+  await expect(details.getByRole("heading")).toHaveText(await stage.getAttribute("aria-label"));
+  const evidence = details.getByRole("link", { name: "查看阶段证据" });
+  await expect(evidence).toBeVisible();
+  const target = new URL(await evidence.getAttribute("href"), page.url());
+  const envelope = artifactManifestEntries(fixture).find((entry) => entry.artifact_id === "execution-envelope");
+  expect(target.searchParams.get("run")).toBe(runId);
+  expect(target.searchParams.get("evidence_artifact")).toBe("execution-envelope");
+  expect(target.searchParams.get("evidence_sha")).toBe(envelope.sha256);
+  expect(target.searchParams.get("evidence_pointer")).toBe("/stages/0");
+  const overview = player.getByRole("tab", { name: "执行概览" });
+  await overview.press("ArrowRight");
+  await expect(player.getByRole("tab", { name: "集合通信" })).toBeFocused();
+  await player.getByRole("tab", { name: "集合通信" }).press("Home");
+  await expect(overview).toHaveAttribute("aria-selected", "true");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath("replay-overview.png") });
+  expect(failures).toEqual([]);
+});
+
 test("analysis charts keep complete tables and bind selected points to the current run artifact identity", async ({
   page,
-}) => {
+}, testInfo) => {
   const fixture = fixtureCase("synthetic-s1-s6-complete");
   const browserFailures = await openFixture(page, fixture, "metrics");
   const panel = page.locator(".visualization-panel").filter({ hasText: "请求延迟比较" }).first();
   await expect(panel.locator(".visualization-reading-protocol")).toHaveCount(0);
-  await expect(panel.locator(".visualization-title-line .inline-help__bubble")).toContainText("TTFT");
+  await expect(panel.locator(".visualization-title-line .inline-help__bubble")).toContainText("首次响应");
   await expect(panel.locator(".execution-chart svg")).toBeVisible();
-  await panel.locator(".visualization-data > summary").click();
+  await panel.screenshot({ path: testInfo.outputPath("latency-chart.png") });
+  await panel.getByRole("button", { name: "显示表格" }).click();
   await expect(panel.locator(".visualization-table-scroll tbody tr")).toHaveCount(
     fixture.reports.metrics.request_metrics.length,
   );
-  await expect(panel.locator(".visualization-contract")).toContainText("unit_conversion");
+  await expect(panel).not.toContainText(/查看数据与证据|字段范围|metrics:\/|技术字段|unit_conversion|status =/);
   // The fixture does not report a TTFT sample. The UI must preserve that
   // unavailable state instead of rendering a fabricated zero.
-  await expect(panel.locator(".visualization-table-scroll")).toContainText("sample_unavailable");
+  await expect(panel.locator(".visualization-table-scroll")).toContainText("不可用");
 
   // Missing samples are intentionally not clickable chart marks. Use the
   // authoritative row evidence link to verify run/artifact identity instead.
@@ -2586,6 +2759,63 @@ test("analysis charts keep complete tables and bind selected points to the curre
   expect(target.searchParams.get("evidence_pointer")).toBe("/request_metrics/0");
   await expectNoUnexpectedTextOverflow(page);
   expect(browserFailures).toEqual([]);
+});
+
+test("reported latency and activity labels are legible in both appearances", async ({ page }, testInfo) => {
+  const fixture = fixtureCase("synthetic-s1-s6-complete");
+  const metrics = fixture.reports.metrics;
+  const request = metrics.request_metrics[0];
+  metrics.request_metrics = [
+    {
+      ...request,
+      request_id: "request-A",
+      has_ttft_sample: true,
+      ttft_ps: 34000000,
+      has_tpot_sample: true,
+      tpot_ps: 6000000,
+      has_end_to_end_latency_sample: true,
+      end_to_end_latency_ps: 92000000,
+    },
+    {
+      ...request,
+      request_id: "request-B",
+      has_ttft_sample: false,
+      has_tpot_sample: true,
+      tpot_ps: 8000000,
+      has_end_to_end_latency_sample: true,
+      end_to_end_latency_ps: 120000000,
+    },
+  ];
+  metrics.system_summary.device_metrics = [
+    { device_id: "GPU-A", active_time_ratio: 0.625 },
+    { device_id: "GPU-B", active_time_ratio: 0 },
+    { device_id: "GPU-C" },
+  ];
+  const failures = await openFixture(page, fixture, "metrics");
+  const latency = page
+    .locator(".visualization-panel")
+    .filter({ has: page.getByRole("heading", { name: "请求延迟比较" }) });
+  const activity = page
+    .locator(".visualization-panel")
+    .filter({ has: page.getByRole("heading", { name: "设备活动占比" }) });
+  await page.locator(".metrics-device-summary > summary").click();
+  for (const theme of ["light", "dark"]) {
+    if (theme === "dark") await page.getByRole("button", { name: "切换到深色模式" }).click();
+    await expect(latency.locator("svg text", { hasText: /^34 µs$/ })).toBeVisible();
+    await expect(activity.locator("svg text", { hasText: /^62.5%$/ })).toBeVisible();
+    const selected = await page
+      .locator(".nav-link.active")
+      .evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]);
+    expect(contrastRatio(...selected)).toBeGreaterThanOrEqual(7);
+    for (const [name, panel] of [
+      ["latency", latency],
+      ["activity", activity],
+    ]) {
+      await panel.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
+      await panel.screenshot({ path: testInfo.outputPath(`${name}-${theme}.png`) });
+    }
+  }
+  expect(failures).toEqual([]);
 });
 
 test("S0-S6 attribution chart and S7-S9 output records remain visibly partitioned", async ({ page }) => {
@@ -2603,12 +2833,16 @@ test("S0-S6 attribution chart and S7-S9 output records remain visibly partitione
     },
     { attribution_id: "output-s9", rank: 4, subsystem: "S9", component_code: "output", score_ps: 1, share: 0.1 },
   );
-  const browserFailures = await openFixture(page, fixture, "attribution");
+  const browserFailures = await openFixture(page, fixture, "execution#request-evidence");
   await page.getByRole("button", { name: "尾延迟归因", exact: true }).click();
-  const causalPanel = page.locator(".visualization-panel").filter({ hasText: "各环节延迟贡献" });
-  await causalPanel.locator(".visualization-data > summary").click();
+  const causalPanel = page.locator("#request-evidence .visualization-panel").filter({ hasText: "各环节延迟贡献" });
+  await causalPanel.locator(".visualization-view-toggle").click();
   await expect(causalPanel.locator(".visualization-table-scroll tbody tr")).toHaveCount(1);
-  await expect(causalPanel.locator(".visualization-table-scroll tbody tr")).toContainText("S6");
+  await expect(causalPanel.locator(".visualization-table-scroll tbody tr")).toContainText("网络与硬件资源模块");
+  await expect(page.locator(".attribution-output-plane")).toBeHidden();
+  await page.locator(".attribution-output-disclosure > summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".attribution-output-plane")).toBeVisible();
   await expect(page.locator(".attribution-output-plane tbody tr")).toHaveCount(3);
   await expect(page.locator(".attribution-output-plane tbody")).toContainText("统一仿真内核模块");
   await expect(page.locator(".attribution-output-plane tbody")).toContainText("校准验证与指标归因模块");
@@ -2635,7 +2869,17 @@ test("Week 6 design space exposes complete candidate evidence without desktop ov
   const fixture = fixtureCase("synthetic-s1-s6-complete");
   const browserFailures = await openFixture(page, fixture, "design_space");
   await expect(page.getByRole("heading", { name: "方案排名" })).toBeVisible();
-  await expect(page.locator(".candidate-detail")).toHaveCount(1);
+  await expect(page.locator(".design-comparison-summary h2")).toHaveText("前沿成员数不可用");
+  await page.getByRole("button", { name: "切换到深色模式" }).click();
+  await page.getByRole("button", { name: "切换到英文" }).click();
+  await expect(page.locator(".design-comparison-summary h2")).toHaveText("Frontier count unavailable");
+  const darkReview = await new AxeBuilder({ page }).analyze();
+  expect(darkReview.violations.filter((item) => ["serious", "critical"].includes(item.impact))).toEqual([]);
+  await page.getByRole("button", { name: "Switch to Chinese" }).click();
+  await expect(page.locator(".candidate-detail")).toHaveCount(0);
+  await page.locator(".candidate-select").first().focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".candidate-detail > summary")).toBeFocused();
   await expect(page.locator(".candidate-detail").first()).toContainText("fixture-manifest#candidate-0");
   await expect(page.locator(".candidate-detail").first()).toContainText("single_deterministic_run");
   await expect(page.locator(".candidate-attribution")).toContainText("Only S6 Fabric parameters are executed.");
@@ -2649,12 +2893,50 @@ test("Week 6 design space exposes complete candidate evidence without desktop ov
   expect(browserFailures).toEqual([]);
 });
 
+test("two comparable design candidates expose both objectives and the selected original record", async ({ page }) => {
+  const fixture = fixtureCase("synthetic-s1-s6-complete");
+  addFormalF7Contracts(fixture);
+  const report = fixture.reports.design_space;
+  const first = report.candidates[0];
+  const second = JSON.parse(
+    JSON.stringify(first)
+      .replaceAll(first.candidate_id, "candidate-second")
+      .replaceAll("/candidates/0", "/candidates/1"),
+  );
+  second.objectives[0].value = 18;
+  second.objectives[1].value = 176;
+  report.candidates.push(second);
+  report.candidate_count = 2;
+  const failures = await openFixture(page, fixture, "design_space");
+  await expect(page.locator(".design-comparison-summary h2")).toHaveText("2 个前沿成员");
+  const chart = page.locator('.visualization-panel[data-chart-kind="scatter"]');
+  await expect(chart.locator("svg").first()).toBeVisible();
+  if (process.env.TILESIM_DESIGN_REVIEW) {
+    await mkdir("runtime/visual-review/after", { recursive: true });
+    await page.screenshot({ path: "runtime/visual-review/after/design-space-formal.png" });
+  }
+  await page.locator(".candidate-select").first().click();
+  await page.locator(".candidate-select").nth(1).click();
+  const detail = page.locator(".candidate-detail");
+  await expect(detail.locator("summary")).toBeFocused();
+  await expect(detail.locator("summary")).toContainText("candidate-second");
+  const objective = detail.locator(".candidate-formal-evidence").first().locator("tbody tr").nth(1);
+  await expect(objective).toContainText("176 requests_per_second");
+  await objective.getByRole("link").click();
+  await expect(page.locator(".artifact-evidence-target")).toContainText("/candidates/1/objectives/1");
+  expect(failures).toEqual([]);
+});
+
 test("F7 formal contract exposes Pareto, artifact-record, knob, and topology evidence", async ({ page }) => {
   const fixture = fixtureCase("synthetic-s1-s6-complete");
   addFormalF7Contracts(fixture);
   const browserFailures = await openFixture(page, fixture, "design_space");
   await expect(page.getByRole("heading", { name: "候选关系与证据记录" })).toBeVisible();
   await expect(page.locator(".f7-formal-summary")).toContainText("pareto-formal-f7");
+  await page.setViewportSize({ width: 1180, height: 900 });
+  await expect(page.locator(".design-comparison-summary h2")).toBeInViewport();
+  await expect(page.locator(".design-comparison-summary h2")).toHaveText("1 个前沿成员");
+  await page.locator(".candidate-select").first().click();
   await expect(page.locator(".candidate-detail").first()).toContainText("backend-formal-f7");
   await expect(page.locator(".candidate-detail").first()).toContainText("9,007,199,254,740,993 ps");
   const objectiveChart = page.locator(".visualization-panel").filter({ hasText: "正式 Objective 候选图" });
@@ -2663,9 +2945,9 @@ test("F7 formal contract exposes Pareto, artifact-record, knob, and topology evi
   await expect(objectiveChart.locator(".visualization-title-line .inline-help__bubble")).toContainText(
     "可配对的正式 objective 不足",
   );
-  await objectiveChart.locator(".visualization-data > summary").click();
-  await expect(objectiveChart.locator(".visualization-table-scroll tbody")).toContainText("pareto_member");
-  await expect(objectiveChart.locator(".visualization-contract")).toContainText("identity");
+  await objectiveChart.locator(".visualization-view-toggle").click();
+  await expect(objectiveChart.locator(".visualization-table-scroll tbody")).toContainText("Pareto 成员");
+  await expect(objectiveChart).not.toContainText("derivation");
   const candidateTargets = await page
     .locator(".candidate-detail a.artifact-evidence-link")
     .evaluateAll((links) => links.map((link) => new URL(link.href).searchParams.get("evidence_pointer")));
@@ -2679,7 +2961,7 @@ test("F7 formal contract exposes Pareto, artifact-record, knob, and topology evi
   const designAxe = await new AxeBuilder({ page }).analyze();
   expect(designAxe.violations.filter((item) => ["serious", "critical"].includes(item.impact))).toEqual([]);
 
-  await page.goto(`/fabric?run=${runId}`);
+  await page.goto(`/metrics?run=${runId}#communication`);
   await expect(page.locator(".fabric-topology-gap")).toContainText("正式契约已验证");
   await expect(page.locator(".domain-card")).toHaveCount(0);
   await page.locator(".fabric-domain-disclosure > summary").focus();
@@ -2696,16 +2978,19 @@ test("F7 formal contract exposes Pareto, artifact-record, knob, and topology evi
   expect(browserFailures).toEqual([]);
 });
 
-test("F7 Fabric view preserves backend order and exact metrics evidence", async ({ page }) => {
+test("F7 communication section preserves backend order and exact metrics evidence", async ({ page }) => {
   const fixture = fixtureCase("synthetic-s1-s6-complete");
   addWeek8Contracts(fixture, "req-0");
-  const browserFailures = await openFixture(page, fixture, "fabric");
-  await expect(page.getByRole("heading", { name: "当前主要通信瓶颈" })).toBeVisible();
+  const browserFailures = await openFixture(page, fixture, "metrics#communication");
+  await expect(page.getByRole("heading", { name: "最长通信等待" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "请求级通信贡献" })).toBeVisible();
-  await expect(page.locator(".analysis-visualization-stack .visualization-panel")).toHaveCount(2);
-  await expect(page.locator(".analysis-visualization-stack .execution-chart svg")).toHaveCount(2);
-  await expect(page.locator(".analysis-visualization-stack .visualization-reading-protocol")).toHaveCount(0);
-  await expect(page.locator(".analysis-visualization-stack .visualization-title-line .inline-help")).toHaveCount(2);
+  await page.locator(".fabric-visualization-disclosure > summary").focus();
+  await page.keyboard.press("Enter");
+  const charts = page.locator("#communication .analysis-visualization-stack");
+  await expect(charts.locator(".visualization-panel")).toHaveCount(2);
+  await expect(charts.locator(".execution-chart svg")).toHaveCount(2);
+  await expect(charts.locator(".visualization-reading-protocol")).toHaveCount(0);
+  await expect(charts.locator(".visualization-title-line .inline-help")).toHaveCount(2);
   await expect(page.locator(".fabric-contract-strip")).not.toHaveAttribute("open", "");
   await expect(page.locator(".fabric-domain-disclosure")).not.toHaveAttribute("open", "");
   await page.locator(".fabric-domain-disclosure summary").focus();
@@ -2732,7 +3017,7 @@ test("F7 Fabric view preserves backend order and exact metrics evidence", async 
   ]);
   expect(targets.every(({ sha }) => /^[a-f0-9]{64}$/.test(sha || ""))).toBe(true);
   expect(new Set(targets.map(({ sha }) => sha)).size).toBe(1);
-  await expect(page.locator(".fabric-topology-gap")).toContainText("artifact_identity_missing");
+  await expect(page.locator(".fabric-topology-gap")).toContainText("产物身份信息缺失");
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations.filter((item) => ["serious", "critical"].includes(item.impact))).toEqual([]);
   await expectNoUnexpectedTextOverflow(page);
@@ -2742,87 +3027,66 @@ test("F7 Fabric view preserves backend order and exact metrics evidence", async 
 test("language switch updates the desktop workspace and survives reload", async ({ page }) => {
   const fixture = fixtureCase("synthetic-s1-s6-complete");
   const browserFailures = await openFixture(page, fixture, "execution");
-  await expect(page.getByRole("heading", { name: "请求执行路线" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "执行与资源", level: 2 })).toBeVisible();
 
+  await expect(page.locator(".execution-view > :first-child")).toHaveClass(/execution-map-panel/);
+  await page.locator(".execution-detail-disclosure > summary").click();
+  await expect(page.locator(".execution-detail-disclosure")).not.toHaveAttribute("open", "");
+  const fabricStage = page.locator(".flow-node--fabric");
+  await fabricStage.focus();
+  await page.keyboard.press("Enter");
+  await expect(fabricStage).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#execution-layer-detail")).toBeVisible();
   await page.getByRole("button", { name: "切换到英文" }).click();
-  await expect(page.getByRole("heading", { name: "Request execution path" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Execution and resources", level: 2 })).toBeVisible();
   await expect(page.getByRole("button", { name: "Switch to Chinese" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await page.getByRole("button", { name: /Performance metrics/ }).click();
-  await expect(page.getByRole("heading", { name: "Per-request results" })).toBeVisible();
+  await page.getByRole("button", { name: "Performance and bottlenecks", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Request performance" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Request latency comparison" })).toBeVisible();
   await expect(page.locator(".visualization-reading-protocol")).toHaveCount(0);
-  await expect(page.locator(".visualization-title-line .inline-help__bubble").first()).toContainText("TTFT");
+  await expect(page.locator(".visualization-title-line .inline-help__bubble").first()).toContainText("first response");
   await page.getByRole("button", { name: /Result confidence/ }).click();
-  await expect(page.getByRole("heading", { name: "Simulation detail actually used by each stage" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Supporting evidence", exact: true })).toBeVisible();
   await page.locator(".new-run-button").click();
   await expect(page.getByRole("heading", { name: "Review and run" })).toBeVisible();
-  await page.getByRole("button", { name: /Execution flow/ }).click();
-  await expect(page.getByRole("heading", { name: "Request execution path" })).toBeVisible();
+  await page.getByRole("button", { name: "Execution and resources", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Execution and resources", level: 2 })).toBeVisible();
 
   await page.reload({ waitUntil: "domcontentloaded" });
-  await expect(page.getByRole("heading", { name: "Request execution path" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Execution and resources", level: 2 })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expectNoUnexpectedTextOverflow(page);
 
   await page.getByRole("button", { name: "Switch to Chinese" }).click();
-  await expect(page.getByRole("heading", { name: "请求执行路线" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "执行与资源", level: 2 })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
   expect(browserFailures).toEqual([]);
 });
 
-test("light blue theme is the desktop default and the theme choice survives reload", async ({ page }) => {
-  const fixture = fixtureCase("synthetic-s1-s6-complete");
-  const browserFailures = await openFixture(page, fixture, "experiment");
-
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "blue");
-  await expect(page.locator("html")).toHaveAttribute("data-appearance", "light");
-  await expect(page.getByRole("button", { name: "切换到深色模式" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "设置主题颜色" })).toBeVisible();
-  expect(
-    await page.locator("html").evaluate((element) => getComputedStyle(element).getPropertyValue("--canvas").trim()),
-  ).toBe("#ffffff");
-  await expect(page.locator(".capability-panel")).toBeVisible();
-  await expectNoUnexpectedTextOverflow(page);
-
-  const spacing = await page.locator(".capability-panel").evaluate((panel) => {
-    const grid = panel.querySelector(".capability-grid");
-    const identity = panel.querySelector(".backend-identity-panel");
-    const panelBox = panel.getBoundingClientRect();
-    const gridBox = grid.getBoundingClientRect();
-    const identityBox = identity.getBoundingClientRect();
-    return {
-      gridInset: gridBox.left - panelBox.left,
-      identityInset: identityBox.left - panelBox.left,
-    };
-  });
-  expect(spacing.gridInset).toBeGreaterThanOrEqual(24);
-  expect(spacing.identityInset).toBeGreaterThanOrEqual(24);
-
-  await page.getByRole("button", { name: "设置主题颜色" }).click();
-  const themePanel = page.getByRole("dialog", { name: "主题颜色", exact: true });
-  await expect(themePanel).toBeVisible();
-  await expect(themePanel.getByRole("option")).toHaveCount(0);
-  await expect(themePanel.getByRole("listbox")).toHaveCount(0);
-  await expect(themePanel.getByRole("textbox", { name: "HEX 颜色" })).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(themePanel.getByRole("spinbutton", { name: "红色（R）" })).toBeFocused();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "设置主题颜色" })).toBeFocused();
-  await page.getByRole("button", { name: "设置主题颜色" }).click();
-  await themePanel.getByRole("textbox", { name: "HEX 颜色" }).fill("#27695a");
-  await themePanel.getByRole("button", { name: "应用自定义颜色" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "custom");
+test("desktop workspace gives the report more room and remembers its appearance", async ({ page }, testInfo) => {
+  const failures = await openFixture(page, fixtureCase("synthetic-s1-s6-complete"), "overview");
+  const root = page.locator("html");
+  const main = page.locator(".app-main");
+  await expect(root).toHaveAttribute("data-appearance", "light");
+  await expect(page.getByRole("button", { name: "设置主题颜色" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "查看性能与瓶颈" })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("workspace-light.png") });
+  const expanded = (await main.boundingBox()).width;
+  await page.getByRole("button", { name: "收起侧栏" }).press("Enter");
+  expect((await main.boundingBox()).width).toBeGreaterThan(expanded + 100);
+  const navigation = page.getByRole("navigation", { name: "主导航" });
+  await navigation.getByRole("button", { name: "性能与瓶颈" }).press("Enter");
+  await expect(page).toHaveURL(/metrics\?run=/);
+  await navigation.getByRole("button", { name: "运行概览" }).press("Enter");
+  await page.getByRole("button", { name: "展开侧栏" }).press("Enter");
+  await page.getByRole("button", { name: "切换到深色模式" }).press("Enter");
   await page.reload({ waitUntil: "domcontentloaded" });
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "custom");
-  await page.getByRole("button", { name: "设置主题颜色" }).click();
-  await expect(themePanel.getByRole("textbox", { name: "HEX 颜色" })).toHaveValue("#27695a");
-  await themePanel.getByRole("textbox", { name: "HEX 颜色" }).fill("#397f75");
-  await themePanel.getByRole("button", { name: "应用自定义颜色" }).click();
-  await page.getByRole("button", { name: "设置主题颜色" }).click();
-  await themePanel.getByRole("button", { name: "重置颜色" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "blue");
-  expect(browserFailures).toEqual([]);
+  await expect(root).toHaveAttribute("data-appearance", "dark");
+  await expect(page.getByRole("button", { name: "查看性能与瓶颈" })).toBeVisible();
+  await expectNoUnexpectedTextOverflow(page);
+  await page.screenshot({ path: testInfo.outputPath("workspace-dark.png") });
+  expect(failures).toEqual([]);
 });
 
 test("F8 experiment builder binds schema options, request preview, and exact error Pointers", async ({ page }) => {
@@ -2843,8 +3107,11 @@ test("F8 experiment builder binds schema options, request preview, and exact err
   const latency = page.locator('[data-field-path="/overrides/fabric/scale_out_latency_us"] input');
   await latency.fill("1000");
   await expect(latency).toHaveAttribute("aria-invalid", "true");
-  // Field contract pointers are no longer shown as explanatory clutter; the
-  // invalid field and the hidden request preview still expose the exact path.
+  await expect(page.locator("#submit-readiness")).toHaveText("请修正请求中的输入错误");
+  const disclosure = page.locator(".experiment-request-preview summary");
+  await disclosure.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".request-preview-error code")).toBeVisible();
   await expect(page.locator(".schema-control-group .field-help code")).toHaveCount(0);
   await expect(page.locator("button.run-submit")).toBeDisabled();
   await expect(page.locator(".request-preview-error code")).toHaveText("/overrides/fabric/scale_out_latency_us");
@@ -2876,7 +3143,9 @@ test("quick-control tab hosts the structured editors and swaps the submission ch
   await expect(page.locator(".run-submit-card")).toHaveCount(0);
   await expect(page.locator(".run-submit-actions")).toBeVisible();
   await expect(page.locator(".run-submit-actions button.run-submit")).toBeVisible();
-  await expect(page.locator(".experiment-request-preview")).toBeHidden();
+  await expect(page.locator(".experiment-request-preview summary")).toBeVisible();
+  await expect(page.locator(".experiment-request-preview pre")).toBeHidden();
+  await expect(page.locator("#submit-readiness")).toHaveText("可以提交");
 
   // Quick control opens on the complete structured editors; the JSON tab
   // remains an explicit alternate representation (two textareas, runtime first).
@@ -2972,6 +3241,53 @@ test("quick-control tab hosts the structured editors and swaps the submission ch
   expect(restoredRequest.custom_inputs).toBeDefined();
 
   expect(browserFailures).toEqual([]);
+});
+
+test("resource selection focuses one editable device and keeps its identity through a rename", async ({ page }) => {
+  const failures = await openFixture(page, fixtureCase("synthetic-s1-s6-complete"), "experiment", {
+    capabilities: {
+      ...f8Capabilities,
+      topology_node_types: [{ device_type: "Switch", role: "network", id_prefix: "sw", participant: false }],
+    },
+  });
+  await page.setViewportSize({ width: 1180, height: 900 });
+  await page.locator("[role='tab'][data-module='topology']").click();
+  const resource = page.locator(".topology-resource-list");
+  const choice = resource.locator(".device-choice").first();
+  await choice.focus();
+  await page.keyboard.press("Enter");
+  const inspector = page.locator(".topology-device-inspector");
+  const id = inspector.getByRole("textbox", { name: "设备编号 1" });
+  await expect(id).toBeFocused();
+  await expect(choice).toHaveAttribute("aria-pressed", "true");
+  await id.fill("gpu1");
+  await id.press("Tab");
+  await expect(inspector.getByRole("alert")).toBeVisible();
+  await expect(id).toHaveValue("gpu0");
+  const preview = page.locator(".experiment-request-preview pre");
+  await expect(preview).toContainText('"device_id": "gpu0"');
+  await resource.getByRole("button", { name: "新增节点", exact: true }).click();
+  const added = inspector.getByRole("textbox", { name: "设备编号 5" });
+  await expect(added).toBeFocused();
+  const longId = "new-device-" + "abcdef".repeat(18);
+  await added.fill(longId);
+  await added.press("Tab");
+  const group = inspector.getByRole("combobox", { name: "计算组 5" });
+  await group.fill("compute-west");
+  await group.press("Tab");
+  await expect(resource.locator('[aria-pressed="true"]')).toHaveAttribute("title", longId);
+  await expect(inspector.locator("header code")).toHaveText(longId);
+  const request = JSON.parse(await preview.textContent());
+  expect(request.custom_inputs.topology.topology.devices[4]).toMatchObject({
+    device_id: longId,
+    group_id: "compute-west",
+  });
+  await expect(page.locator(".topology-device")).toHaveCount(5);
+  await expect(page.locator(".topology-link-panel")).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1180);
+  const results = await new AxeBuilder({ page }).include(".topology-workspace").analyze();
+  expect(results.violations).toEqual([]);
+  expect(failures).toEqual([]);
 });
 
 test("quick-control tab connects, edits and deletes topology links without a JSON box", async ({ page }) => {
@@ -3120,6 +3436,201 @@ test("Trace package mode exposes inspected provenance without promoting syntheti
   expect(browserFailures).toEqual([]);
 });
 
+for (const appearance of ["light", "dark"]) {
+  test(`desktop route contrast audit in ${appearance} appearance`, async ({ page }, testInfo) => {
+    test.setTimeout(180000);
+    const fixture = fixtureCase("synthetic-s1-s6-complete");
+    addWeek8Contracts(fixture, "req-0");
+    addFormalF7Contracts(fixture);
+    await installFixtureApi(page, fixture);
+    await page.addInitScript((mode) => localStorage.setItem("tilesim-web.appearance.v1", mode), appearance);
+    const cases = [
+      ["overview", ".overview-lead", ".overview-report-details"],
+      ["experiment", ".experiment-setup"],
+      ["history", ".history-toolbar"],
+      ["execution", ".execution-flow", ".execution-detail-disclosure"],
+      ["metrics", ".visualization-panel"],
+      ["validation", ".validation-summary"],
+      ["design-space", ".design-comparison-summary"],
+      ["replay", ".execution-replay-panel"],
+      ["raw-evidence", ".raw-evidence-view"],
+      ["evidence-agent", '[data-help-anchor="evidence_agent-request"]'],
+      ["evidence-lab", ".week7-section", ".week7-section"],
+    ];
+    const issues = [];
+    for (const [route, ready, disclosure] of cases) {
+      await page.goto(`/${route}?run=${runId}`, { waitUntil: "networkidle" });
+      await expect(page.locator(ready).first()).toBeVisible();
+      await expect(page.locator("html")).toHaveAttribute("data-appearance", appearance);
+      if (disclosure) {
+        const sections = page.locator(disclosure);
+        for (let index = 0; index < (await sections.count()); index += 1) {
+          const section = sections.nth(index);
+          if (!(await section.evaluate((element) => element.open))) await section.locator(":scope > summary").click();
+        }
+      }
+      const result = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
+      for (const violation of result.violations) {
+        for (const node of violation.nodes) issues.push({ route, target: node.target, message: node.any[0]?.message });
+      }
+    }
+    await testInfo.attach("contrast-audit", { body: JSON.stringify(issues, null, 2), contentType: "application/json" });
+    expect(issues).toEqual([]);
+  });
+}
+
+for (const appearance of ["light", "dark"]) {
+  test(`form control boundaries and focus indicators in ${appearance} appearance`, async ({ page }, testInfo) => {
+    test.setTimeout(180000);
+    const fixture = fixtureCase("synthetic-s1-s6-complete");
+    addWeek8Contracts(fixture, "req-0");
+    addFormalF7Contracts(fixture);
+    await installFixtureApi(page, fixture);
+    await page.addInitScript((mode) => localStorage.setItem("tilesim-web.appearance.v1", mode), appearance);
+    const routes = [
+      ["experiment", "fieldset.experiment-page-lock"],
+      ["history", ".history-toolbar"],
+      ["replay", ".execution-replay-panel"],
+      ["evidence-agent", '[data-help-anchor="evidence_agent-request"]'],
+      ["raw-evidence", ".raw-evidence-view"],
+    ];
+    const readings = [];
+    for (const [route, ready] of routes) {
+      await page.goto(`/${route}?run=${runId}`, { waitUntil: "networkidle" });
+      await expect(page.locator(ready).first()).toBeVisible();
+      const controls = page.locator(
+        'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([disabled]), select:not([disabled]), textarea:not([disabled])',
+      );
+      const total = await controls.count();
+      for (let index = 0; index < Math.min(total, 6); index += 1) {
+        const control = controls.nth(index);
+        if (!(await control.isVisible())) continue;
+        const read = () =>
+          control.evaluate((element) => {
+            const parse = (value) => {
+              const match = value.match(/rgba?\(([^)]+)\)/);
+              if (!match) return null;
+              const [r, g, b, a = 1] = match[1]
+                .split(/[ ,/]+/)
+                .filter(Boolean)
+                .map(Number);
+              return { r, g, b, a };
+            };
+            const backgroundOf = (node) => {
+              while (node) {
+                const color = parse(getComputedStyle(node).backgroundColor);
+                if (color && color.a >= 0.99) return color;
+                node = node.parentElement;
+              }
+              return { r: 255, g: 255, b: 255, a: 1 };
+            };
+            const borderOf = (node) => {
+              for (let depth = 0; depth < 4 && node; depth += 1, node = node.parentElement) {
+                const style = getComputedStyle(node);
+                const color = parse(style.borderTopColor);
+                if (parseFloat(style.borderTopWidth) >= 1 && color && color.a > 0.5) return color;
+              }
+              return null;
+            };
+            const ringOf = (node) => {
+              for (let depth = 0; depth < 4 && node; depth += 1, node = node.parentElement) {
+                const style = getComputedStyle(node);
+                if (parseFloat(style.outlineWidth) >= 2 && style.outlineStyle !== "none") {
+                  return { color: parse(style.outlineColor), width: parseFloat(style.outlineWidth) };
+                }
+              }
+              return null;
+            };
+            const style = getComputedStyle(element);
+            const label =
+              element.getAttribute("aria-label") ||
+              element.getAttribute("name") ||
+              element.getAttribute("placeholder") ||
+              element.id ||
+              element.tagName.toLowerCase();
+            return {
+              label,
+              border: borderOf(element),
+              background: backgroundOf(element.parentElement || element),
+              ring: ringOf(element),
+              outline: {
+                color: parse(style.outlineColor),
+                width: parseFloat(style.outlineWidth),
+                style: style.outlineStyle,
+              },
+            };
+          });
+        const resting = await read();
+        await control.focus();
+        await page.waitForTimeout(320);
+        const focused = await read();
+        const rgb = ({ r, g, b }) => `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
+        const indicator =
+          focused.ring?.color ||
+          (focused.outline.width >= 2 && focused.outline.style !== "none" ? focused.outline.color : focused.border);
+        readings.push({
+          route,
+          label: resting.label,
+          restBorder: resting.border
+            ? Number(contrastRatio(rgb(resting.border), rgb(resting.background)).toFixed(2))
+            : null,
+          focusBorder: focused.border
+            ? Number(contrastRatio(rgb(focused.border), rgb(focused.background)).toFixed(2))
+            : null,
+          focusRing: indicator ? Number(contrastRatio(rgb(indicator), rgb(focused.background)).toFixed(2)) : null,
+        });
+      }
+    }
+    await testInfo.attach("control-contrast", {
+      body: JSON.stringify(readings, null, 2),
+      contentType: "application/json",
+    });
+    if (process.env.TILESIM_CONTRAST_REPORT) console.log(JSON.stringify(readings, null, 2));
+    const failures = readings.filter(
+      (reading) =>
+        (reading.restBorder !== null && reading.restBorder < 3) ||
+        (reading.focusRing !== null && reading.focusRing < 3),
+    );
+    expect(failures).toEqual([]);
+  });
+}
+
+for (const appearance of ["light", "dark"]) {
+  test(`offline route contrast audit in ${appearance} appearance`, async ({ page }, testInfo) => {
+    test.setTimeout(180000);
+    await page.addInitScript((mode) => localStorage.setItem("tilesim-web.appearance.v1", mode), appearance);
+    await page.route(/^https?:\/\/[^/]+\/api(?:\/|$)/, (route) => route.abort("connectionrefused"));
+    const routes = [
+      "overview",
+      "experiment",
+      "history",
+      "execution",
+      "metrics",
+      "validation",
+      "design-space",
+      "replay",
+      "raw-evidence",
+      "evidence-agent",
+      "evidence-lab",
+    ];
+    const issues = [];
+    for (const route of routes) {
+      await page.goto(`/${route}`, { waitUntil: "networkidle" });
+      await expect(page.locator(".app-header h1")).toBeVisible();
+      await expect(page.locator("html")).toHaveAttribute("data-appearance", appearance);
+      const result = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
+      for (const violation of result.violations) {
+        for (const node of violation.nodes) issues.push({ route, target: node.target, message: node.any[0]?.message });
+      }
+    }
+    await testInfo.attach("offline-contrast-audit", {
+      body: JSON.stringify(issues, null, 2),
+      contentType: "application/json",
+    });
+    expect(issues).toEqual([]);
+  });
+}
+
 test("dark appearance preserves palette, chart readability, accessibility, and desktop layout", async ({
   page,
 }, testInfo) => {
@@ -3128,29 +3639,22 @@ test("dark appearance preserves palette, chart readability, accessibility, and d
   await page.getByRole("button", { name: "切换到深色模式" }).click();
 
   await expect(page.locator("html")).toHaveAttribute("data-appearance", "dark");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "blue");
   await expect(page.getByRole("button", { name: "切换到浅色模式" })).toBeVisible();
-  await expect(page.locator('.execution-chart svg path[fill="#70b9e2"]').first()).toBeVisible();
-  expect(
-    await page.locator("html").evaluate((element) => getComputedStyle(element).getPropertyValue("--canvas").trim()),
-  ).toBe("#191a1c");
+  const colors = await page.locator("html").evaluate((element) => {
+    const css = getComputedStyle(element);
+    return { series: css.getPropertyValue("--chart-series-1").trim(), text: css.getPropertyValue("--muted").trim() };
+  });
+  await expect(page.locator(`.execution-chart svg path[fill="${colors.series}"]`).first()).toBeVisible();
   await expect
     .poll(() =>
       page.locator(".execution-chart svg text").evaluateAll((items) => items.map((item) => item.getAttribute("fill"))),
     )
-    .toContain("#a0a4aa");
-
-  await page.getByRole("button", { name: "设置主题颜色" }).click();
-  await page.getByRole("textbox", { name: "HEX 颜色" }).fill("#397f75");
-  await page.getByRole("button", { name: "应用自定义颜色" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "custom");
-  await expect(page.locator("html")).toHaveAttribute("data-appearance", "dark");
+    .toContain(colors.text);
   await page.reload({ waitUntil: "domcontentloaded" });
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "custom");
   await expect(page.locator("html")).toHaveAttribute("data-appearance", "dark");
 
   await page.getByRole("button", { name: "切换到英文" }).click();
-  await expect(page.getByRole("heading", { name: "Request execution path" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Execution and resources", level: 1 })).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations.filter((item) => ["serious", "critical"].includes(item.impact))).toEqual([]);
   await expectNoUnexpectedTextOverflow(page);
@@ -3202,7 +3706,7 @@ test("dark appearance preserves palette, chart readability, accessibility, and d
 test("desktop motion is restrained and reduced-motion removes decorative transitions", async ({ page }) => {
   const fixture = fixtureCase("synthetic-s1-s6-complete");
   const browserFailures = await openFixture(page, fixture, "execution");
-  await expect(page.getByRole("heading", { name: "请求执行路线" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "执行与资源", level: 1 })).toBeVisible();
 
   const flowNode = page.locator(".execution-flow > .flow-node").first();
   const defaultMotion = await flowNode.evaluate((element) => {
@@ -3219,17 +3723,8 @@ test("desktop motion is restrained and reduced-motion removes decorative transit
   await flowNode.hover();
   await expect.poll(() => flowNode.evaluate((element) => getComputedStyle(element).transform)).toBe("none");
 
-  await page.getByRole("button", { name: "设置主题颜色" }).click();
-  const themeList = page.getByRole("dialog", { name: "主题颜色", exact: true });
-  await expect(themeList).toBeVisible();
-  expect(
-    await themeList.evaluate((element) =>
-      getComputedStyle(element)
-        .transitionDuration.split(",")
-        .every((duration) => parseFloat(duration) <= 0.001),
-    ),
-  ).toBe(true);
-  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "收起侧栏" }).click();
+  await expect(page.getByRole("button", { name: "展开侧栏" })).toBeVisible();
 
   await expectNoUnexpectedTextOverflow(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
@@ -3363,7 +3858,7 @@ test("boundary metrics remain unavailable rather than becoming zero", async ({ p
 test("legacy bundles remain readable without invented optional artifacts", async ({ page }) => {
   const legacy = fixtureCase("legacy-missing-optional");
   const legacyFailures = await openFixture(page, legacy, "overview");
-  await page.locator(".evidence-technical-disclosure > summary").click();
+  await page.locator(".overview-report-details > summary").click();
   await expect(page.locator(".evidence-technical-content code")).toContainText("fixture-legacy::events");
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expectNoUnexpectedTextOverflow(page);
@@ -3385,7 +3880,7 @@ test("help documentation is keyboard-complete, bilingual, accessible, and reduce
   await page.keyboard.press("Enter");
   const panel = page.locator("dialog.help-documentation");
   await expect(panel).toBeVisible();
-  await expect(panel.locator("[data-guide-id]")).toHaveCount(13);
+  await expect(panel.locator('[data-guide-id="fabric"], [data-guide-id="attribution"]')).toHaveCount(0);
   await expect(panel.getByRole("button", { name: "关闭帮助" })).toBeFocused();
   expect(await page.evaluate(() => window.__guidedHelpScrollBehaviors)).toEqual([]);
   await expect(page.locator("[data-help-active]")).toHaveCount(0);
@@ -3398,8 +3893,7 @@ test("help documentation is keyboard-complete, bilingual, accessible, and reduce
     "history",
     "execution",
     "metrics",
-    "fabric",
-    "attribution",
+    "replay",
     "design_space",
     "validation",
     "evidence_lab",
@@ -3451,7 +3945,7 @@ test("raw and unsupported evidence guides remain available at fail-closed bounda
   await page.getByRole("button", { name: "原始证据帮助", exact: true }).click();
   await expect(panel.getByRole("heading", { name: "原始证据", exact: true })).toBeVisible();
   await expect(panel).toContainText("uint64");
-  await expect(panel.locator("[data-guide-id]")).toHaveCount(13);
+  await expect(panel.locator('[data-guide-id="fabric"], [data-guide-id="attribution"]')).toHaveCount(0);
   await expect(page.locator("[data-help-active]")).toHaveCount(0);
   await expectNoUnexpectedTextOverflow(page);
   expect(browserFailures).toEqual([]);

@@ -47,6 +47,7 @@ describe("semantic presentation glossary", () => {
     expect(item).toMatchObject({
       fieldLabel: "未收录字段",
       valueLabel: "未识别值",
+      reportedLabel: "未识别值 (future_snake_case_value)",
       knownField: false,
       knownValue: false,
     });

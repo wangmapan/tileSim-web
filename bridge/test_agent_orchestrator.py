@@ -65,15 +65,15 @@ def state_binding(state):
 class AgentOrchestratorTests(unittest.TestCase):
     def test_navigation_history_rejects_unknown_or_unauthorized_pages_without_repairing_it(self):
         self.assertEqual(
-            _validate_navigation_history(["metrics", "not-a-page"], ["metrics", "fabric"]),
+            _validate_navigation_history(["metrics", "not-a-page"], ["metrics", "execution"]),
             "visited_page_not_published",
         )
         self.assertEqual(
-            _validate_navigation_history(["metrics", "metrics"], ["metrics", "fabric"]),
+            _validate_navigation_history(["metrics", "metrics"], ["metrics", "execution"]),
             "visited_pages_duplicate",
         )
         self.assertEqual(
-            _validate_navigation_history(["metrics"], ["fabric"]),
+            _validate_navigation_history(["metrics"], ["execution"]),
             "visited_page_not_authorized",
         )
 
@@ -82,7 +82,7 @@ class AgentOrchestratorTests(unittest.TestCase):
             session_id="session-1",
             user_goal="查看指标",
             context={
-                "allowed_pages": ["metrics", "fabric"],
+                "allowed_pages": ["metrics", "execution"],
                 "allowed_actions": ["navigate"],
                 "max_navigation_attempts": 2,
             },
@@ -111,7 +111,7 @@ class AgentOrchestratorTests(unittest.TestCase):
             session_id="session-1",
             user_goal="查看指标",
             context={
-                "allowed_pages": ["metrics", "fabric"],
+                "allowed_pages": ["metrics", "execution"],
                 "allowed_actions": ["navigate"],
                 "max_navigation_attempts": 2,
                 "visited_pages": ["metrics", "deleted-page"],
@@ -123,7 +123,7 @@ class AgentOrchestratorTests(unittest.TestCase):
         state["visited_pages"] = ["metrics", "deleted-page"]
         result = execute_navigation_cycle(
             state,
-            ["metrics", "fabric"],
+            ["metrics", "execution"],
             navigate=lambda page: self.fail("corrupt history must not navigate"),
             read_context=lambda: self.fail("corrupt history must not read context"),
         )
@@ -132,14 +132,14 @@ class AgentOrchestratorTests(unittest.TestCase):
         self.assertEqual(result["state"]["visited_pages"], ["metrics", "deleted-page"])
 
     def test_navigation_target_is_closed_and_never_repeats_visited_pages(self):
-        self.assertIn({"page_id": "metrics", "route_name": "metrics", "capabilities": ["metrics", "run_bound"]}, page_directory())
+        self.assertIn({"page_id": "metrics", "route_name": "metrics", "capabilities": ["metrics", "fabric", "run_bound"]}, page_directory())
         self.assertEqual(
             select_navigation_target(
-                [{"page_id": "not-a-page"}, {"page_id": "metrics"}, {"page_id": "fabric"}],
-                allowed_pages=["metrics", "fabric"],
+                [{"page_id": "not-a-page"}, {"page_id": "metrics"}, {"page_id": "execution"}],
+                allowed_pages=["metrics", "execution"],
                 visited_pages=["metrics"],
             ),
-            "fabric",
+            "execution",
         )
         self.assertIsNone(select_navigation_target(["https://evil.example", "router.push"], allowed_pages=["overview"]))
 
@@ -150,7 +150,7 @@ class AgentOrchestratorTests(unittest.TestCase):
             context={
                 "run_id": "run-1",
                 "run_context_revision": "context-1",
-                "allowed_pages": ["metrics", "fabric"],
+                "allowed_pages": ["metrics", "execution"],
                 "allowed_actions": ["navigate"],
                 "max_navigation_attempts": 2,
             },
@@ -159,7 +159,7 @@ class AgentOrchestratorTests(unittest.TestCase):
         observations = iter(
             [
                 {"page_id": "overview", "run_id": "run-1", "context_revision": "context-1", "capabilities": []},
-                {"page_id": "fabric", "run_id": "run-1", "context_revision": "context-1", "capabilities": ["fabric"]},
+                {"page_id": "execution", "run_id": "run-1", "context_revision": "context-1", "capabilities": ["execution"]},
             ]
         )
 
@@ -170,28 +170,28 @@ class AgentOrchestratorTests(unittest.TestCase):
 
         result = execute_navigation_cycle(
             state,
-            ["metrics", "fabric"],
+            ["metrics", "execution"],
             navigate=navigate,
             read_context=lambda: next(observations),
         )
-        self.assertEqual(attempts, ["metrics", "fabric"])
-        self.assertEqual(result["state"]["current_page"], "fabric")
+        self.assertEqual(attempts, ["metrics", "execution"])
+        self.assertEqual(result["state"]["current_page"], "execution")
         self.assertTrue(result["state"]["last_navigation_observation"]["page_correct"])
-        self.assertEqual(result["state"]["last_navigation_observation"]["visited_pages"], ["metrics", "fabric"])
+        self.assertEqual(result["state"]["last_navigation_observation"]["visited_pages"], ["metrics", "execution"])
         self.assertEqual(result["state"]["last_navigation_observation"]["navigation_attempts"], 2)
         self.assertEqual(result["state"]["navigation_attempts"], 2)
-        self.assertEqual(result["state"]["visited_pages"], ["metrics", "fabric"])
+        self.assertEqual(result["state"]["visited_pages"], ["metrics", "execution"])
 
     def test_navigation_budget_exhaustion_and_no_safe_candidate_wait_for_user(self):
         state = new_state(
             session_id="session-1",
             user_goal="查看页面",
-            context={"allowed_pages": ["metrics", "fabric"], "allowed_actions": ["navigate"], "max_navigation_attempts": 1},
+            context={"allowed_pages": ["metrics", "execution"], "allowed_actions": ["navigate"], "max_navigation_attempts": 1},
         )
         attempts = []
         result = execute_navigation_cycle(
             state,
-            ["metrics", "fabric"],
+            ["metrics", "execution"],
             navigate=lambda page: attempts.append(page),
             read_context=lambda: {"page_id": "overview", "capabilities": []},
         )

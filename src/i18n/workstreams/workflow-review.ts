@@ -1,4 +1,12 @@
 export const workflowReviewEnglishCatalog: Readonly<Record<string, string>> = {
+  请先停止自动探索: "Stop automatic exploration first",
+  请检查后端实验能力: "Check backend experiment capabilities",
+  请按当前版本重新载入输入: "Reload inputs for the current schema revision",
+  请确认设备与请求的配对方式: "Choose how to pair devices with requests",
+  "请选择可提交的 Trace package": "Select a trace package available for submission",
+  请检查执行配置: "Check the execution configuration",
+  请修正请求中的输入错误: "Correct the input error in the request",
+  可以提交: "Ready to submit",
   运行记录加载失败: "Run history failed to load",
   "保留上次加载的记录；请刷新重试。": "Showing previously loaded records. Refresh to retry.",
   "连接恢复后可刷新运行记录；已有记录暂不更新。":

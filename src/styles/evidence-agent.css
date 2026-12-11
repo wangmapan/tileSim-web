@@ -154,10 +154,10 @@
   align-items: flex-start;
   margin: 0 18px 18px;
   padding: 14px 16px;
-  border: 1px solid color-mix(in srgb, var(--warning) 35%, var(--line));
+  border: 1px solid var(--line);
   border-radius: 9px;
-  color: var(--warning-ink);
-  background: var(--warning-soft);
+  color: var(--ink-soft);
+  background: var(--surface-subtle);
 }
 
 .evidence-agent-unavailable--standalone {
@@ -522,9 +522,10 @@
 
 .evidence-agent-readiness[data-state="missing"],
 .evidence-agent-readiness[data-state="unavailable"] {
-  border-color: color-mix(in srgb, var(--warning) 35%, var(--line));
+  color: var(--ink-soft);
+}
+.evidence-agent-readiness:is([data-state="missing"], [data-state="unavailable"]) > svg {
   color: var(--warning-ink);
-  background: var(--warning-soft);
 }
 
 .evidence-agent-readiness > span {

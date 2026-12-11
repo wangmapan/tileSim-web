@@ -21,7 +21,7 @@ export const replayGuide = defineGuide({
     {
       id: "timeline",
       title: "时间轴与详情",
-      body: "时间轴只排列已报告的阶段、事件和路径。选择任一条目后，右侧详情会定位到同一份证据。",
+      body: "选择已报告的阶段、事件、路径或集合步骤，在时间轴下方查看详情。使用证据链接可打开对应的原始记录。",
       anchor: "replay-timeline",
     },
     {

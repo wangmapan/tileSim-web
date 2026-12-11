@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import {
+  ChevronRight,
   LayoutGrid,
   LocateFixed,
   Maximize2,
@@ -13,6 +14,7 @@ import {
 } from "@lucide/vue";
 import { useI18n } from "../../i18n";
 import InlineHelp from "../../components/InlineHelp.vue";
+import TopologyDeviceProperties from "./TopologyDeviceProperties.vue";
 import DeviceInventoryForm from "./DeviceInventoryForm.vue";
 import TopologyLinkProperties from "./TopologyLinkProperties.vue";
 import bridgeIllustration from "../../assets/topology-nodes/bridge.png";
@@ -163,6 +165,7 @@ const emptyWorkbenchDocument = JSON.stringify({
 });
 const workbenchModelValue = computed(() => (props.modelValue.trim() ? props.modelValue : emptyWorkbenchDocument));
 const selected = computed(() => (selectedLink.value === null ? null : links.value[selectedLink.value] || null));
+const deviceProperties = ref<InstanceType<typeof TopologyDeviceProperties> | null>(null);
 const selectedDevice = computed(() =>
   selectedDeviceId.value ? devices.value.find((device) => device.device_id === selectedDeviceId.value) || null : null,
 );
@@ -472,6 +475,7 @@ watch(
       }
     } else {
       selectedLink.value = null;
+      selectedDeviceId.value = null;
       positions.value = {};
       arrangementApplied.value = false;
       arrangementSignature.value = "";
@@ -760,7 +764,7 @@ function completeConnection(source: string, target: string) {
       { src_device: source, dst_device: target, domain_id: decision.domain.domain_id },
     ];
   });
-  selectedLink.value = links.value.length - 1;
+  selectLink(links.value.length - 1);
 }
 function selectConnectionDevice(device: TopologyDevice) {
   if (props.readOnly) return;
@@ -774,6 +778,22 @@ function clickDevice(device: TopologyDevice) {
   }
   selectDevice(device);
 }
+async function inspectResource(id: string) {
+  selectedLink.value = null;
+  pendingConnection.value = null;
+  selectedDeviceId.value = id;
+  await nextTick();
+  deviceProperties.value?.focusId();
+}
+watch(
+  [() => props.fieldPath, devices],
+  ([path, rows]) => {
+    const match = /^\/custom_inputs\/topology\/topology\/devices\/(\d+)(?:\/|$)/.exec(path);
+    const device = match && rows[Number(match[1])];
+    if (device) selectDevice(device);
+  },
+  { immediate: true },
+);
 function selectLink(index: number) {
   selectedLink.value = index;
   selectedDeviceId.value = null;
@@ -833,10 +853,10 @@ function linkKeydown(event: KeyboardEvent, index: number) {
   if (props.readOnly) return;
   if (event.key === "Enter" || event.key === " ") {
     event.preventDefault();
-    selectedLink.value = index;
+    selectLink(index);
   } else if (event.key === "Delete" || event.key === "Backspace") {
     event.preventDefault();
-    selectedLink.value = index;
+    selectLink(index);
     deleteSelected();
   }
 }
@@ -1089,8 +1109,21 @@ function crossBundleLabel(bundle: CrossLinkBundle) {
 function crossBundleLabelWidth(bundle: CrossLinkBundle) {
   return Math.min(230, Math.max(150, [...crossBundleLabel(bundle)].length * 7 + 18));
 }
-function crossLinkIsBundled(index: number) {
-  return crossLinkBundles.value.some((bundle) => bundle.linkIndexes.includes(index));
+const directCanvasLinks = computed(() => {
+  const bundled = new Set(crossLinkBundles.value.flatMap((bundle) => bundle.linkIndexes));
+  return links.value.flatMap((link, index) => (bundled.has(index) ? [] : [{ link, index }]));
+});
+const expandedBundleKey = ref<string | null>(null);
+function selectBundle(bundle: CrossLinkBundle) {
+  expandedBundleKey.value = bundle.key;
+  selectLink(bundle.linkIndexes[0]);
+}
+function bundleDetailsLabel(bundle: CrossLinkBundle) {
+  const groupLabel = (id: string) => {
+    const node = superNodes.value.find((node) => node.id === id)!;
+    return node.id === "__default__" ? t("默认计算组") : groupDisplayLabel(node);
+  };
+  return `${groupLabel(bundle.sourceNodeId)} ↔ ${groupLabel(bundle.targetNodeId)} · ${bundle.domainId} · ${crossBundleLabel(bundle)}`;
 }
 function linkParallelOffset(link: TopologyLink, index: number) {
   const offset = linkParallelOffsetVector(link, index);
@@ -1316,14 +1349,18 @@ function dropModule(index: number) {
         ><span>{{ t("计算组") }}</span>
       </div>
     </div>
-    <p v-if="showGraph && parsed.error" class="topology-editor__error" role="alert">{{ parsed.error }}</p>
+    <template v-if="showGraph && parsed.error">
+      <p class="topology-editor__error" role="alert">{{ parsed.error }}</p>
+      <slot v-if="!hasGraph" name="invalid-document-action" />
+    </template>
     <div v-if="showGraphWorkspace" class="topology-workspace">
       <DeviceInventoryForm
         v-if="!isFullscreen && !readOnly"
         class="topology-resource-list"
         :model-value="workbenchModelValue"
-        :field-path="fieldPath"
         :topology-node-types="props.topologyNodeTypes"
+        :selected-id="selectedDeviceId"
+        @select-device="inspectResource"
         @update:model-value="updateFromWorkbench"
         @device-count-change="handleWorkbenchDeviceCount"
         @notice="handleWorkbenchNotice"
@@ -1463,7 +1500,7 @@ function dropModule(index: number) {
             </div>
           </div>
         </div>
-        <aside v-if="isFullscreen" class="topology-workbench__sidebar" :aria-label="t('拓扑节点')">
+        <aside v-if="isFullscreen && !readOnly" class="topology-workbench__sidebar" :aria-label="t('拓扑节点')">
           <header class="topology-workbench__panel-header">
             <div>
               <strong>{{ t("拓扑节点") }}</strong>
@@ -1471,8 +1508,9 @@ function dropModule(index: number) {
           </header>
           <DeviceInventoryForm
             :model-value="modelValue"
-            :field-path="fieldPath"
             :topology-node-types="props.topologyNodeTypes"
+            :selected-id="selectedDeviceId"
+            @select-device="inspectResource"
             @update:model-value="updateFromWorkbench"
             @device-count-change="handleWorkbenchDeviceCount"
             @notice="handleWorkbenchNotice"
@@ -1538,10 +1576,11 @@ function dropModule(index: number) {
                 :class="{ selected: selectedLink !== null && bundle.linkIndexes.includes(selectedLink) }"
                 :tabindex="readOnly ? -1 : 0"
                 :role="readOnly ? 'img' : 'button'"
-                :aria-label="crossBundleLabel(bundle)"
-                @click.stop="selectLink(bundle.linkIndexes[0])"
-                @keydown.enter.prevent="selectLink(bundle.linkIndexes[0])"
-                @keydown.space.prevent="selectLink(bundle.linkIndexes[0])"
+                :aria-label="bundleDetailsLabel(bundle)"
+                @pointerdown.stop
+                @click.stop="selectBundle(bundle)"
+                @keydown.enter.prevent="selectBundle(bundle)"
+                @keydown.space.prevent="selectBundle(bundle)"
               >
                 <title>{{ crossBundleLabel(bundle) }}</title>
                 <path class="topology-group-link__hit" :d="crossBundlePath(bundle)" />
@@ -1564,7 +1603,7 @@ function dropModule(index: number) {
               </g>
               <g class="topology-links">
                 <g
-                  v-for="(link, index) in links"
+                  v-for="{ link, index } in directCanvasLinks"
                   :key="`${link.src_device}-${link.dst_device}-${index}`"
                   class="topology-link"
                   :class="[`topology-link--${linkKind(link)}`, { selected: selectedLink === index }]"
@@ -1584,7 +1623,7 @@ function dropModule(index: number) {
                     :x2="positions[link.dst_device]?.x"
                     :y2="positions[link.dst_device]?.y"
                   />
-                  <path v-else-if="!crossLinkIsBundled(index)" class="topology-link__hit" :d="linkPath(link)" />
+                  <path v-else class="topology-link__hit" :d="linkPath(link)" />
                   <line
                     v-if="linkKind(link) === 'inside'"
                     :x1="positions[link.src_device]?.x"
@@ -1592,9 +1631,8 @@ function dropModule(index: number) {
                     :x2="positions[link.dst_device]?.x"
                     :y2="positions[link.dst_device]?.y"
                   />
-                  <path v-else-if="!crossLinkIsBundled(index)" :d="linkPath(link)" />
+                  <path v-else :d="linkPath(link)" />
                   <g
-                    v-if="linkKind(link) === 'inside' || !crossLinkIsBundled(index)"
                     class="topology-link__badge"
                     :transform="`translate(${linkBadgePosition(link, index).x}, ${linkBadgePosition(link, index).y - 13})`"
                   >
@@ -1612,7 +1650,7 @@ function dropModule(index: number) {
                 class="topology-device"
                 :class="[
                   `topology-device--${topologyNodeCategory(device.device_type)}`,
-                  { pending: pendingConnection === device.device_id },
+                  { pending: pendingConnection === device.device_id, inspected: selectedDeviceId === device.device_id },
                 ]"
                 :transform="`translate(${positions[device.device_id]?.x || 0},${positions[device.device_id]?.y || 0})`"
                 :tabindex="readOnly ? -1 : 0"
@@ -1654,18 +1692,28 @@ function dropModule(index: number) {
         </div>
         <div v-if="crossLinkBundles.length" class="topology-cross-links">
           <div
-            v-for="bundle in crossLinkBundles"
+            v-for="(bundle, bundleIndex) in crossLinkBundles"
             :key="`cross-list-${bundle.key}`"
             class="topology-cross-links__bundle"
           >
-            <strong>{{ crossBundleLabel(bundle) }}</strong>
-            <div class="topology-cross-links__items">
+            <button
+              type="button"
+              class="topology-cross-links__toggle"
+              :aria-expanded="expandedBundleKey === bundle.key"
+              :aria-controls="`topology-endpoints-${instanceId}-${bundleIndex}`"
+              @click="expandedBundleKey = expandedBundleKey === bundle.key ? null : bundle.key"
+            >
+              <ChevronRight :size="14" aria-hidden="true" />{{ bundleDetailsLabel(bundle) }}
+            </button>
+            <div :id="`topology-endpoints-${instanceId}-${bundleIndex}`" class="topology-cross-links__items">
               <button
-                v-for="linkIndex in bundle.linkIndexes"
+                v-for="linkIndex in expandedBundleKey === bundle.key ? bundle.linkIndexes : []"
                 :key="`cross-detail-${linkIndex}`"
                 type="button"
                 class="topology-cross-links__item"
+                :aria-current="selectedLink === linkIndex ? 'true' : undefined"
                 @click="selectLink(linkIndex)"
+                @keydown.delete="linkKeydown($event, linkIndex)"
               >
                 {{ links[linkIndex].src_device }} → {{ links[linkIndex].dst_device }}
               </button>
@@ -1676,7 +1724,25 @@ function dropModule(index: number) {
       <div v-if="showGraph && !hasGraph && readOnly" class="topology-editor__empty">
         <MousePointer2 :size="18" /><span>{{ t("输入合法拓扑 JSON 后，这里会显示节点与连接。") }}</span>
       </div>
-      <aside v-if="selectedDevice && !isFullscreen" class="topology-device-inspector" :aria-label="t('选中对象详情')">
+      <Teleport v-if="selectedDevice && !readOnly" :to="editorRegion || 'body'" :disabled="!isFullscreen">
+        <TopologyDeviceProperties
+          ref="deviceProperties"
+          :class="{ 'topology-workbench__properties': isFullscreen }"
+          :model-value="modelValue"
+          :index="devices.indexOf(selectedDevice)"
+          :devices="devices"
+          :node-type-choices="props.topologyNodeTypes"
+          :field-path="fieldPath"
+          @select-device="selectedDeviceId = $event"
+          @update:model-value="updateFromWorkbench"
+          @notice="handleWorkbenchNotice"
+        />
+      </Teleport>
+      <aside
+        v-if="selectedDevice && readOnly && !isFullscreen"
+        class="topology-device-inspector"
+        :aria-label="t('选中对象详情')"
+      >
         <header>
           <strong>{{ t("选中对象") }}</strong>
           <span>{{ t("设备") }}</span>

@@ -161,11 +161,7 @@ async function load() {
     </p>
     <p v-else-if="!entry" role="status">
       {{ t("未请求逐请求归因。") }}
-      {{
-        t(
-          "Bridge contract gap：后端未提供 request_attribution_applicable；当前适用性保持未知，页面不会根据 TP、设备数或拓扑数量猜测。",
-        )
-      }}
+      {{ t("本次运行未报告逐请求归因是否适用，适用性保持未知。") }}
     </p>
     <template v-else>
       <p class="runtime-evidence-identity">
@@ -233,21 +229,17 @@ async function load() {
                     <td>
                       <div>{{ label(object(cause).subsystem) }} · {{ label(object(cause).cause_code) }}</div>
                       <small class="attribution-associations">
-                        model call={{ association(object(cause).model_execution_call_id) }} · execution={{
-                          association(object(cause).execution_id)
-                        }}
-                        · KV={{ association(object(cause).kv_operation_id) }} · network={{
-                          association(object(cause).network_demand_id)
-                        }}
-                        · device={{ association(object(cause).device_task_id) }} · collective={{
-                          association(object(cause).collective_id)
-                        }}
+                        {{ t("模型调用") }} {{ association(object(cause).model_execution_call_id) }} ·
+                        {{ t("执行实例") }} {{ association(object(cause).execution_id) }} · {{ t("KV") }}
+                        {{ association(object(cause).kv_operation_id) }} · {{ t("网络需求") }}
+                        {{ association(object(cause).network_demand_id) }} · {{ t("设备任务") }}
+                        {{ association(object(cause).device_task_id) }} · {{ t("集合通信") }}
+                        {{ association(object(cause).collective_id) }}
                       </small>
                       <small class="attribution-associations">
-                        PD handoff={{ association(object(cause).pd_handoff_id) }} · group={{
-                          association(object(cause).pd_disaggregation_group_id)
-                        }}
-                        · placement={{ association(object(cause).pd_source_placement_group_id) }} →
+                        {{ t("PD 交接") }} {{ association(object(cause).pd_handoff_id) }} · {{ t("解耦组") }}
+                        {{ association(object(cause).pd_disaggregation_group_id) }} · {{ t("放置组") }}
+                        {{ association(object(cause).pd_source_placement_group_id) }} →
                         {{ association(object(cause).pd_destination_placement_group_id) }}
                       </small>
                     </td>
@@ -269,12 +261,10 @@ async function load() {
                             intervalAnalysis(cause).invalid.length
                           "
                         >
-                          {{ t("重叠/重复/无效区间仅作为解释记录，不重复计费") }} · overlap={{
-                            intervalAnalysis(cause).overlapPairs
-                          }}
-                          · duplicate={{ intervalAnalysis(cause).duplicateCount }} · invalid={{
-                            intervalAnalysis(cause).invalid.length
-                          }}
+                          {{ t("重叠/重复/无效区间仅作为解释记录，不重复计费") }} · {{ t("重叠区间对") }}
+                          {{ intervalAnalysis(cause).overlapPairs }} · {{ t("重复区间") }}
+                          {{ intervalAnalysis(cause).duplicateCount }} · {{ t("无效区间") }}
+                          {{ intervalAnalysis(cause).invalid.length }}
                         </small>
                         <ul>
                           <li
@@ -287,10 +277,10 @@ async function load() {
                               }}
                               ps</code
                             >
-                            · {{ label(object(interval).component_code) }} · demand={{
-                              label(object(interval).demand_id)
-                            }}
-                            · link={{ label(object(interval).link_id) }} · attempt={{ label(object(interval).attempt) }}
+                            · {{ label(object(interval).component_code) }} · {{ t("网络需求") }}
+                            {{ label(object(interval).demand_id) }} · {{ t("链路") }}
+                            {{ label(object(interval).link_id) }} · {{ t("尝试序号") }}
+                            {{ label(object(interval).attempt) }}
                             <span v-if="object(interval).unresolved_reason">
                               · {{ label(object(interval).unresolved_reason) }}</span
                             >
@@ -380,10 +370,9 @@ async function load() {
                       v-for="(event, eventIndex) in Array.isArray(route.execution_events) ? route.execution_events : []"
                       :key="eventIndex"
                     >
-                      <code>{{ label(object(event).kind) }}</code> · link={{ label(object(event).link_id) }} · port={{
-                        label(object(event).port_id)
-                      }}
-                      · time={{ label(object(event).time_ps) }} ps
+                      <code>{{ label(object(event).kind) }}</code> · {{ t("链路") }}
+                      {{ label(object(event).link_id) }} · {{ t("端口") }} {{ label(object(event).port_id) }} ·
+                      {{ t("事件时间") }} {{ label(object(event).time_ps) }} ps
                     </li>
                   </ul>
                 </details>
@@ -396,10 +385,9 @@ async function load() {
                   v-for="(stat, statIndex) in fabricEvidence.moduleStats"
                   :key="`${label(stat.module_id)}-${statIndex}`"
                 >
-                  <code>{{ label(stat.module_id) }}</code> · {{ label(stat.domain_id) }} · transfers={{
-                    label(stat.transfers_executed)
-                  }}
-                  · bytes={{ label(stat.total_bytes) }} · runtime_us={{ label(stat.total_runtime_us) }}
+                  <code>{{ label(stat.module_id) }}</code> · {{ label(stat.domain_id) }} · {{ t("传输次数") }}
+                  {{ label(stat.transfers_executed) }} · {{ t("总字节数") }} {{ label(stat.total_bytes) }} ·
+                  {{ t("总运行时间 (µs)") }} {{ label(stat.total_runtime_us) }}
                 </li>
               </ul>
             </div>

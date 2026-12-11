@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ChevronLeft, ChevronRight, Clipboard, ExternalLink, Search } from "@lucide/vue";
-import { computed, inject, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { routeLocationKey } from "vue-router";
 import {
   ArtifactIndexWorkerClient,
@@ -19,6 +19,7 @@ import { useDashboard } from "../store/dashboard";
 import type { ReportKind } from "../contracts/report-model";
 import { useI18n } from "../i18n";
 import { GuidedHelpTrigger } from "../features/guided-help";
+import { sha256Hex } from "../lib/sha256";
 
 interface ArtifactDefinition {
   id: string;
@@ -27,7 +28,10 @@ interface ArtifactDefinition {
   value: () => unknown;
 }
 
-withDefaults(defineProps<{ initiallyOpen?: boolean }>(), { initiallyOpen: false });
+const props = withDefaults(defineProps<{ initiallyOpen?: boolean; standalone?: boolean }>(), {
+  initiallyOpen: false,
+  standalone: false,
+});
 
 const { state, notify } = useDashboard();
 const { t } = useI18n();
@@ -114,9 +118,11 @@ function valueSchemaIdentity(value: unknown) {
 }
 
 async function localTextHash(text: string) {
-  if (!globalThis.crypto?.subtle) return "f".repeat(64);
-  const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  if (globalThis.crypto?.subtle) {
+    const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  }
+  return sha256Hex(new TextEncoder().encode(text));
 }
 
 function resetIndexedView() {
@@ -303,7 +309,7 @@ watch(
     selectedArtifact.value = target.artifactId;
     query.value = "";
     await nextTick();
-    if (detailsElement.value && !detailsElement.value.open) {
+    if (!props.standalone && detailsElement.value && !detailsElement.value.open) {
       suppressToggleLoad = true;
       detailsElement.value.open = true;
     }
@@ -327,6 +333,13 @@ watch(
     if (detailsOpen.value) void loadCurrent();
   },
 );
+
+onMounted(() => {
+  if (props.standalone) {
+    detailsOpen.value = true;
+    void loadCurrent();
+  }
+});
 
 watch(query, (value) => {
   searchRevision += 1;
@@ -367,8 +380,14 @@ onBeforeUnmount(releaseCurrentArtifact);
 </script>
 
 <template>
-  <details ref="detailsElement" class="panel json-artifact-panel" :open="initiallyOpen" @toggle="onToggle">
-    <summary data-help-anchor="raw_evidence-open">
+  <component
+    :is="props.standalone ? 'section' : 'details'"
+    ref="detailsElement"
+    class="panel json-artifact-panel"
+    :open="props.standalone ? undefined : props.initiallyOpen"
+    @toggle="onToggle"
+  >
+    <summary v-if="!props.standalone" data-help-anchor="raw_evidence-open">
       <span>
         <strong>{{ t("完整 JSON 证据") }}</strong>
         <small>{{ t("当前可查看 {count} 类工件", { count: availableDefinitions.length }) }}</small>
@@ -376,7 +395,7 @@ onBeforeUnmount(releaseCurrentArtifact);
       <span>{{ detailsOpen ? t("收起") : t("按需加载") }}</span>
     </summary>
     <div class="json-artifact-body">
-      <header>
+      <header :data-help-anchor="props.standalone ? 'raw_evidence-open' : undefined">
         <label data-help-anchor="raw_evidence-artifact">
           <small>{{ t("选择工件") }}</small>
           <select v-model="selectedArtifact" @change="onArtifactChange">
@@ -405,31 +424,31 @@ onBeforeUnmount(releaseCurrentArtifact);
         </a>
       </header>
       <div class="json-artifact-meta" data-help-anchor="raw_evidence-verify">
-        <span v-if="currentManifestEntry">
-          {{
-            currentManifestEntry.content_status === "expected_absence"
-              ? t("期望缺席描述符（不是事件数据）")
-              : t("已就绪数据")
-          }}
-          · {{ currentManifestEntry.contract_status }} ·
-          {{ currentManifestEntry.schema_identity || t("描述符无数据 Schema") }} ·
-          {{ currentManifestEntry.bytes }} bytes · SHA-256 {{ currentManifestEntry.sha256 }}
-        </span>
-        <span>{{
-          loading ? t("正在读取并建立索引…") : t("{count} 个字符", { count: formatNumber(rawText.length, 0) })
-        }}</span>
-        <span v-if="indexStats">{{
-          t("Worker 已索引 {lines} 行 / {pointers} 个 Pointer", {
-            lines: formatNumber(indexStats.lineCount, 0),
-            pointers: formatNumber(indexStats.pointerCount, 0),
-          })
-        }}</span>
-        <span v-if="searching">{{ t("正在搜索索引…") }}</span>
-        <span v-else-if="searchMatchCount !== null">{{ t("{count} 个匹配行", { count: searchMatchCount }) }}</span>
-        <span>{{
-          query ? t("搜索会定位并高亮匹配行；复制与原始文件保持完整") : t("仅按视口加载行；复制与原始文件保持完整")
-        }}</span>
-        <span v-if="searchTruncated">{{ t("可导航前 200 条匹配，匹配总数保持准确") }}</span>
+        <div v-if="currentManifestEntry" class="json-artifact-meta__identity">
+          <span>
+            {{
+              currentManifestEntry.content_status === "expected_absence"
+                ? t("期望缺席描述符（不是事件数据）")
+                : t("已就绪数据")
+            }}
+          </span>
+          <span>{{ currentManifestEntry.contract_status }}</span>
+          <span>{{ currentManifestEntry.schema_identity || t("描述符无数据 Schema") }}</span>
+          <span>{{ currentManifestEntry.bytes }} bytes</span>
+          <code :title="`SHA-256 ${currentManifestEntry.sha256}`">SHA-256 {{ currentManifestEntry.sha256 }}</code>
+        </div>
+        <div class="json-artifact-meta__activity" role="status">
+          <span v-if="loading">{{ t("正在读取并建立索引…") }}</span>
+          <span v-else-if="indexStats">{{
+            t("Worker 已索引 {lines} 行 / {pointers} 个 Pointer", {
+              lines: formatNumber(indexStats.lineCount, 0),
+              pointers: formatNumber(indexStats.pointerCount, 0),
+            })
+          }}</span>
+          <span v-if="searching">{{ t("正在搜索索引…") }}</span>
+          <span v-else-if="searchMatchCount !== null">{{ t("{count} 个匹配行", { count: searchMatchCount }) }}</span>
+          <span v-if="searchTruncated">{{ t("可导航前 200 条匹配，匹配总数保持准确") }}</span>
+        </div>
         <GuidedHelpTrigger guide-id="raw_evidence" label="原始证据帮助" />
       </div>
       <div v-if="evidenceLine !== null" class="artifact-evidence-target" role="status">
@@ -483,5 +502,5 @@ onBeforeUnmount(releaseCurrentArtifact);
         {{ loading ? t("正在加载完整 JSON…") : t("该工件不存在或尚未载入。") }}
       </div>
     </div>
-  </details>
+  </component>
 </template>

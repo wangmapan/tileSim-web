@@ -15,7 +15,6 @@ const { t } = useI18n();
 const renameTarget = ref(null);
 const renameValue = ref("");
 const deleteTarget = ref(null);
-const completeCount = computed(() => state.history.runs.filter((run) => run.status === "completed").length);
 const pageSize = 25;
 const requestedPage = ref(1);
 const pageCount = computed(() => Math.max(1, Math.ceil(filteredRuns.value.length / pageSize)));
@@ -77,16 +76,6 @@ async function submitDelete() {
           :placeholder="t('搜索实验名称、运行 ID 或输入模式')"
         />
       </div>
-      <div
-        v-if="state.history.runs.length || (!historyPending && state.bridge.connected && !state.history.error)"
-        class="history-summary"
-      >
-        <span
-          ><strong>{{ state.history.runs.length }}</strong> {{ t("本地运行") }}</span
-        ><span
-          ><strong>{{ completeCount }}</strong> {{ t("已完成") }}</span
-        >
-      </div>
       <button
         class="button button--secondary"
         :disabled="historyPending || !state.bridge.connected"
@@ -111,11 +100,7 @@ async function submitDelete() {
       <EmptyState
         v-if="!filteredRuns.length && !historyPending && state.bridge.connected && !state.history.error"
         :title="state.history.query.trim() ? '没有匹配的运行' : '尚无运行记录'"
-        :description="
-          state.history.query.trim()
-            ? '试试其他名称、运行 ID 或输入模式。'
-            : '创建一次实验，完成后在这里查看与对比结果。'
-        "
+        description=""
         :action-label="state.history.query.trim() ? '' : '新建实验'"
         :action-to="state.history.query.trim() ? '' : '/experiment'"
       />

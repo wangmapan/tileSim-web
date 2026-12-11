@@ -6,14 +6,16 @@ import type { ApiManifestResponse, ArtifactManifestResponse } from "../../../con
 import type { ReportBundle, RunInputs } from "../../../contracts/report-model";
 import { useExecutionReplayQuery } from "../queries/useExecutionReplayQuery";
 import { routeStateLabel } from "../model/coverage";
+import { t } from "../../../i18n";
 import { normalizeReplayDocument } from "../model/normalize";
 import { publishPlaybackCursor } from "../model/playback-clock";
-import { formatReportedPicoseconds, nextPlaybackTime, nextStageTime } from "../model/playback";
+import { nextPlaybackTime, nextStageTime } from "../model/playback";
 import { clampReplaySpeed, DEFAULT_REPLAY_SPEED } from "../model/speed";
 import ReplayControls from "./ReplayControls.vue";
 import ReplayWorkspace from "./ReplayWorkspace.vue";
 import ReplayCoverageState from "./ReplayCoverageState.vue";
 import ReplayLayerSelector from "./ReplayLayerSelector.vue";
+import ReplayProcessFlow from "./ReplayProcessFlow.vue";
 import {
   defaultReplayLayerVisibility,
   replayEventLayer,
@@ -30,6 +32,7 @@ const props = defineProps<{
   schemaSetRevision: string;
   bridgeManifest: ApiManifestResponse | null;
   concise?: boolean;
+  runName?: string;
 }>();
 const route = inject(routeLocationKey, null) || { query: {} as LocationQuery };
 function applyRouteSeek() {
@@ -170,9 +173,6 @@ const hasSuccessfulEvidence = computed(
       query.result.value.collectiveSteps,
       query.result.value.topology,
     ].some((payload) => payload?.availability === "available"),
-);
-const artifactShaById = computed<Record<string, string>>(() =>
-  Object.fromEntries((props.artifactManifest?.artifacts || []).map((entry) => [entry.artifact_id, entry.sha256])),
 );
 const playbackTimes = computed<string[]>(() =>
   [
@@ -531,51 +531,21 @@ onBeforeUnmount(() => {
     aria-keyshortcuts="Space ArrowLeft ArrowRight Shift+ArrowLeft Shift+ArrowRight Home End"
     @keydown="onKeydown"
   >
-    <header v-if="!concise" class="panel-header panel-header--row">
-      <div class="replay-coverage-status" :data-status="document.coverage.status">
-        <ReplayCoverageState :coverage="document.coverage" compact />
-        <span>{{ evidenceCount }} 条已报告证据</span>
-      </div>
-    </header>
-    <OperatorEvidencePanel
+    <ReplayCoverageState
+      :document="document"
+      :run-name="runName"
+      :evidence-count="evidenceCount"
+      :route-headline="routeHeadline"
+      :error="query.result.value.error"
       :concise="concise"
-      :fragment-id="document.events.find((e) => e.eventId === selectedEventId)?.fragmentId"
-      :run-id="runId"
-      :backend-identity="backendIdentity"
-      :schema-set-revision="schemaSetRevision"
-      :artifact-manifest="artifactManifest"
-      :bridge-manifest="bridgeManifest"
-      :cursor-ps="activeCursor"
-      @seek="
-        stopPlayback();
-        writeCursor($event);
-      "
     />
     <p v-if="query.result.value.loading" class="panel-empty-copy">正在校验并读取运行期事件…</p>
     <p v-else-if="query.result.value.error && !hasSuccessfulEvidence" class="panel-empty-copy" role="alert">
-      读取运行期证据失败：{{ query.result.value.error }}
+      {{ t("回放记录读取失败") }}
     </p>
     <p v-else-if="query.result.value.error" class="panel-empty-copy" role="status">
-      部分运行期证据不可用，已保留可验证内容：{{ query.result.value.error }}
+      {{ t("部分记录读取失败，仍可查看其余记录。") }}
     </p>
-    <div class="replay-identity">
-      <span
-        >时间
-        <code :title="document.startPs ? `${document.startPs} ps` : undefined">{{
-          formatReportedPicoseconds(document.startPs)
-        }}</code>
-        –
-        <code :title="document.endPs ? `${document.endPs} ps` : undefined">{{
-          formatReportedPicoseconds(document.endPs)
-        }}</code></span
-      >
-      <span
-        >{{ document.traceProvenance.sourceMode || "未报告" }} ·
-        {{ document.traceProvenance.calibrationLevel || "未报告" }} ·
-        {{ document.traceProvenance.allowedClaimScope || "未报告" }}</span
-      >
-      <span v-if="!concise">{{ routeHeadline }}</span>
-    </div>
     <ReplayControls
       v-if="!concise"
       :is-playing="isPlaying"
@@ -596,6 +566,7 @@ onBeforeUnmount(() => {
       @next-collective="stepCollective(1)"
       @update:speed="updateSpeed"
     />
+    <ReplayProcessFlow :document="document" :inputs="inputs" />
     <details v-if="!concise" class="replay-display-options">
       <summary>显示</summary>
       <ReplayLayerSelector :document="document" :visibility="layerVisibility" @update:visibility="onLayerVisibility" />
@@ -610,7 +581,6 @@ onBeforeUnmount(() => {
       :selected-fabric-event-id="selectedFabricEventId"
       :selected-collective-step-id="selectedCollectiveStepId"
       :selected-stage-id="selectedStageId"
-      :artifact-sha-by-id="artifactShaById"
       :visible-layers="layerVisibility"
       :flow-motion="isPlaying"
       @select-event="selectEvent"
@@ -620,16 +590,27 @@ onBeforeUnmount(() => {
       @select-stage="selectStage"
       @update:cursor="seekCursor"
     />
-    <ReplayCoverageState v-if="!concise" :coverage="document.coverage" />
-    <div v-if="!concise && document.coverage.status !== 'available'" class="replay-coverage-note">
-      <span>当前回放含未报告或不完整证据；未生成推断路径、步骤或动画。</span>
-      <details v-if="document.coverage.reasons.length">
-        <summary>查看覆盖说明</summary>
-        <ul>
-          <li v-for="reason in document.coverage.reasons" :key="reason">{{ reason }}</li>
-        </ul>
-      </details>
-    </div>
+    <component
+      :is="concise ? 'div' : 'details'"
+      class="replay-operator"
+      :open="!concise && Boolean(route.query.fragment)"
+    >
+      <summary v-if="!concise">{{ t("算子执行详情") }}</summary>
+      <OperatorEvidencePanel
+        :concise="true"
+        :fragment-id="document.events.find((e) => e.eventId === selectedEventId)?.fragmentId"
+        :run-id="runId"
+        :backend-identity="backendIdentity"
+        :schema-set-revision="schemaSetRevision"
+        :artifact-manifest="artifactManifest"
+        :bridge-manifest="bridgeManifest"
+        :cursor-ps="activeCursor"
+        @seek="
+          stopPlayback();
+          writeCursor($event);
+        "
+      />
+    </component>
   </section>
 </template>
 
@@ -641,36 +622,11 @@ onBeforeUnmount(() => {
   outline: 2px solid var(--accent-hover);
   outline-offset: 3px;
 }
-.replay-coverage-status {
-  color: var(--muted);
-  font-size: var(--text-xs);
-  white-space: nowrap;
-}
-.replay-coverage-status[data-status="available"] {
-  color: var(--positive-ink);
-}
-.replay-coverage-status[data-status="unsupported_schema"] {
-  color: var(--danger-ink);
-}
-.replay-display-options {
-  border-bottom: 1px solid var(--line);
-}
+.replay-operator > summary,
 .replay-display-options summary {
   padding: 10px 22px;
   color: var(--ink-soft);
   cursor: pointer;
-}
-.replay-identity {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 18px;
-  margin: 0 22px;
-  color: var(--muted);
-  font-size: var(--text-xs);
-}
-.replay-identity code {
-  color: var(--ink-soft);
-  overflow-wrap: anywhere;
 }
 .replay-controls {
   display: flex;
@@ -678,81 +634,5 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   padding: 14px 22px;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-}
-.replay-main-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.65fr) minmax(340px, 0.85fr);
-  align-items: start;
-  gap: 0;
-  min-width: 0;
-}
-.replay-side-column {
-  position: sticky;
-  top: 12px;
-  display: grid;
-  align-self: start;
-  max-height: calc(100vh - 132px);
-  overflow: auto;
-  overscroll-behavior: contain;
-  border-left: 1px solid var(--line);
-  background: var(--surface-subtle);
-  scrollbar-gutter: stable;
-}
-.replay-side-column > :deep(.replay-topology) {
-  border-top: 0;
-  border-bottom: 1px solid var(--line);
-}
-.replay-side-column > :deep(.replay-details) {
-  border-left: 0;
-}
-.replay-coverage-note {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  align-items: baseline;
-  margin: 0;
-  padding: 10px 22px 16px;
-  color: var(--muted);
-  font-size: var(--text-xs);
-}
-.replay-coverage-note details {
-  min-width: 0;
-}
-.replay-coverage-note summary {
-  cursor: pointer;
-  color: var(--ink-soft);
-}
-.replay-coverage-note ul {
-  display: grid;
-  gap: 4px;
-  margin: 8px 0 0;
-  padding-left: 18px;
-}
-.replay-evidence-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  border-top: 1px solid var(--line);
-}
-.replay-evidence-grid > * {
-  min-width: 0;
-}
-.replay-evidence-grid > :last-child {
-  border-top: 0;
-}
-@media (max-width: 900px) {
-  .replay-main-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .replay-evidence-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .replay-side-column {
-    position: static;
-    max-height: none;
-    overflow: visible;
-    border-left: 0;
-  }
 }
 </style>

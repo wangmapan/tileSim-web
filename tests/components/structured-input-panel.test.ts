@@ -321,12 +321,9 @@ describe("structured input panel", () => {
     const generic = mountPanel({ structuredInput: true }).wrapper;
     await openModule(generic, "requests");
     const genericPhase = generic.get('select[aria-label="阶段 1"]');
-    expect([...genericPhase.element.querySelectorAll("option")].map((option) => (option as HTMLOptionElement).value)).toEqual([
-      "",
-      "prefill",
-      "decode",
-      "request",
-    ]);
+    expect(
+      [...genericPhase.element.querySelectorAll("option")].map((option) => (option as HTMLOptionElement).value),
+    ).toEqual(["", "prefill", "decode", "request"]);
 
     const dynamic = mountPanel({
       structuredInput: true,
@@ -789,5 +786,45 @@ describe("structured input panel", () => {
     await openModule(wrapper, "fabric");
     expect(wrapper.find(".topology-model-settings").exists()).toBe(true);
     expect(wrapper.find(".topology-direct-canvas").exists()).toBe(false);
+  });
+
+  it("opens the existing topology JSON field for a dangling reference and preserves both drafts", async () => {
+    const broken = structuredClone(topology);
+    broken.topology.domains[0].member_devices.push("absent-gpu");
+    const topologyText = `\n${JSON.stringify(broken)}\n`;
+    const runtimeText = ` ${JSON.stringify(runtimeTrace)} `;
+    const { wrapper, panel } = mountPanel({ topology: topologyText, runtime: runtimeText });
+    document.body.appendChild(wrapper.element);
+    try {
+      await openModule(wrapper, "topology");
+      expect(wrapper.get(".topology-editor__error").text()).toContain("absent-gpu");
+      const action = wrapper.get<HTMLButtonElement>("button.topology-json-recovery");
+      expect(action.text()).toBe("编辑拓扑 JSON");
+      action.element.focus();
+      expect(document.activeElement).toBe(action.element);
+      await action.trigger("click");
+
+      const fields = wrapper.findAll<HTMLTextAreaElement>(".json-grid textarea");
+      expect(fields.map((field) => field.element.value)).toEqual([runtimeText, topologyText]);
+      expect(document.activeElement).toBe(fields[1].element);
+      expect(fields[1].attributes("aria-invalid")).toBe("true");
+      expect(panel().emitted("update:runtimeJson")).toBeUndefined();
+      expect(panel().emitted("update:topologyJson")).toBeUndefined();
+      expect(wrapper.find(".topology-json-recovery").exists()).toBe(false);
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
+  it("keeps topology recovery gated while the device and request pairing decision is pending", async () => {
+    const { wrapper, topologyJson } = mountPanel();
+    await openModule(wrapper, "topology");
+    expect(wrapper.find(".topology-json-recovery").exists()).toBe(false);
+    const broken = structuredClone(topology);
+    broken.topology.devices.pop();
+    topologyJson.value = JSON.stringify(broken);
+    await nextTick();
+    expect(wrapper.get("button.topology-json-recovery").element).toHaveProperty("disabled", true);
+    expect(wrapper.find('.structured-note--warning[role="alert"]').exists()).toBe(true);
   });
 });

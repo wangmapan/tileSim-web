@@ -26,12 +26,7 @@ const target = computed(() => {
 </script>
 
 <template>
-  <RouterLink
-    v-if="target"
-    class="artifact-evidence-link"
-    :to="artifactEvidenceRoute(target)"
-    :title="t('在完整 JSON 中定位 {pointer}', { pointer: target.pointer || t('根 Pointer') })"
-  >
+  <RouterLink v-if="target" class="artifact-evidence-link" :to="artifactEvidenceRoute(target)">
     <ScanSearch :size="13" /><span>{{ label ? t(label) : t("查看原始证据") }}</span>
   </RouterLink>
 </template>

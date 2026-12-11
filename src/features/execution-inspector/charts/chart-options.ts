@@ -18,20 +18,26 @@ function compactAxisValue(value: number) {
   return formatAxisNumber(value);
 }
 
+function percentagePoints(value: number) {
+  return `${value}%`;
+}
+
 function visibleRows(visualization: LayerVisualization) {
   return visualization.rows.slice(0, 12);
 }
 
 export function chartOption(visualization: LayerVisualization): EChartsCoreOption {
   const rows = visibleRows(visualization);
-  const animationDuration = 260;
+  const reducedMotion =
+    typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const animationDuration = reducedMotion ? 0 : 260;
   const ink = cssColor("--ink", "#25302c");
   const muted = cssColor("--muted", "#66736d");
   const line = cssColor("--line-strong", "#cfd7d2");
   const split = cssColor("--line", "#e8ece9");
   const panel = cssColor("--panel-strong", "#ffffff");
   const fontFamily = cssColor("--font-sans", "system-ui, sans-serif");
-  const palette = ["#3376a3", "#357868", "#a8732a", "#b35d4f", "#727e8b"].map((fallback, index) =>
+  const palette = ["#2269bd", "#c65523", "#158762", "#b35d4f", "#727e8b"].map((fallback, index) =>
     cssColor(`--chart-series-${index + 1}`, fallback),
   );
   const seriesColors = visualization.series.map((series, index) => series.color || palette[index % palette.length]);
@@ -39,7 +45,7 @@ export function chartOption(visualization: LayerVisualization): EChartsCoreOptio
   const axisLine = { lineStyle: { color: line } };
   const splitLine = { lineStyle: { color: split, type: "dashed" as const } };
   const common: EChartsCoreOption = {
-    animation: true,
+    animation: !reducedMotion,
     animationDuration,
     animationDurationUpdate: animationDuration,
     // The chart host supplies a localized accessible name and the adjacent field table exposes
@@ -61,7 +67,9 @@ export function chartOption(visualization: LayerVisualization): EChartsCoreOptio
   };
 
   if (visualization.kind === "scatter") {
-    const yIsRatio = visualization.columns[1]?.toLowerCase().includes("occupancy") || visualization.unit === "%";
+    const yIsRatio =
+      !visualization.reportedColumnUnits &&
+      (visualization.columns[1]?.toLowerCase().includes("occupancy") || visualization.unit === "%");
     const occupancies = rows
       .map((row) => row.values[1])
       .filter((value): value is number => typeof value === "number" && Number.isFinite(value));
@@ -73,7 +81,11 @@ export function chartOption(visualization: LayerVisualization): EChartsCoreOptio
         name: visualization.columns[0] || t("数值"),
         nameLocation: "middle",
         nameGap: 32,
-        axisLabel: { ...axisLabel, hideOverlap: true, formatter: compactAxisValue },
+        axisLabel: {
+          ...axisLabel,
+          hideOverlap: true,
+          formatter: visualization.reportedColumnUnits?.[0] === "%" ? percentagePoints : compactAxisValue,
+        },
         axisLine,
         splitLine,
       },
@@ -84,7 +96,11 @@ export function chartOption(visualization: LayerVisualization): EChartsCoreOptio
         max: yIsRatio ? Math.max(1, ...occupancies) : undefined,
         axisLabel: yIsRatio
           ? { ...axisLabel, formatter: (value: number) => `${Math.round(value * 100)}%` }
-          : { ...axisLabel, hideOverlap: true, formatter: compactAxisValue },
+          : {
+              ...axisLabel,
+              hideOverlap: true,
+              formatter: visualization.reportedColumnUnits?.[1] === "%" ? percentagePoints : compactAxisValue,
+            },
         axisLine,
         splitLine,
       },
@@ -146,14 +162,22 @@ export function chartOption(visualization: LayerVisualization): EChartsCoreOptio
     };
   }
 
-  const isRatio = visualization.unit === "%";
+  const isRatio = !visualization.reportedColumnUnits && visualization.unit === "%";
+  const directLabels = visualization.kind === "bar" && (visualization.series.length === 1 || rows.length <= 3);
+  function formatBarValue(value: unknown, seriesIndex: number) {
+    if (typeof value !== "number" || !Number.isFinite(value)) return "—";
+    const unit = visualization.reportedColumnUnits?.[seriesIndex] ?? visualization.unit;
+    const shown = Number((isRatio ? value * 100 : value).toPrecision(5));
+    if (unit === "%") return `${shown}%`;
+    return unit ? `${shown} ${unit}` : String(shown);
+  }
   return {
     ...common,
     legend:
       visualization.series.length > 1
         ? { top: 0, right: 8, itemWidth: 11, itemHeight: 8, textStyle: axisLabel }
         : undefined,
-    grid: { top: visualization.series.length > 1 ? 34 : 18, right: 22, bottom: 38, left: 118 },
+    grid: { top: visualization.series.length > 1 ? 36 : 18, right: directLabels ? 86 : 22, bottom: 40, left: 118 },
     xAxis: {
       type: "value",
       name: visualization.unit,
@@ -161,7 +185,11 @@ export function chartOption(visualization: LayerVisualization): EChartsCoreOptio
       nameGap: 28,
       min: isRatio ? 0 : undefined,
       max: isRatio ? 1 : undefined,
-      axisLabel: isRatio ? { ...axisLabel, formatter: (value: number) => `${Math.round(value * 100)}%` } : axisLabel,
+      axisLabel: isRatio
+        ? { ...axisLabel, formatter: (value: number) => `${Math.round(value * 100)}%` }
+        : visualization.reportedColumnUnits?.[0] === "%"
+          ? { ...axisLabel, formatter: percentagePoints }
+          : axisLabel,
       axisLine,
       splitLine,
     },
@@ -176,8 +204,22 @@ export function chartOption(visualization: LayerVisualization): EChartsCoreOptio
       name: series.name,
       type: "bar",
       stack: visualization.kind === "stacked-bar" ? "contribution" : undefined,
-      barMaxWidth: 18,
-      itemStyle: { color: seriesColors[seriesIndex], borderRadius: visualization.kind === "stacked-bar" ? 0 : 3 },
+      barMaxWidth: visualization.series.length > 1 ? 12 : 16,
+      label: {
+        show: directLabels,
+        position: "right",
+        distance: 6,
+        color: ink,
+        formatter: ({ value }: { value: unknown }) =>
+          typeof value === "number" ? formatBarValue(value, seriesIndex) : "",
+      },
+      tooltip: { valueFormatter: (value: unknown) => formatBarValue(value, seriesIndex) },
+      itemStyle: {
+        color: seriesColors[seriesIndex],
+        borderColor: panel,
+        borderWidth: visualization.kind === "stacked-bar" ? 1 : 0,
+        borderRadius: visualization.kind === "stacked-bar" ? 0 : [0, 4, 4, 0],
+      },
       data: rows.map((row) => row.values[seriesIndex]),
     })),
   };

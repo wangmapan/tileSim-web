@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { Braces, ChevronDown, GitCommitHorizontal, ShieldCheck, Target, TriangleAlert } from "@lucide/vue";
 import { computed, ref, watch } from "vue";
-import EmptyState from "../components/EmptyState.vue";
-import InlineHelp from "../components/InlineHelp.vue";
+import EmptyState from "./EmptyState.vue";
+import InlineHelp from "./InlineHelp.vue";
 import { formatNumber, formatPercent } from "../lib/format";
 import { useDashboard } from "../store/dashboard";
 import { useI18n } from "../i18n";
-import ArtifactEvidenceLink from "../components/ArtifactEvidenceLink.vue";
-import RecordPager from "../components/ui/RecordPager.vue";
-import { useRecordPage } from "../components/ui/useRecordPage";
+import ArtifactEvidenceLink from "./ArtifactEvidenceLink.vue";
+import RecordPager from "./ui/RecordPager.vue";
+import { useRecordPage } from "./ui/useRecordPage";
 import { partitionCausalAttributions, RunBoundEvidencePanel } from "../features/run-bound-evidence";
 import {
   attributionSource,
@@ -58,6 +58,10 @@ const attributionVisualization = computed(() =>
     (item) => attributionSource(state.bundle.tail?.attribution_ranking || [], item.attribution_id),
   ),
 );
+const primaryCause = computed(() => {
+  const leaders = causalAttributionRanking.value.filter(({ item }) => String(item.rank) === "1");
+  return leaders.length === 1 ? leaders[0].item : null;
+});
 
 function selectEvidenceRequest(requestId: string) {
   if (state.runId) evidenceSelection.select(state.runId, requestId);
@@ -140,6 +144,14 @@ function semanticField(field: string, value: unknown) {
             </h2>
             <ArtifactEvidenceLink v-if="state.bundle.tail.explained_entity" source-path="tail:/explained_entity" />
           </div>
+          <div v-if="primaryCause" class="attribution-primary-cause">
+            <p>{{ t("报告排名第一的贡献项") }}</p>
+            <strong>{{ primaryCause.component_code || executionLayerName(primaryCause.subsystem) }}</strong>
+            <span v-if="primaryCause.share != null">{{ t("报告份额") }} · {{ formatPercent(primaryCause.share) }}</span>
+            <ArtifactEvidenceLink
+              :source-path="attributionSource(state.bundle.tail.attribution_ranking || [], primaryCause.attribution_id)"
+            />
+          </div>
           <dl>
             <div>
               <dt>
@@ -205,7 +217,6 @@ function semanticField(field: string, value: unknown) {
                     <p v-if="item.detail">
                       <small>{{ backendExplanation(item.detail).label }}</small>
                       {{ backendExplanation(item.detail).text }}
-                      <code v-if="backendExplanation(item.detail).mapped">{{ t("后端原文") }}: {{ item.detail }}</code>
                     </p>
                   </th>
                   <td class="attribution-share">
@@ -257,7 +268,7 @@ function semanticField(field: string, value: unknown) {
                   ? 'status-pill--positive'
                   : 'status-pill--warning'
               "
-              >{{ semanticField("availability", state.bundle.tail.attribution_audit.status).valueLabel }}</span
+              >{{ semanticField("availability", state.bundle.tail.attribution_audit.status).reportedLabel }}</span
             >
             <ChevronDown :size="17" />
           </summary>
@@ -267,7 +278,7 @@ function semanticField(field: string, value: unknown) {
                 <dt>{{ t("证据层级") }}</dt>
                 <dd>
                   <strong>{{
-                    semanticField("evidence_tier", state.bundle.tail.attribution_audit.evidence_tier).valueLabel
+                    semanticField("evidence_tier", state.bundle.tail.attribution_audit.evidence_tier).reportedLabel
                   }}</strong>
                   <small
                     v-if="
@@ -277,7 +288,6 @@ function semanticField(field: string, value: unknown) {
                       semanticField("evidence_tier", state.bundle.tail.attribution_audit.evidence_tier).valueDescription
                     }}</small
                   >
-                  <code>evidence_tier = {{ state.bundle.tail.attribution_audit.evidence_tier || "—" }}</code>
                 </dd>
               </div>
               <div>
@@ -371,15 +381,9 @@ function semanticField(field: string, value: unknown) {
                 <div>
                   <small>{{ executionLayerName(cause.subsystem) }}</small
                   ><strong>{{ backendExplanation(cause.title || cause.cause_code).text }}</strong>
-                  <code>{{
-                    t("技术字段：{field} = {value}", { field: "cause_code", value: cause.cause_code || "—" })
-                  }}</code>
                   <p>
                     <small>{{ backendExplanation(cause.evidence).label }}</small>
                     {{ backendExplanation(cause.evidence).text }}
-                    <code v-if="backendExplanation(cause.evidence).mapped"
-                      >{{ t("后端原文") }}: {{ cause.evidence }}</code
-                    >
                   </p>
                 </div>
                 <GitCommitHorizontal :size="18" />
@@ -390,73 +394,66 @@ function semanticField(field: string, value: unknown) {
           </template>
         </details>
 
-        <section v-if="outputPlaneAttributions.length" class="scope-callout attribution-scope-note">
-          <TriangleAlert :size="18" />
-          <p>
-            <strong>{{ t("输出面不是延迟因果来源") }}</strong
-            >{{
-              t("输出记录保留在结果区，不参与当前延迟原因排序：{ids}", {
-                ids: outputPlaneAttributions.map(({ item }) => item.attribution_id || item.subsystem).join(", "),
-              })
-            }}
-          </p>
-        </section>
-
-        <article v-if="outputPlaneAttributions.length" class="panel attribution-output-plane">
-          <header class="panel-header">
+        <details
+          v-if="outputPlaneAttributions.length"
+          class="panel attribution-secondary-disclosure attribution-output-disclosure"
+        >
+          <summary class="panel-header">
             <div>
-              <p class="section-kicker">{{ t("非因果输出记录") }}</p>
               <h2>{{ t("执行宿主、验证与输出记录") }}</h2>
               <p>{{ t("这些记录仅供审计，并与上方的延迟原因排序分开显示。") }}</p>
             </div>
-          </header>
-          <div
-            class="table-wrap attribution-table-scroll"
-            role="region"
-            :aria-label="t('执行宿主、验证与输出记录')"
-            tabindex="0"
-          >
-            <table>
-              <thead>
-                <tr>
-                  <th>rank</th>
-                  <th>subsystem</th>
-                  <th>component</th>
-                  <th class="numeric">share</th>
-                  <th class="numeric">score_ps</th>
-                  <th>{{ t("报告说明") }}</th>
-                  <th>{{ t("证据") }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="{ item, sourceIndex } in visibleOutput" :key="sourceIndex">
-                  <td>{{ item.rank ?? t("缺失") }}</td>
-                  <td>
-                    <strong>{{ executionLayerName(item.subsystem) }}</strong>
-                  </td>
-                  <td>{{ item.component_code || t("缺失") }}</td>
-                  <td class="numeric">{{ formatPercent(item.share) }}</td>
-                  <td class="numeric">
-                    <code>{{ formatNumber(item.score_ps) }}</code>
-                  </td>
-                  <td>
-                    <small>{{ backendExplanation(item.detail).label }}</small>
-                    {{ backendExplanation(item.detail).text }}
-                    <code v-if="backendExplanation(item.detail).mapped">{{ t("后端原文") }}: {{ item.detail }}</code>
-                  </td>
-                  <td>
-                    <ArtifactEvidenceLink
-                      :source-path="
-                        attributionSource(state.bundle.tail?.attribution_ranking || [], item.attribution_id)
-                      "
-                    />
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+            <span>{{ t("{count} 条记录", { count: outputPlaneAttributions.length }) }}</span>
+            <ChevronDown :size="17" />
+          </summary>
+          <div class="attribution-output-plane">
+            <div
+              class="table-wrap attribution-table-scroll"
+              role="region"
+              :aria-label="t('执行宿主、验证与输出记录')"
+              tabindex="0"
+            >
+              <table>
+                <thead>
+                  <tr>
+                    <th>{{ t("报告排名") }}</th>
+                    <th>{{ t("环节") }}</th>
+                    <th>{{ t("贡献项") }}</th>
+                    <th class="numeric">{{ t("报告份额") }}</th>
+                    <th class="numeric">{{ t("归因分数") }} (ps)</th>
+                    <th>{{ t("报告说明") }}</th>
+                    <th>{{ t("证据") }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="{ item, sourceIndex } in visibleOutput" :key="sourceIndex">
+                    <td>{{ item.rank ?? t("缺失") }}</td>
+                    <td>
+                      <strong>{{ executionLayerName(item.subsystem) }}</strong>
+                    </td>
+                    <td>{{ item.component_code || t("缺失") }}</td>
+                    <td class="numeric">{{ formatPercent(item.share) }}</td>
+                    <td class="numeric">
+                      <code>{{ formatNumber(item.score_ps) }}</code>
+                    </td>
+                    <td>
+                      <small>{{ backendExplanation(item.detail).label }}</small>
+                      {{ backendExplanation(item.detail).text }}
+                    </td>
+                    <td>
+                      <ArtifactEvidenceLink
+                        :source-path="
+                          attributionSource(state.bundle.tail?.attribution_ranking || [], item.attribution_id)
+                        "
+                      />
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <RecordPager v-model:page="outputPage" :pages="outputPages" :label="t('输出记录分页')" />
           </div>
-          <RecordPager v-model:page="outputPage" :pages="outputPages" :label="t('输出记录分页')" />
-        </article>
+        </details>
 
         <div class="scope-callout attribution-scope-note">
           <Braces :size="18" />

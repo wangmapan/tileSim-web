@@ -11,7 +11,7 @@ import {
   experimentControlGroups,
 } from "../../src/features/run-experiment";
 import DesignSpaceView from "../../src/views/DesignSpaceView.vue";
-import FabricView from "../../src/views/FabricView.vue";
+import CommunicationEvidenceSection from "../../src/components/CommunicationEvidenceSection.vue";
 import { useDashboard } from "../../src/store/dashboard";
 import { fixtureCase } from "../helpers/fixtures";
 
@@ -304,10 +304,12 @@ describe("Week 5 and Week 6 frontend integration", () => {
     expect(builtInWrapper.attributes("open")).toBeUndefined();
   });
 
-  it("renders candidate metrics, provenance, execution state, and attribution", () => {
+  it("renders candidate metrics, provenance, execution state, and attribution", async () => {
     const fixture = fixtureCase("synthetic-s1-s6-complete");
     applyBundle(fixture.reports, { runName: fixture.id, inputs: fixture.inputs });
     const wrapper = mount(DesignSpaceView);
+    expect(wrapper.find(".candidate-detail").exists()).toBe(false);
+    await wrapper.get(".candidate-select").trigger("click");
     expect(wrapper.text()).toContain("完整性能指标");
     expect(wrapper.text()).toContain("single_deterministic_run");
     expect(wrapper.text()).toContain("fixture-manifest#candidate-0");
@@ -320,21 +322,47 @@ describe("Week 5 and Week 6 frontend integration", () => {
     expect(wrapper.text()).toContain("contract gap");
     expect(wrapper.text()).toContain("不是可导航 EvidenceRef");
     expect(wrapper.get(".design-contract-disclosure").attributes("open")).toBeUndefined();
-    expect(wrapper.get(".candidate-detail").attributes("open")).toBeUndefined();
+    expect(wrapper.get(".candidate-detail").attributes("open")).toBeDefined();
     expect(wrapper.get(".design-evidence-disclosure").attributes("open")).toBeUndefined();
+  });
+
+  it("distinguishes zero reported frontier members from unevaluated membership", async () => {
+    const fixture = fixtureCase("synthetic-s1-s6-complete");
+    const formal = formalF7UiData();
+    const publish = (membership: boolean | null) =>
+      applyBundle(
+        {
+          ...fixture.reports,
+          design_space: {
+            ...formal.designSpace,
+            candidates: formal.designSpace.candidates.map((candidate) => ({ ...candidate, pareto_member: membership })),
+          },
+        },
+        { runId: "run-f7-ui", inputs: fixture.inputs, artifactManifest: formal.manifest as never },
+      );
+    publish(false);
+    const wrapper = mount(DesignSpaceView, { global: { stubs: { RouterLink: true } } });
+    expect(wrapper.get(".design-comparison-summary h2").text()).toBe("0 个前沿成员");
+    await wrapper.get(".candidate-select").trigger("click");
+    publish(null);
+    await wrapper.vm.$nextTick();
+    expect(wrapper.get(".design-comparison-summary h2").text()).toBe("前沿成员数不可用");
+    expect(wrapper.get(".design-space-table tbody tr").text()).toContain("未评估");
+    expect(wrapper.get(".candidate-detail").text()).toContain("backend-candidate-a");
   });
 
   it("renders backend-reported Fabric hotspot and request contributions without a topology join", () => {
     const fixture = fixtureCase("synthetic-s1-s6-complete");
     applyBundle(fixture.reports, { runName: fixture.id, inputs: fixture.inputs });
-    const wrapper = mount(FabricView);
+    const wrapper = mount(CommunicationEvidenceSection);
     expect(wrapper.text()).toContain("专业证据与契约信息");
     expect(wrapper.text()).toContain("当前主要通信瓶颈");
     expect(wrapper.text()).toContain("请求级通信贡献");
     expect(wrapper.text()).toContain("req-0");
     expect(wrapper.text()).toContain("phase-0");
     expect(wrapper.text()).toContain("Topology → metrics domain：不可用");
-    expect(wrapper.text()).toContain("artifact_identity_missing");
+    expect(wrapper.text()).toContain("产物身份信息缺失");
+    expect(wrapper.text()).not.toContain("availability =");
   });
 
   it("renders formal Pareto, artifact-record, uint64 knob, and topology evidence", async () => {
@@ -361,12 +389,14 @@ describe("Week 5 and Week 6 frontend integration", () => {
     const designWrapper = mount(DesignSpaceView, { global: { stubs: { RouterLink: routerLinkStub } } });
     expect(designWrapper.text()).toContain("候选关系与证据记录");
     expect(designWrapper.text()).toContain("pareto-f7-ui");
+    expect(designWrapper.get(".design-comparison-summary h2").text()).toBe("1 个前沿成员");
+    await designWrapper.get(".candidate-select").trigger("click");
     expect(designWrapper.text()).toContain("backend-candidate-a");
     expect(designWrapper.text()).toContain("不是 Bridge run");
     expect(designWrapper.text()).toContain("9,007,199,254,740,993 ps");
     expect(designWrapper.findAll("a.artifact-evidence-link").length).toBeGreaterThan(2);
 
-    const fabricWrapper = mount(FabricView, { global: { stubs: { RouterLink: routerLinkStub } } });
+    const fabricWrapper = mount(CommunicationEvidenceSection, { global: { stubs: { RouterLink: routerLinkStub } } });
     expect(fabricWrapper.text()).toContain("Topology → metrics domain：正式契约已验证");
     expect(fabricWrapper.find(".domain-card").exists()).toBe(false);
     const disclosure = fabricWrapper.get<HTMLDetailsElement>(".fabric-domain-disclosure");

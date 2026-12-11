@@ -2,29 +2,17 @@
 import { computed, ref } from "vue";
 import { FileUp, Languages, Menu } from "@lucide/vue";
 import { useDashboard } from "../store/dashboard";
+import { agentPageDirectory } from "../entities/navigation/model";
 import { useI18n } from "../i18n";
-import ThemeSwitcher from "./ThemeSwitcher.vue";
 import AppearanceToggle from "./AppearanceToggle.vue";
+import { pageIcons } from "./page-icons";
 
 const { state, currentTitle, importFiles, notify } = useDashboard();
 const { isEnglish, t, toggleLocale } = useI18n();
 const importInput = ref(null);
-const headerKickers = {
-  overview: "实验结果",
-  execution: "实验结果",
-  replay: "实验结果",
-  metrics: "实验结果",
-  fabric: "实验结果",
-  attribution: "实验结果",
-  validation: "实验结果",
-  design_space: "方案探索",
-  history: "实验管理",
-  raw_evidence: "证据工具",
-  evidence_agent: "辅助解释",
-  evidence_lab: "证据工具",
-  experiment: "实验配置",
-};
-const headerKicker = computed(() => headerKickers[state.view] || "TILESIM");
+const pageRun = computed(
+  () => agentPageDirectory.find((page) => page.page_id === state.view)?.supports_run && state.runId,
+);
 
 async function onImport(event) {
   const files = [...(event.target.files || [])];
@@ -45,17 +33,15 @@ async function onImport(event) {
       <Menu :size="21" />
     </button>
     <div class="page-heading">
-      <p>{{ t(headerKicker) }}</p>
-      <div>
-        <h1>
-          {{ state.view === "experiment" ? t("确认并运行") : t(currentTitle) }}
-        </h1>
-      </div>
+      <span class="page-emblem" aria-hidden="true"><component :is="pageIcons[state.view]" :size="20" /></span>
+      <h1>{{ state.view === "experiment" ? t("确认并运行") : t(currentTitle) }}</h1>
+      <span v-if="pageRun" class="page-run" :title="`${t('当前运行')} · ${pageRun}`"
+        ><span class="visually-hidden">{{ t("当前运行") }} · </span>{{ pageRun }}</span
+      >
     </div>
     <div class="header-actions">
       <slot />
       <AppearanceToggle />
-      <ThemeSwitcher />
       <button
         class="button button--ghost language-toggle"
         type="button"

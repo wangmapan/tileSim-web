@@ -165,7 +165,7 @@ class AgentFlowServiceTest(unittest.TestCase):
                 "run_id": "run-navigation",
                 "run_context_revision": "ctx-1",
                 "required_capabilities": ["metrics"],
-                "allowed_pages": ["metrics", "fabric"],
+                "allowed_pages": ["metrics", "execution"],
                 "allowed_actions": ["navigate"],
                 "navigation_attempts": 1,
                 "max_navigation_attempts": 2,
@@ -180,7 +180,7 @@ class AgentFlowServiceTest(unittest.TestCase):
         )
         self.assertFalse(replay)
         self.assertEqual(flow["current_page"], "overview")
-        self.assertEqual(flow["allowed_pages"], ["fabric", "metrics"])
+        self.assertEqual(flow["allowed_pages"], ["execution", "metrics"])
         self.assertEqual(flow["navigation_attempts"], 1)
         fetched = self.service.get(flow["flow_id"], principal="local-user", workspace_id="local-workspace")
         self.assertEqual(fetched["max_navigation_attempts"], 2)
@@ -435,7 +435,7 @@ class AgentFlowServiceTest(unittest.TestCase):
                 "run_id": "run-tool-budget",
                 "run_context_revision": "ctx-tool-budget-1",
                 "required_capabilities": ["metrics"],
-                "allowed_pages": ["metrics", "fabric"],
+                "allowed_pages": ["metrics", "execution"],
                 "allowed_actions": ["navigate"],
                 "navigation_attempts": 0,
                 "max_navigation_attempts": 2,
@@ -480,7 +480,7 @@ class AgentFlowServiceTest(unittest.TestCase):
                 "current_context_revision": "ctx-tool-budget-1",
                 "failure_type": "navigation_error",
                 "retry_allowed": True,
-                "visited_pages": ["metrics", "fabric"],
+                "visited_pages": ["metrics", "execution"],
                 "navigation_attempts": 2,
             },
         }
@@ -665,8 +665,8 @@ class AgentFlowServiceTest(unittest.TestCase):
                 "current_context_revision": "ctx-1",
                 "run_id": "run-navigation",
                 "run_context_revision": "ctx-1",
-                "required_capabilities": ["fabric"],
-                "allowed_pages": ["metrics", "fabric"],
+                "required_capabilities": ["execution"],
+                "allowed_pages": ["metrics", "execution"],
                 "allowed_actions": ["navigate"],
                 "navigation_attempts": 0,
                 "max_navigation_attempts": 2,
@@ -739,14 +739,14 @@ class AgentFlowServiceTest(unittest.TestCase):
             "current_event_sequence": 3,
             "navigation_observation": {
                 **failed_observation,
-                "target_page": "fabric",
-                "actual_page": "fabric",
+                "target_page": "execution",
+                "actual_page": "execution",
                 "page_correct": True,
-                "current_page_capabilities": ["fabric", "run_bound"],
+                "current_page_capabilities": ["execution", "attribution", "run_bound"],
                 "current_context_revision": "ctx-2",
                 "failure_type": None,
                 "retry_allowed": False,
-                "visited_pages": ["metrics", "fabric"],
+                "visited_pages": ["metrics", "execution"],
                 "navigation_attempts": 2,
             },
         }
@@ -1258,8 +1258,8 @@ class AgentFlowServiceTest(unittest.TestCase):
             "event_sequence": 1,
             "current_page": "overview",
             "current_page_capabilities": ["overview"],
-            "required_capabilities": ["fabric"],
-            "allowed_pages": ["metrics", "fabric"],
+            "required_capabilities": ["execution"],
+            "allowed_pages": ["metrics", "execution"],
             "allowed_actions": ["navigate"],
             "visited_pages": ["metrics"],
             "navigation_attempts": 1,
@@ -1285,7 +1285,7 @@ class AgentFlowServiceTest(unittest.TestCase):
             _validate_durable_projection_state(state, record_sequence=1)
         self.assertEqual(raised.exception.code, "langgraph_checkpoint_mismatch")
 
-        state["last_navigation_observation"]["current_page_capabilities"] = ["fabric"]
+        state["last_navigation_observation"]["current_page_capabilities"] = ["execution"]
         state["last_navigation_observation"]["navigation_attempts"] = 2
         with self.assertRaises(AgentFlowError) as raised:
             _validate_durable_projection_state(state, record_sequence=1)

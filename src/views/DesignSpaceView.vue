@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { AlertTriangle, ArrowRight, ChevronDown, GitCompareArrows, Layers3, Route } from "@lucide/vue";
-import { computed } from "vue";
+import { ArrowRight, ChevronDown, GitCompareArrows, Layers3, Route } from "@lucide/vue";
+import { computed, nextTick, ref, watch } from "vue";
 import ArtifactEvidenceLink from "../components/ArtifactEvidenceLink.vue";
 import EmptyState from "../components/EmptyState.vue";
 import InlineHelp from "../components/InlineHelp.vue";
-import StatCard from "../components/StatCard.vue";
 import StatusPill from "../components/StatusPill.vue";
 import { formatNumber, statusLabel } from "../lib/format";
 import { useDashboard } from "../store/dashboard";
@@ -37,8 +36,54 @@ const candidateVisualization = computed(() =>
 const { rankDelta, metricValue, boundRange, candidateKnobEntries, candidateLinks, capabilityTitle, capabilityDetail } =
   createDesignSpacePresentation(t);
 
+const selection = ref<{ index: number; id: string } | null>(null);
+const selectedIndex = computed(() => {
+  const current = selection.value;
+  return current && candidates.value[current.index]?.candidate_id === current.id ? current.index : null;
+});
+const candidate = computed(() => (selectedIndex.value === null ? null : candidates.value[selectedIndex.value]));
+const detailPanel = ref<HTMLDetailsElement | null>(null);
+watch([() => report.value?.report_id, () => state.runId], () => {
+  selection.value = null;
+});
+async function inspectCandidate(index: number) {
+  selection.value = { index, id: candidates.value[index].candidate_id };
+  await nextTick();
+  if (detailPanel.value) {
+    detailPanel.value.open = true;
+    detailPanel.value.querySelector("summary")?.focus();
+  }
+}
+const verifiedCandidates = computed(() =>
+  formalAnalysis.value.candidates.filter((row) => row.availability === "available" || row.availability === "partial"),
+);
+const memberCount = computed(() => {
+  const rows = verifiedCandidates.value;
+  if (
+    !rows.length ||
+    rows.length !== candidates.value.length ||
+    rows.some(({ candidate }) => typeof candidate.pareto_member !== "boolean")
+  )
+    return null;
+  return rows.filter(({ candidate }) => candidate.pareto_member).length;
+});
+const objectives = computed(() => [
+  ...new Set(
+    verifiedCandidates.value.flatMap(({ candidate }) =>
+      (candidate.objectives || []).map((objective) => objective.objective_id),
+    ),
+  ),
+]);
+
 function candidateEvidence(index: number) {
   return formalAnalysis.value.candidates[index] || null;
+}
+
+function membershipLabel(index: number) {
+  const row = candidateEvidence(index);
+  if (!row || !["available", "partial"].includes(row.availability)) return t("不可用");
+  if (row.candidate.pareto_member == null) return t("未评估");
+  return row.candidate.pareto_member ? t("前沿成员") : t("非前沿成员");
 }
 
 function displayedKnobValue(value: unknown, availability: string) {
@@ -56,49 +101,28 @@ function displayedKnobValue(value: unknown, availability: string) {
     action-to="/experiment"
   />
   <div v-else class="view-stack design-space-view">
-    <section class="stat-grid stat-grid--three" data-help-anchor="design_space-summary">
-      <StatCard
-        :label="t('候选方案')"
-        :value="formatNumber(report.candidate_count, 0)"
-        :hint="t('本轮参与比较的配置数量')"
-        accent
-      />
-      <StatCard
-        :label="t('进一步精细模拟')"
-        :value="formatNumber(report.promoted_candidate_count, 0)"
-        :hint="t('选择少量方案进行更细的离散事件模拟')"
-      />
-      <StatCard
-        :label="t('实际比较范围')"
-        :value="report.execution_scope === 'S6_only' ? t('仅网络与通信') : report.execution_scope || t('未知')"
-        :hint="t('其他环节的候选变量尚未执行')"
-      />
-    </section>
-
-    <section class="design-scope-banner" data-help-anchor="design_space-scope">
-      <AlertTriangle :size="19" />
+    <section class="panel design-comparison-summary" data-help-anchor="design_space-summary">
       <div>
-        <strong>
-          {{ t("本轮只比较了网络与通信参数") }}
-          <InlineHelp :text="t('其他环节的配置没有在本轮执行，不能用这张表判断完整系统的最优方案。')" />
-        </strong>
-        <small v-if="unresolvedKnobs.length">
-          {{
-            t("未执行变量：{fields}。这些字段不会影响当前候选数值或仿真语义。", { fields: unresolvedKnobs.join(", ") })
-          }}
-        </small>
+        <small>{{ t("正式 Pareto 结果") }}</small>
+        <h2>{{ memberCount == null ? t("前沿成员数不可用") : t("{count} 个前沿成员", { count: memberCount }) }}</h2>
+        <p data-help-anchor="design_space-scope">
+          {{ t("实际比较范围") }} ·
+          {{ report.execution_scope === "S6_only" ? t("仅网络与通信") : report.execution_scope || t("未报告") }}
+        </p>
       </div>
-      <StatusPill :value="report.evidence_tier" />
+      <dl>
+        <div>
+          <dt>{{ t("候选方案") }}</dt>
+          <dd>{{ report.candidate_count == null ? t("未报告") : formatNumber(report.candidate_count, 0) }}</dd>
+        </div>
+        <div>
+          <dt>{{ t("正式比较目标") }}</dt>
+          <dd>{{ objectives.length ? objectives.join(" · ") : t("未报告") }}</dd>
+        </div>
+      </dl>
     </section>
 
-    <details class="panel design-visualization-disclosure" open>
-      <summary class="panel-header">
-        <h2>{{ t("候选对比图") }}</h2>
-        <span>{{ t("按需查看") }}</span>
-        <ChevronDown :size="17" />
-      </summary>
-      <ExecutionVisualizationPanel :visualization="candidateVisualization" />
-    </details>
+    <ExecutionVisualizationPanel :visualization="candidateVisualization" />
 
     <article class="panel" data-help-anchor="design_space-ranking">
       <header class="panel-header panel-header--row">
@@ -116,134 +140,49 @@ function displayedKnobValue(value: unknown, availability: string) {
               <th>{{ t("执行层级") }}</th>
               <th class="numeric">{{ t("延迟 P95") }}</th>
               <th class="numeric">{{ t("延迟 P99") }}</th>
-              <th>{{ t("晋升依据") }}</th>
-              <th>{{ t("排名变化") }}</th>
               <th>{{ t("前沿成员") }}</th>
-              <th>{{ t("候选证据") }}</th>
-              <th>{{ t("共同状态 / 停止原因") }}</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(candidate, candidateIndex) in candidates" :key="candidate.candidate_id">
+            <tr v-if="!candidates.length">
+              <td colspan="5">{{ t("没有可展示的候选记录") }}</td>
+            </tr>
+            <tr v-for="(row, candidateIndex) in candidates" :key="candidateIndex">
               <td>
                 <div class="candidate-identity">
-                  <span>#{{ candidate.final_rank || "—" }}</span>
+                  <span>#{{ row.final_rank ?? "—" }}</span>
                   <div>
-                    <strong>{{ candidate.name || candidate.candidate_id }}</strong
-                    ><small>{{ candidate.candidate_id }}</small>
+                    <button
+                      type="button"
+                      class="candidate-select"
+                      :aria-label="t('查看方案详情：{id}', { id: row.candidate_id })"
+                      @click="inspectCandidate(candidateIndex)"
+                    >
+                      {{ row.name || row.candidate_id }}
+                    </button>
+                    <small v-if="row.name && row.name !== row.candidate_id">{{ row.candidate_id }}</small>
                   </div>
                 </div>
               </td>
               <td>
-                <StatusPill :value="candidate.resolved_fidelity" />
-                <small class="candidate-run-id">{{
-                  candidate.des_run_instance_id || candidate.analytical_run_instance_id
-                }}</small>
+                <StatusPill :value="row.resolved_fidelity" />
               </td>
-              <td class="numeric">{{ formatNumber(candidate.projected_p95_latency_us) }} µs</td>
-              <td class="numeric">{{ formatNumber(candidate.projected_p99_latency_us) }} µs</td>
-              <td>
-                <strong>{{ statusLabel(candidate.promotion_reason || "not_promoted") }}</strong>
-                <small v-if="candidate.promotion_hint">{{ t("有进一步筛选提示") }}</small>
-              </td>
-              <td>
-                <span class="rank-change"><GitCompareArrows :size="14" />{{ rankDelta(candidate) }}</span>
-                <small>{{ t("分析排名") }} #{{ candidate.analytical_rank || "—" }}</small>
-              </td>
-              <td>
-                <StatusPill
-                  :value="
-                    candidate.pareto_member === true ? 'pareto_member' : candidate.dominance_status || 'not_evaluated'
-                  "
-                />
-                <small>{{ statusLabel(candidate.dominance_reason_code || "unknown") }}</small>
-              </td>
-              <td>
-                <ArtifactEvidenceLink
-                  v-if="candidateEvidence(candidateIndex)?.evidence.sourcePath"
-                  :source-path="candidateEvidence(candidateIndex)?.evidence.sourcePath"
-                  label="候选证据"
-                />
-                <small v-else>{{ candidateEvidence(candidateIndex)?.availability || "legacy_compatibility" }}</small>
-              </td>
-              <td>
-                <span class="state-divergence">
-                  <Route :size="14" />
-                  {{
-                    candidate.first_state_divergence?.present
-                      ? `${t("位置")} ${candidate.first_state_divergence.index}`
-                      : t("无分歧")
-                  }}
-                </span>
-                <small>{{ statusLabel(candidate.stop_reason || "unknown") }}</small>
-              </td>
+              <td class="numeric">{{ metricValue(row.projected_p95_latency_us, "µs") }}</td>
+              <td class="numeric">{{ metricValue(row.projected_p99_latency_us, "µs") }}</td>
+              <td>{{ membershipLabel(candidateIndex) }}</td>
             </tr>
           </tbody>
         </table>
       </div>
     </article>
 
-    <details v-if="formalAnalysis.navigationScope" class="panel f7-formal-summary">
-      <summary class="panel-header">
-        <div>
-          <h2>{{ t("候选关系与证据记录") }}</h2>
-          <small>{{ t("当前运行的导航边界") }}</small>
-        </div>
-        <StatusPill :value="formalAnalysis.availability" />
-        <ChevronDown :size="17" />
-      </summary>
-      <dl>
-        <div>
-          <dt>pareto_front_id</dt>
-          <dd>{{ formalAnalysis.paretoFrontId }}</dd>
-        </div>
-        <div>
-          <dt>objective_set_id</dt>
-          <dd>{{ formalAnalysis.objectiveSetId }}</dd>
-        </div>
-        <div>
-          <dt>navigation_scope</dt>
-          <dd>{{ formalAnalysis.navigationScope }}</dd>
-        </div>
-      </dl>
-    </details>
-
-    <details class="panel f7-capability-panel design-contract-disclosure">
-      <summary class="panel-header">
-        <div>
-          <h2>{{ t("Fabric 与设计空间契约状态") }}</h2>
-          <InlineHelp
-            :text="t('按需查看后端能力与契约缺口；前端不会排序、计算或文本解析补齐。')"
-            :interactive="false"
-          />
-        </div>
-      </summary>
-      <div class="f7-capability-grid">
-        <article v-for="capability in f7Capabilities" :key="capability.key">
-          <header>
-            <strong>{{ capabilityTitle(capability) }}</strong>
-            <StatusPill :value="capability.availability" />
-          </header>
-          <p>{{ capabilityDetail(capability) }}</p>
-          <ArtifactEvidenceLink v-if="capability.sourcePath" :source-path="capability.sourcePath" />
-          <small v-if="capability.opaqueValues.length">
-            {{ t("检测到 {count} 个 opaque link；仅原样显示，不解析。", { count: capability.opaqueValues.length }) }}
-          </small>
-        </article>
-      </div>
-    </details>
-
-    <section class="candidate-detail-list" :aria-label="t('候选完整证据')">
-      <details
-        v-for="(candidate, index) in candidates"
-        :key="`${candidate.candidate_id}-details`"
-        class="panel candidate-detail"
-      >
+    <section v-if="candidate && selectedIndex != null" class="candidate-detail-list" :aria-label="t('候选完整证据')">
+      <details ref="detailPanel" open class="panel candidate-detail">
         <summary>
-          <span class="candidate-detail-rank">#{{ candidate.final_rank || "—" }}</span>
+          <span class="candidate-detail-rank">#{{ candidate.final_rank ?? "—" }}</span>
           <span>
             <strong>{{ candidate.name || candidate.candidate_id }}</strong>
-            <small>{{ candidate.candidate_id }} · {{ t("分析排名") }} #{{ candidate.analytical_rank || "—" }}</small>
+            <small>{{ candidate.candidate_id }} · {{ t("分析排名") }} #{{ candidate.analytical_rank ?? "—" }}</small>
           </span>
           <StatusPill :value="candidate.resolved_fidelity" />
           <span class="candidate-detail-tail"
@@ -311,7 +250,27 @@ function displayedKnobValue(value: unknown, availability: string) {
               </div>
               <div>
                 <dt>{{ t("晋升依据") }}</dt>
-                <dd>{{ candidate.promotion_reason || "not_promoted" }}</dd>
+                <dd>{{ candidate.promotion_reason || t("未报告") }}</dd>
+              </div>
+              <div>
+                <dt>{{ t("排名变化") }}</dt>
+                <dd>{{ rankDelta(candidate) }}</dd>
+              </div>
+              <div>
+                <dt>{{ t("支配状态") }}</dt>
+                <dd>{{ candidate.dominance_status || t("未报告") }}</dd>
+              </div>
+              <div v-if="candidate.dominance_reason_code">
+                <dt>{{ t("报告说明") }}</dt>
+                <dd>{{ candidate.dominance_reason_code }}</dd>
+              </div>
+              <div v-if="candidate.dominated_by_candidate_ids?.length">
+                <dt>{{ t("支配本方案的候选") }}</dt>
+                <dd>{{ candidate.dominated_by_candidate_ids.join(", ") }}</dd>
+              </div>
+              <div v-if="candidate.dominates_candidate_ids?.length">
+                <dt>{{ t("本方案支配的候选") }}</dt>
+                <dd>{{ candidate.dominates_candidate_ids.join(", ") }}</dd>
               </div>
               <div>
                 <dt>promotion hint</dt>
@@ -323,7 +282,9 @@ function displayedKnobValue(value: unknown, availability: string) {
                   {{
                     candidate.first_state_divergence?.present
                       ? `index ${candidate.first_state_divergence.index}`
-                      : t("无分歧")
+                      : candidate.first_state_divergence?.present === false
+                        ? t("无分歧")
+                        : t("未报告")
                   }}
                 </dd>
               </div>
@@ -354,8 +315,8 @@ function displayedKnobValue(value: unknown, availability: string) {
               </div>
             </dl>
             <ArtifactEvidenceLink
-              v-if="candidateEvidence(index)?.evidence.sourcePath"
-              :source-path="candidateEvidence(index)?.evidence.sourcePath"
+              v-if="candidateEvidence(selectedIndex)?.evidence.sourcePath"
+              :source-path="candidateEvidence(selectedIndex)?.evidence.sourcePath"
               label="候选证据"
             />
           </section>
@@ -383,14 +344,17 @@ function displayedKnobValue(value: unknown, availability: string) {
                     </td>
                     <td>{{ objective.direction }}</td>
                     <td class="numeric">
-                      {{ objective.availability === "available" ? formatNumber(objective.value) : t("不适用") }}
-                      {{ objective.unit }}
+                      {{
+                        objective.availability === "available"
+                          ? metricValue(objective.value ?? undefined, objective.unit)
+                          : statusLabel(objective.availability)
+                      }}
                     </td>
                     <td>{{ objective.availability }}</td>
                     <td>
                       <ArtifactEvidenceLink
-                        v-if="candidateEvidence(index)?.objectiveReferences[objectiveIndex]?.sourcePath"
-                        :source-path="candidateEvidence(index)?.objectiveReferences[objectiveIndex]?.sourcePath"
+                        v-if="candidateEvidence(selectedIndex)?.objectiveReferences[objectiveIndex]?.sourcePath"
+                        :source-path="candidateEvidence(selectedIndex)?.objectiveReferences[objectiveIndex]?.sourcePath"
                       />
                     </td>
                   </tr>
@@ -426,13 +390,15 @@ function displayedKnobValue(value: unknown, availability: string) {
                     <td>
                       <span class="fabric-evidence-actions">
                         <ArtifactEvidenceLink
-                          v-if="candidateEvidence(index)?.knobRequestedReferences[knobIndex]?.sourcePath"
-                          :source-path="candidateEvidence(index)?.knobRequestedReferences[knobIndex]?.sourcePath"
+                          v-if="candidateEvidence(selectedIndex)?.knobRequestedReferences[knobIndex]?.sourcePath"
+                          :source-path="
+                            candidateEvidence(selectedIndex)?.knobRequestedReferences[knobIndex]?.sourcePath
+                          "
                           label="请求值证据"
                         />
                         <ArtifactEvidenceLink
-                          v-if="candidateEvidence(index)?.knobResolvedReferences[knobIndex]?.sourcePath"
-                          :source-path="candidateEvidence(index)?.knobResolvedReferences[knobIndex]?.sourcePath"
+                          v-if="candidateEvidence(selectedIndex)?.knobResolvedReferences[knobIndex]?.sourcePath"
+                          :source-path="candidateEvidence(selectedIndex)?.knobResolvedReferences[knobIndex]?.sourcePath"
                           label="解析值证据"
                         />
                       </span>
@@ -505,6 +471,56 @@ function displayedKnobValue(value: unknown, availability: string) {
       </details>
     </section>
 
+    <details v-if="formalAnalysis.navigationScope" class="panel f7-formal-summary">
+      <summary class="panel-header">
+        <div>
+          <h2>{{ t("候选关系与证据记录") }}</h2>
+          <small>{{ t("当前运行的导航边界") }}</small>
+        </div>
+        <StatusPill :value="formalAnalysis.availability" />
+        <ChevronDown :size="17" />
+      </summary>
+      <dl>
+        <div>
+          <dt>pareto_front_id</dt>
+          <dd>{{ formalAnalysis.paretoFrontId }}</dd>
+        </div>
+        <div>
+          <dt>objective_set_id</dt>
+          <dd>{{ formalAnalysis.objectiveSetId }}</dd>
+        </div>
+        <div>
+          <dt>navigation_scope</dt>
+          <dd>{{ formalAnalysis.navigationScope }}</dd>
+        </div>
+      </dl>
+    </details>
+
+    <details class="panel f7-capability-panel design-contract-disclosure">
+      <summary class="panel-header">
+        <div>
+          <h2>{{ t("Fabric 与设计空间契约状态") }}</h2>
+          <InlineHelp
+            :text="t('按需查看后端能力与契约缺口；前端不会排序、计算或文本解析补齐。')"
+            :interactive="false"
+          />
+        </div>
+      </summary>
+      <div class="f7-capability-grid">
+        <article v-for="capability in f7Capabilities" :key="capability.key">
+          <header>
+            <strong>{{ capabilityTitle(capability) }}</strong>
+            <StatusPill :value="capability.availability" />
+          </header>
+          <p>{{ capabilityDetail(capability) }}</p>
+          <ArtifactEvidenceLink v-if="capability.sourcePath" :source-path="capability.sourcePath" />
+          <small v-if="capability.opaqueValues.length">
+            {{ t("检测到 {count} 个 opaque link；仅原样显示，不解析。", { count: capability.opaqueValues.length }) }}
+          </small>
+        </article>
+      </div>
+    </details>
+
     <details class="panel design-evidence-disclosure" data-help-anchor="design_space-evidence">
       <summary>
         <span>
@@ -522,20 +538,34 @@ function displayedKnobValue(value: unknown, availability: string) {
           </header>
           <dl>
             <div>
+              <dt>{{ t("进一步精细模拟") }}</dt>
+              <dd>
+                {{
+                  report.promoted_candidate_count == null
+                    ? t("未报告")
+                    : formatNumber(report.promoted_candidate_count, 0)
+                }}
+              </dd>
+            </div>
+            <div v-if="unresolvedKnobs.length">
+              <dt>{{ t("未执行变量") }}</dt>
+              <dd>{{ unresolvedKnobs.join(", ") }}</dd>
+            </div>
+            <div>
               <dt>{{ t("来源方式") }}</dt>
               <dd>{{ report.candidate_source }}</dd>
             </div>
             <div>
               <dt>source mode</dt>
-              <dd>{{ report.candidate_source_mode || "synthetic_trace" }}</dd>
+              <dd>{{ report.candidate_source_mode || t("未报告") }}</dd>
             </div>
             <div>
               <dt>calibration</dt>
-              <dd>{{ report.candidate_calibration_level || "uncalibrated" }}</dd>
+              <dd>{{ report.candidate_calibration_level || t("未报告") }}</dd>
             </div>
             <div>
               <dt>claim scope</dt>
-              <dd>{{ report.candidate_allowed_claim_scope || "exploratory_s6_only" }}</dd>
+              <dd>{{ report.candidate_allowed_claim_scope || t("未报告") }}</dd>
             </div>
             <div>
               <dt>design-space lane</dt>
@@ -543,15 +573,15 @@ function displayedKnobValue(value: unknown, availability: string) {
             </div>
             <div>
               <dt>screening tier</dt>
-              <dd>{{ report.screening_tier || "Analytical" }}</dd>
+              <dd>{{ report.screening_tier || t("未报告") }}</dd>
             </div>
             <div>
               <dt>manifest</dt>
-              <dd>{{ report.manifest_id || t("内置合成候选集") }}</dd>
+              <dd>{{ report.manifest_id || t("未报告") }}</dd>
             </div>
             <div>
               <dt>manifest validation</dt>
-              <dd>{{ report.manifest_validation_status || "not_applicable" }}</dd>
+              <dd>{{ report.manifest_validation_status || t("未报告") }}</dd>
             </div>
             <div v-if="report.manifest_validation_detail">
               <dt>{{ t("校验说明") }}</dt>

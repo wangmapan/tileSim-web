@@ -1,13 +1,11 @@
 export const navItems = [
-  { id: "overview", group: "运行", label: "运行概览", description: "结论与关键数字" },
-  { id: "execution", group: "运行", label: "执行过程", description: "请求经过的环节" },
-  { id: "replay", group: "运行", label: "执行回放", description: "按时间查看已报告记录" },
-  { id: "history", group: "运行", label: "运行记录", description: "查找、打开与对比" },
-  { id: "metrics", group: "结果", label: "性能指标", description: "请求速度与尾延迟" },
-  { id: "fabric", group: "结果", label: "网络与通信", description: "通信负载与拥塞" },
-  { id: "attribution", group: "结果", label: "慢请求原因", description: "请求变慢的原因" },
-  { id: "validation", group: "结果", label: "结果可信度", description: "结果来源与边界" },
-  { id: "design_space", group: "结果", label: "方案对比", description: "比较不同配置方案" },
+  { id: "overview", group: "工作台", label: "运行概览", description: "结论与关键数字" },
+  { id: "history", group: "工作台", label: "运行记录", description: "查找、打开与对比" },
+  { id: "execution", group: "分析", label: "执行与资源", description: "请求经过的环节与资源状态" },
+  { id: "metrics", group: "分析", label: "性能与瓶颈", description: "速度、等待与慢请求原因" },
+  { id: "validation", group: "分析", label: "结果可信度", description: "结果来源与边界" },
+  { id: "design_space", group: "分析", label: "方案对比", description: "比较不同配置方案" },
+  { id: "replay", group: "证据", label: "执行回放", description: "按时间查看已报告记录" },
   { id: "raw_evidence", group: "证据", label: "原始证据", description: "检索运行工件" },
   { id: "evidence_lab", group: "证据", label: "校准与追踪", description: "查看校准与来源" },
 ] as const;
@@ -29,9 +27,9 @@ export const agentPageDirectory = [
   },
   {
     page_id: "execution",
-    display_label: "执行过程",
+    display_label: "执行与资源",
     route_name: "execution",
-    capability_ids: ["execution", "run_bound"],
+    capability_ids: ["execution", "attribution", "run_bound"],
     supports_run: true,
   },
   {
@@ -43,23 +41,9 @@ export const agentPageDirectory = [
   },
   {
     page_id: "metrics",
-    display_label: "性能指标",
+    display_label: "性能与瓶颈",
     route_name: "metrics",
-    capability_ids: ["metrics", "run_bound"],
-    supports_run: true,
-  },
-  {
-    page_id: "fabric",
-    display_label: "网络与通信",
-    route_name: "fabric",
-    capability_ids: ["fabric", "run_bound"],
-    supports_run: true,
-  },
-  {
-    page_id: "attribution",
-    display_label: "慢请求原因",
-    route_name: "attribution",
-    capability_ids: ["attribution", "run_bound"],
+    capability_ids: ["metrics", "fabric", "run_bound"],
     supports_run: true,
   },
   {
@@ -117,4 +101,15 @@ export type AgentPublishedPage = (typeof agentPageDirectory)[number];
 
 export function isWorkspaceView(value: unknown): value is WorkspaceView {
   return value === "experiment" || value === "evidence_agent" || navItems.some((item) => item.id === value);
+}
+
+export const communicationSection = { name: "metrics", hash: "#communication" } as const;
+export const requestEvidenceSection = { name: "execution", hash: "#request-evidence" } as const;
+
+export function isCommunicationHash(hash: string | undefined): boolean {
+  return hash === communicationSection.hash || hash === "#fabric-selected-domain" || hash === "#fabric-all-domains";
+}
+
+export function isRequestEvidenceHash(hash: string | undefined): boolean {
+  return hash === requestEvidenceSection.hash || hash === "#run-bound-evidence-title";
 }

@@ -58,7 +58,7 @@ onMounted(async () => {
     appearanceObserver = new MutationObserver(() => scheduleUpdate(true));
     appearanceObserver.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["data-appearance", "data-theme"],
+      attributeFilter: ["data-appearance"],
     });
   }
 });

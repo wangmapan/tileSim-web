@@ -2,10 +2,10 @@
 import { Moon, Sun } from "@lucide/vue";
 import { computed } from "vue";
 import { useI18n } from "../i18n";
-import { useTheme } from "../theme";
+import { useAppearance } from "../theme";
 
 const { t } = useI18n();
-const { appearance, toggleAppearance } = useTheme();
+const { appearance, toggleAppearance } = useAppearance();
 const isDark = computed(() => appearance.value === "dark");
 const actionLabel = computed(() => t(isDark.value ? "切换到浅色模式" : "切换到深色模式"));
 </script>

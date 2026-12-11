@@ -9,9 +9,12 @@
   gap: 20px;
 }
 .service-warning {
-  color: var(--warning-ink);
+  color: var(--ink-soft);
   border-left-color: var(--warning);
-  background: color-mix(in srgb, var(--warning-soft) 36%, transparent);
+  background: var(--panel);
+}
+.service-warning > svg {
+  color: var(--warning-ink);
 }
 .service-warning div {
   display: grid;
@@ -470,7 +473,7 @@
   align-items: start;
   min-width: 0;
 }
-.topology-workspace:not(:has(.topology-device-inspector)) {
+.topology-workspace:not(:has(.topology-device-inspector, .topology-link-panel)) {
   grid-template-columns: minmax(210px, 260px) minmax(0, 1fr);
   grid-template-areas: "resources canvas";
 }
@@ -528,24 +531,39 @@
   margin: 0;
   justify-content: center;
 }
-.topology-resource-list .device-inventory-row {
+.device-inventory .device-inventory-row {
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) auto;
-  gap: 6px;
-  align-items: end;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
 }
-.topology-resource-list .device-inventory-row label {
-  grid-column: 2 / -1;
+.device-choice {
+  display: grid;
   min-width: 0;
+  gap: 2px;
+  padding: 6px;
+  background: transparent;
+  border: 0;
+  color: var(--ink);
+  text-align: start;
+  cursor: pointer;
 }
-.topology-resource-list .device-inventory-row__index {
-  grid-row: 1;
-  align-self: center;
+.device-choice strong,
+.device-choice small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.topology-resource-list .device-inventory-row .icon-button {
-  grid-column: 3;
-  grid-row: 1;
-  align-self: center;
+.device-choice small {
+  color: var(--ink-soft);
+}
+.device-inventory-row:has(.device-choice[aria-pressed="true"]) {
+  border-color: var(--accent);
+}
+.topology-device-inspector header code {
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
 .topology-device-inspector,
 .topology-workspace > .topology-link-panel {
@@ -955,9 +973,24 @@
   display: grid;
   gap: 4px;
 }
-.topology-cross-links__bundle strong {
-  color: var(--warning-ink, #9a5c00);
-  font: 650 10px var(--font-mono);
+.topology-cross-links__toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font: 600 var(--text-xs) var(--font-mono);
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.topology-cross-links__toggle svg {
+  flex: none;
+}
+.topology-cross-links__toggle[aria-expanded="true"] svg {
+  transform: rotate(90deg);
 }
 .topology-cross-links__items {
   display: flex;
@@ -973,10 +1006,14 @@
   font: 10px var(--font-mono);
   cursor: pointer;
 }
-.topology-cross-links__item:hover,
-.topology-cross-links__item:focus-visible {
+.topology-cross-links__item[aria-current="true"],
+.topology-cross-links__item:hover {
   border-color: var(--accent);
-  outline: none;
+}
+.topology-cross-links__toggle:focus-visible,
+.topology-cross-links__item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .topology-link__kind {
   fill: currentColor;
@@ -2010,6 +2047,7 @@
 }
 .topology-device:hover .topology-device__hit-area,
 .topology-device:focus .topology-device__hit-area,
+.topology-device.inspected .topology-device__hit-area,
 .topology-device.pending .topology-device__hit-area {
   fill: color-mix(in srgb, var(--accent-soft) 38%, transparent);
   stroke: var(--accent);
@@ -2736,7 +2774,6 @@ details > summary:hover {
 }
 @keyframes group-item-enter {
   from {
-    opacity: 0;
     transform: translateY(6px) scale(0.992);
   }
 }
@@ -2833,10 +2870,6 @@ details > summary:hover {
   }
   .evidence-strip {
     grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .evidence-friendly-summary {
-    grid-column: 1 / -1;
-    grid-row: 2;
   }
   .page-primer {
     grid-template-columns: auto minmax(0, 1fr);
@@ -3018,7 +3051,6 @@ details > summary:hover {
   border-top: 1px solid var(--line);
 }
 
-
 .module-panel-enter-active,
 .module-panel-leave-active {
   transition:
@@ -3102,10 +3134,6 @@ details > summary:hover {
     grid-template-columns: 1fr;
     gap: 10px;
     padding: 12px;
-  }
-  .evidence-friendly-summary {
-    grid-column: auto;
-    grid-row: auto;
   }
   .evidence-technical-disclosure {
     justify-self: start;
@@ -3200,9 +3228,6 @@ details > summary:hover {
   }
   .history-toolbar {
     grid-template-columns: 1fr auto;
-  }
-  .history-summary {
-    display: none;
   }
   .history-panel {
     border-right: 0;
@@ -3308,6 +3333,125 @@ details > summary:hover {
   display: grid;
   gap: 12px;
   min-width: 0;
+}
+
+/* The topology, fabric and request editors are already inside the active
+ * experiment stage. Remove their nested wells and use quiet separators so the
+ * page reads as one editor surface like the other workbench views. */
+.experiment-module-stage[data-module="requests"],
+.experiment-module-stage[data-module="topology"],
+.experiment-module-stage[data-module="fabric"] {
+  padding-top: 4px;
+  border-top: 0;
+}
+.experiment-module-stage[data-module="requests"] .structured-block--requests,
+.experiment-module-stage[data-module="topology"] .topology-editor,
+.experiment-module-stage[data-module="fabric"] .topology-editor,
+.experiment-module-stage[data-module="fabric"] .domain-inventory {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.experiment-module-stage[data-module="requests"] .structured-block__header,
+.experiment-module-stage[data-module="fabric"] .structured-block__header,
+.experiment-module-stage[data-module="topology"] .structured-block__header {
+  padding: 0 0 10px;
+}
+.experiment-module-stage[data-module="requests"] .request-table th,
+.experiment-module-stage[data-module="requests"] .request-table td {
+  border-bottom-color: color-mix(in srgb, var(--line) 68%, transparent);
+}
+.experiment-module-stage[data-module="requests"] .request-table tbody tr:hover {
+  background: color-mix(in srgb, var(--accent-soft) 28%, transparent);
+}
+.experiment-module-stage[data-module="topology"] .topology-workspace,
+.experiment-module-stage[data-module="fabric"] .topology-workspace {
+  gap: 16px;
+}
+.experiment-module-stage[data-module="topology"] .topology-resource-list,
+.experiment-module-stage[data-module="topology"] .topology-device-inspector,
+.experiment-module-stage[data-module="topology"] .topology-workspace > .topology-link-panel,
+.experiment-module-stage[data-module="fabric"] .topology-resource-list,
+.experiment-module-stage[data-module="fabric"] .topology-device-inspector,
+.experiment-module-stage[data-module="fabric"] .topology-workspace > .topology-link-panel {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.experiment-module-stage[data-module="topology"] .device-inventory,
+.experiment-module-stage[data-module="fabric"] .device-inventory {
+  padding: 0;
+  background: transparent;
+}
+.experiment-module-stage[data-module="topology"] .device-inventory-row,
+.experiment-module-stage[data-module="fabric"] .device-inventory-row,
+.experiment-module-stage[data-module="fabric"] .domain-inventory-row {
+  border-right: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
+  border-left: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.experiment-module-stage[data-module="fabric"] .domain-inventory-row {
+  padding-inline: 0;
+}
+.experiment-module-stage[data-module="fabric"] .domain-inventory-row__members {
+  border-top-color: color-mix(in srgb, var(--line) 62%, transparent);
+}
+.experiment-module-stage[data-module="topology"] .topology-direct-canvas,
+.experiment-module-stage[data-module="fabric"] .topology-direct-canvas {
+  border-color: color-mix(in srgb, var(--line) 70%, transparent);
+  box-shadow: none;
+}
+
+/* Final flat treatment for the three structured editors. Their controls keep
+ * their own field borders, while all grouping shells become whitespace. */
+.experiment-module-stage[data-module="requests"] .structured-block--requests,
+.experiment-module-stage[data-module="topology"] .topology-editor,
+.experiment-module-stage[data-module="topology"] .topology-workspace,
+.experiment-module-stage[data-module="topology"] .topology-resource-list,
+.experiment-module-stage[data-module="topology"] .topology-device-inspector,
+.experiment-module-stage[data-module="topology"] .topology-workspace > .topology-link-panel,
+.experiment-module-stage[data-module="topology"] .device-inventory,
+.experiment-module-stage[data-module="fabric"] .topology-editor,
+.experiment-module-stage[data-module="fabric"] .topology-workspace,
+.experiment-module-stage[data-module="fabric"] .topology-resource-list,
+.experiment-module-stage[data-module="fabric"] .topology-device-inspector,
+.experiment-module-stage[data-module="fabric"] .topology-workspace > .topology-link-panel,
+.experiment-module-stage[data-module="fabric"] .device-inventory,
+.experiment-module-stage[data-module="fabric"] .domain-inventory,
+.experiment-module-stage[data-module="fabric"] .topology-module-bindings,
+.experiment-module-stage[data-module="fabric"] .topology-summary,
+.experiment-module-stage[data-module="fabric"] .topology-view-more {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.experiment-module-stage[data-module="topology"] .device-inventory-row,
+.experiment-module-stage[data-module="fabric"] .device-inventory-row,
+.experiment-module-stage[data-module="fabric"] .domain-inventory-row {
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.experiment-module-stage[data-module="fabric"] .domain-inventory-row__members {
+  border-top: 0 !important;
+}
+.experiment-module-stage[data-module="requests"] .request-table .select-menu__trigger {
+  min-height: 30px;
+  padding: 4px 6px;
+  border: 1px solid var(--line-strong) !important;
+  border-radius: 6px;
+  background: var(--control-bg);
+  font-size: var(--text-xs);
+}
+.experiment-module-stage[data-module="requests"] .request-table th:nth-child(4),
+.experiment-module-stage[data-module="requests"] .request-table td:nth-child(4) {
+  min-width: 84px;
 }
 .structured-stack {
   display: grid;
@@ -3690,12 +3834,7 @@ details > summary:hover {
   border-radius: 7px;
   background: var(--panel-strong);
 }
-.device-inventory-row__index {
-  min-width: 18px;
-  color: var(--muted);
-  font-size: var(--text-xs);
-}
-.device-inventory-row label {
+.topology-device-inspector label {
   display: grid;
   flex: 1 1 150px;
   gap: 4px;
@@ -3704,8 +3843,8 @@ details > summary:hover {
   font-size: var(--text-xs);
   font-weight: 600;
 }
-.device-inventory-row input,
-.device-inventory-row select {
+.topology-device-inspector input,
+.topology-device-inspector select {
   width: 100%;
   min-height: 30px;
   padding: 4px 8px;

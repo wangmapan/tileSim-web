@@ -3,7 +3,7 @@
 import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { createPinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import AttributionView from "../../src/views/AttributionView.vue";
+import RequestEvidenceSection from "../../src/components/RequestEvidenceSection.vue";
 import { useDashboard } from "../../src/store/dashboard";
 import { setLocale } from "../../src/i18n";
 
@@ -36,7 +36,7 @@ beforeEach(() => {
 });
 afterEach(() => setLocale("zh-CN"));
 async function openReview() {
-  const wrapper = mount(AttributionView, options());
+  const wrapper = mount(RequestEvidenceSection, options());
   await wrapper.get('[data-help-anchor="attribution-ranking"]').trigger("click");
   return wrapper;
 }
@@ -57,6 +57,9 @@ describe("attribution evidence presentation", () => {
     }));
     const wrapper = await openReview();
     const rows = wrapper.findAll(".ranking-row");
+    expect(wrapper.get(".attribution-primary-cause .evidence-stub").attributes("data-source")).toBe(
+      "tail-cause-chain:/attribution_ranking/4",
+    );
     expect(rows[0].get(".rank-bar span").element.style.width).toBe("0%");
     expect(rows[0].text()).toContain("0%");
     expect(rows[1].find(".rank-bar span").exists()).toBe(false);
@@ -71,6 +74,27 @@ describe("attribution evidence presentation", () => {
     expect(rows[0].text()).toContain("9,007,199,254,740,993");
     expect(rows.map((row) => row.get(".rank-index").text())).toEqual(["5", "4", "3", "2", "1"]);
     expect(wrapper.get(".attribution-primary-summary").text()).toContain("不代表真实系统准确率");
+  });
+
+  it("highlights only an unambiguous reported causal leader and preserves an explicit zero share", async () => {
+    const output = { subsystem: "S8", rank: 1 };
+    const leader = { subsystem: "S0", rank: "1", component_code: "reported-leader", share: 0 };
+    state.bundle.tail.attribution_ranking = [output, leader];
+    const wrapper = await openReview();
+    const headline = () => wrapper.find(".attribution-primary-cause");
+    expect(headline().text()).toContain("reported-leader");
+    expect(headline().text()).toContain("0%");
+    state.bundle.tail.attribution_ranking = [{ ...leader, share: undefined }];
+    await wrapper.vm.$nextTick();
+    expect(headline().text()).not.toContain("0%");
+    for (const entries of [[leader, { ...leader, subsystem: "S1" }], [{ ...leader, rank: 2 }], [output]]) {
+      state.bundle.tail.attribution_ranking = entries;
+      await wrapper.vm.$nextTick();
+      expect(headline().exists()).toBe(false);
+    }
+    setLocale("en-US");
+    await wrapper.vm.$nextTick();
+    expect(wrapper.get(".attribution-output-disclosure > summary").text()).not.toContain("条记录");
   });
 
   it("paginates original evidence positions and defers audit and cause details", async () => {
@@ -88,8 +112,10 @@ describe("attribution evidence presentation", () => {
       cause_id: `cause-${index}`,
       subsystem: "S6",
       title: `cause-${index}`,
+      cause_code: "runtime_batching_delay",
     }));
     const wrapper = await openReview();
+    expect(wrapper.get(".attribution-primary-cause").text()).toContain("component-0");
     expect(wrapper.findAll(".ranking-row")).toHaveLength(25);
     expect(wrapper.findAll(".attribution-output-plane tbody tr")).toHaveLength(1);
     expect(wrapper.findAll(".attribution-audit-grid, .cause-chain li")).toHaveLength(0);
@@ -100,6 +126,7 @@ describe("attribution evidence presentation", () => {
     );
     await expand(wrapper, ".attribution-cause-disclosure");
     expect(wrapper.findAll(".cause-chain li")).toHaveLength(25);
+    expect(wrapper.get(".cause-chain").text()).not.toContain("cause_code");
     await wrapper.get('[aria-label="原因记录分页"] button:last-child').trigger("click");
     expect(wrapper.findAll(".cause-chain li")[0].get("span").text()).toBe("26");
     expect(wrapper.findAll(".cause-chain li")[0].get(".evidence-stub").attributes("data-source")).toBe(
@@ -142,6 +169,7 @@ describe("attribution evidence presentation", () => {
     const wrapper = await openReview();
     await expand(wrapper, ".attribution-audit");
     const fields = wrapper.findAll(".attribution-audit-grid > div");
+    expect(fields[0].text()).not.toContain("evidence_tier");
     expect(fields[3].text()).toContain("未报告");
     expect(fields[4].text()).toContain("未报告");
     state.bundle.tail.attribution_audit.conserved = false;

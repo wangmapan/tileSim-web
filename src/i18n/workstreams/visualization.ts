@@ -3,7 +3,16 @@ export const visualizationEnglishCatalog: Readonly<Record<string, string>> = {
   回答的问题: "Question answered",
   先看哪里: "First look",
   解释边界: "Interpretation boundary",
-  查看数据与证据: "View data and evidence",
+  显示表格: "Show table",
+  显示图形: "Show chart",
+  首次响应: "First response",
+  逐词间隔: "Time per output token",
+  请求总耗时: "Total request time",
+  "缺少样本的位置留空。": "Gaps indicate missing samples.",
+  "部分数值超出有效范围。": "Some values fall outside the valid range.",
+  "图中显示前 12 项，表格包含全部记录。": "The chart shows the first 12 items. The table includes all records.",
+  "比较每个请求的首次响应时间、逐词生成间隔和总耗时。":
+    "Compare time to first response, time per output token, and total duration for each request.",
   仅字段表: "Field table only",
   状态矩阵: "State matrix",
   水平条形图: "Horizontal bar chart",
@@ -79,6 +88,21 @@ export const visualizationEnglishCatalog: Readonly<Record<string, string>> = {
     "Start with requests with higher queue or congestion, then open their formal evidence pointers.",
   "三项均直接来自请求记录；前端不补造未报告贡献，也不推断主导原因。":
     "All three values come directly from request records; the frontend neither fills missing contributions nor infers a dominant cause.",
+  设备活动占比: "Device activity ratio",
+  "按设备显示后端报告的 active_time_ratio，帮助快速查看哪些设备有活动记录。":
+    "Show the backend-reported active_time_ratio by device to quickly see which devices have activity records.",
+  "哪些设备有较高的报告活动占比？": "Which devices have a higher reported activity ratio?",
+  "先看活动占比较高的设备，再结合设备状态和任务数判断记录是否完整。":
+    "Start with devices with higher activity ratios, then use device status and task counts to judge record completeness.",
+  "这是仿真报告中的活动时间占比，不等同于真实硬件利用率、设备参与率或瓶颈排名。":
+    "This is the simulated report's active-time ratio, not real hardware utilization, device participation, or a bottleneck ranking.",
+  "设备是离散实体，单一比例适合用水平条形图比较；缺失值保持为空。":
+    "Devices are discrete entities, so a single ratio suits horizontal-bar comparison; missing values remain empty.",
+  "没有 device_metrics 记录；这不等于设备活动为 0%。":
+    "No device_metrics records are present; this does not mean device activity is 0%.",
+  "设备活动占比只展示后端报告的 active_time_ratio；缺失、未映射和没有设备任务不会绘制成 0%。":
+    "Device activity only shows the backend-reported active_time_ratio; missing, unmapped, and no-task states are not drawn as 0%.",
+  活跃占比: "Activity ratio",
   "哪些 Fabric domain 的报告利用率更高？": "Which Fabric domains have higher reported utilization?",
   "先看利用率较高的域，再与 queue/congestion 字段和 topology 证据一起判断。":
     "Start with higher-utilization domains, then interpret them with queue/congestion fields and topology evidence.",

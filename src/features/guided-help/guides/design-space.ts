@@ -15,14 +15,14 @@ export const designSpaceGuide = defineGuide({
     },
     {
       id: "summary",
-      title: "候选与细化阶段",
-      body: "候选数量、筛选和细化记录说明实际参与比较的方案。Analytical 用于广泛筛选，DES 用于动态行为分析，Cycle 用于具备条件的局部机制细化；当前可用阶段以报告为准。",
+      title: "候选与比较目标",
+      body: "先看候选数量与正式比较目标。前沿成员数来自报告对每个候选的标记。",
       anchor: "design_space-summary",
     },
     {
       id: "ranking",
       title: "排名与多目标比较",
-      body: "排名、P95/P99 和 Pareto 集直接来自报告。比较需要同时考虑指标方向、实际执行范围以及候选是否进入后续细化。",
+      body: "选择排名表中的候选名称，可以查看该方案的精度、支配关系、参数和原始证据。",
       anchor: "design_space-ranking",
     },
     {

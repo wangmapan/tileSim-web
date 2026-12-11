@@ -138,7 +138,7 @@ describe("Agent flow typed block", () => {
             flow_id: "flow-navigation",
             status: "pending",
             detail: "将打开已授权页面。",
-            target_pages: ["metrics", "fabric"],
+            target_pages: ["metrics", "execution"],
             required_capabilities: ["metrics"],
             authorization: {
               authorization_id: "authz-navigation",
@@ -148,7 +148,7 @@ describe("Agent flow typed block", () => {
               max_tool_calls_per_round: 2,
               max_run_creations: 0,
               max_execution_time_ms: 30_000,
-              allowed_pages: ["metrics", "fabric"],
+              allowed_pages: ["metrics", "execution"],
               allowed_actions: ["navigate"],
             },
             event_sequence: 1,
@@ -166,9 +166,9 @@ describe("Agent flow typed block", () => {
         ],
       },
     });
-    expect(wrapper.text()).toContain("性能指标");
-    expect(wrapper.text()).toContain("网络与通信");
+    expect(wrapper.text()).toContain("性能与瓶颈");
+    expect(wrapper.text()).toContain("执行与资源");
     expect(wrapper.text()).not.toContain("metrics");
-    expect(wrapper.text()).not.toContain("fabric");
+    expect(wrapper.text()).not.toContain("execution");
   });
 });

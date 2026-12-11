@@ -1,4 +1,5 @@
 import { normalizeOperatorEvidence } from "../../execution-inspector";
+import type { OperatorEvidence } from "../../execution-inspector/model/operator-evidence";
 import { isLosslessInteger, losslessIntegerToBigInt } from "../../../contracts/lossless-json";
 import { buildReplayCoverage, payloadAvailability, payloadValue } from "./coverage";
 import type {
@@ -1166,6 +1167,18 @@ function operatorEvents(input: ReplayNormalizeInput): ReplayEvent[] {
     return [];
   const events: ReplayEvent[] = [],
     launches = new Set<string>();
+  const operatorGroups = new Map<
+    string,
+    {
+      instance: string;
+      phase: string;
+      requestId: string;
+      first: OperatorEvidence;
+      startPs: string;
+      endPs: string;
+      count: number;
+    }
+  >();
   const buffered = new Map<string, string>();
   for (const [i, row] of normalizeOperatorEvidence(payload.value).entries()) {
     if (row.startPs === null || row.endPs === null || BigInt(row.endPs) < BigInt(row.startPs)) continue;
@@ -1179,8 +1192,28 @@ function operatorEvents(input: ReplayNormalizeInput): ReplayEvent[] {
       sourceArtifact: "request-attribution",
       sourceSchema: payload.schemaIdentity,
       availability: "available" as const,
-      detail: JSON.stringify(row.raw),
     };
+    const instance = stringValue(row.attributes.source_operator_instance);
+    if (instance) {
+      const phase = stringValue(row.attributes.execution_phase) || "";
+      const key = `${row.requestId}|${phase}|${instance}`;
+      const current = operatorGroups.get(key);
+      if (!current) {
+        operatorGroups.set(key, {
+          instance,
+          phase,
+          requestId: row.requestId,
+          first: row,
+          startPs: row.startPs,
+          endPs: row.endPs,
+          count: 1,
+        });
+      } else {
+        current.startPs = BigInt(row.startPs) < BigInt(current.startPs) ? row.startPs : current.startPs;
+        current.endPs = BigInt(row.endPs) > BigInt(current.endPs) ? row.endPs : current.endPs;
+        current.count += 1;
+      }
+    }
     if (
       Object.keys(row.attributes).some(
         (key) => key.startsWith("buffer_output_bytes::") || key === "execution_buffer_wait_ps",
@@ -1211,6 +1244,23 @@ function operatorEvents(input: ReplayNormalizeInput): ReplayEvent[] {
       });
     }
   }
+  for (const [key, group] of operatorGroups) {
+    events.push({
+      eventId: "operator-summary:" + key,
+      kind: "operator_operator",
+      label: `替换 · ${group.instance}`,
+      detail: `${group.count} 个底层操作${group.phase ? ` · ${group.phase}` : ""}`,
+      timing: { type: "interval", startPs: group.startPs, endPs: group.endPs },
+      requestId: group.requestId,
+      fragmentId: group.first.fragmentId,
+      sequence: group.first.id,
+      sourceIndex: 0,
+      sourcePath: `request-attribution:${group.first.pointer}`,
+      sourceArtifact: "request-attribution",
+      sourceSchema: payload.schemaIdentity,
+      availability: "available",
+    });
+  }
   for (const [i, value] of arrayValue(record(payload.value).evidence, "des_events").entries()) {
     const event = record(value),
       id = stringValue(event.event_id),
@@ -1239,7 +1289,6 @@ function operatorEvents(input: ReplayNormalizeInput): ReplayEvent[] {
       sourceArtifact: "request-attribution",
       sourceSchema: payload.schemaIdentity,
       availability: "available",
-      detail: JSON.stringify(event),
     });
   }
   for (const [i, value] of arrayValue(record(payload.value).metrics, "request_metrics").entries()) {
@@ -1267,7 +1316,6 @@ function operatorEvents(input: ReplayNormalizeInput): ReplayEvent[] {
       sourceArtifact: "request-attribution",
       sourceSchema: payload.schemaIdentity,
       availability: "available",
-      detail: JSON.stringify(metric),
     });
   }
   return events;

@@ -275,7 +275,24 @@ def example_inputs(root: Path, dense_override=None):
     hw = dict(target_profile_id=dense.get("device_profile_id", workload["dense_execution"]["device_profile_id"]), matrix_dtype="fp16", compute_units=4, threads_per_unit=1024, blocks_per_unit=4, shared_bytes_per_unit=65536, registers_per_unit=65536, threads_per_block=1024)
     strategy = dict(implementation_id="declared-example-v1", source="declared", dtype="fp16", accumulator_dtype="fp32", memory_policy="reload_operands", mapping="output_tile_per_block", tile_m=2, tile_n=2, tile_k=2, threads=128, pipeline_stages=2, shared_bytes=8192, registers_per_thread=32)
     kernel = dict(mode="kernel_strategy", dense_execution={**dense, "kernel_efficiency": efficiency}, kernel_execution=dict(schema_version="tilesim.kernel_execution.v1", hardware=hw, operations={"prefill/norm_qkv": dict(view="expanded", strategy=strategy)}))
-    source = dict(source_text=(root / "tests/fixtures/tilelang/example_gemm_persistent.py").read_text(encoding="utf-8"), arguments=json.loads((root / "docs/examples/tilelang_model/arguments_tile2.json").read_bytes()), payload_mode="structure_only")
+    source_arguments = json.loads((root / "docs/examples/tilelang_model/arguments_tile2.json").read_bytes())
+    # The source example targets the attention-output GEMM. Its M/N/K must
+    # match the selected model's declared dense work or the CLI correctly
+    # rejects it as a shape/work mismatch. Keep the tiny CPU fixture for the
+    # 2-layer model and scale only the structural dimensions for larger
+    # published model profiles.
+    source_arguments.update(
+        M=8,
+        N=int(dense.get("hidden_size", source_arguments["N"])),
+        K=int(dense.get("hidden_size", source_arguments["K"])),
+        block_M=8 if int(dense.get("hidden_size", 8)) >= 128 else 2,
+        # The trusted parser's non-persistent mapping requires eight N
+        # groups. Choose divisors that keep that mapping and stay within the
+        # source event budget for large model shapes.
+        block_N=(int(dense.get("hidden_size", 8)) // 8) if int(dense.get("hidden_size", 8)) >= 128 else 1,
+        block_K=(int(dense.get("hidden_size", 8)) // 4) if int(dense.get("hidden_size", 8)) >= 64 else 2,
+    )
+    source = dict(source_text=(root / "tests/fixtures/tilelang/example_gemm_persistent.py").read_text(encoding="utf-8"), arguments=source_arguments, payload_mode="structure_only")
     tilelang = dict(mode="tilelang_source", dense_execution=copy.deepcopy(dense), tilelang_model_dtype="float16", tilelang_kernels=[dict(selection_id="prefill_attention_output", phase="prefill", operation="attention_output", instances=["layer_0::attention_output"], source=source, output_policy="operator_barrier", output_buffer_slots=0, output_admission_policy="direct_v1")])
     evidence = dict(source_mode="synthetic_trace", source_id="author-example", generation_method="explicit-functional-dag", calibration_level="uncalibrated", allowed_claim_scope="synthetic_consistency", observed_fields=[], inferred_fields=["slices", "resources"])
     partition = dict(schema_version="tilesim.execution_partition_program.v1", program_id="explicit-example", model_id=dense["model_id"], model_revision=dense["model_revision"], windows=[dict(request_id=request["request_id"], phase="prefill", token_begin=0, token_end=8, partition=dict(schema_version="tilesim.execution_partition.v1", partition_reference="synthetic://author-example", source_kind="generated", evidence=evidence, slices=[dict(local_partition_id="compute", operation_kind="declared_device", dependency_partition_ids=[], completion_condition="device_task_completed", token_offsets=[0,8], tensor_shape=[8,8], tensor_offset=[0,0], tensor_extent=[8,8])]), resources={"compute":dict(kind="device", placement="gpu0", stream="default", flops=1024, memory_bytes=256)})])

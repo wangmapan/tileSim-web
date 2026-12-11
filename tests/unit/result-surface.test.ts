@@ -32,14 +32,12 @@ describe("result page access", () => {
       hasRawEvidence: true,
       hasExecutionEvidence: true,
       hasReplayEvidence: true,
-      hasFabricEvidence: true,
-      hasAttribution: true,
       hasDesignSpace: true,
       hasEvidenceLab: true,
     });
     expect(access.metrics.enabled).toBe(true);
-    expect(access.fabric.enabled).toBe(true);
-    expect(access.attribution.enabled).toBe(true);
+    expect(access).not.toHaveProperty("fabric");
+    expect(access).not.toHaveProperty("attribution");
     expect(access.design_space.enabled).toBe(true);
   });
 
@@ -52,8 +50,6 @@ describe("result page access", () => {
       hasRawEvidence: true,
       hasExecutionEvidence: true,
       hasReplayEvidence: true,
-      hasFabricEvidence: false,
-      hasAttribution: true,
       hasDesignSpace: false,
       hasEvidenceLab: false,
     });
@@ -62,8 +58,6 @@ describe("result page access", () => {
     expect(access.replay.enabled).toBe(true);
     expect(access.validation.enabled).toBe(true);
     expect(access.metrics.enabled).toBe(true);
-    expect(access.fabric.enabled).toBe(false);
-    expect(access.attribution.enabled).toBe(true);
     expect(access.design_space.enabled).toBe(false);
     expect(access.evidence_lab.enabled).toBe(false);
   });
@@ -77,8 +71,6 @@ describe("result page access", () => {
       hasRawEvidence: false,
       hasExecutionEvidence: false,
       hasReplayEvidence: false,
-      hasFabricEvidence: false,
-      hasAttribution: false,
       hasDesignSpace: false,
       hasEvidenceLab: false,
     });
@@ -87,8 +79,6 @@ describe("result page access", () => {
     expect(access.raw_evidence.enabled).toBe(false);
     expect(access.execution.enabled).toBe(false);
     expect(access.replay.enabled).toBe(false);
-    expect(access.fabric.enabled).toBe(false);
-    expect(access.attribution.enabled).toBe(false);
     expect(access.design_space.enabled).toBe(false);
     expect(access.evidence_lab.enabled).toBe(false);
   });
@@ -102,8 +92,6 @@ describe("result page access", () => {
       hasRawEvidence: false,
       hasExecutionEvidence: false,
       hasReplayEvidence: false,
-      hasFabricEvidence: false,
-      hasAttribution: false,
       hasDesignSpace: false,
       hasEvidenceLab: false,
     });

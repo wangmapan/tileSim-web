@@ -23,9 +23,9 @@ export function useResultPageAccess(state: ResultSurfaceState) {
     );
     const hasAttribution = Boolean(
       state.bundle.tail &&
-        (state.bundle.tail.attribution_ranking?.length ||
-          state.bundle.tail.cause_chain?.length ||
-          state.bundle.tail.attribution_audit),
+      (state.bundle.tail.attribution_ranking?.length ||
+        state.bundle.tail.cause_chain?.length ||
+        state.bundle.tail.attribution_audit),
     );
     return resultPageAccess({
       isDemo: state.isDemo,
@@ -34,21 +34,20 @@ export function useResultPageAccess(state: ResultSurfaceState) {
       hasValidation: Boolean(state.bundle.validation),
       hasRawEvidence: Boolean(
         state.artifactManifest?.artifacts?.length ||
-          state.bundle.run ||
-          state.bundle.metrics ||
-          state.bundle.validation ||
-          state.bundle.execution_envelope,
+        state.bundle.run ||
+        state.bundle.metrics ||
+        state.bundle.validation ||
+        state.bundle.execution_envelope,
       ),
-      hasExecutionEvidence: runtimeEvents > 0 || Boolean(envelopeStages?.length) || hasOperatorEvidence,
+      hasExecutionEvidence:
+        runtimeEvents > 0 || Boolean(envelopeStages?.length) || hasOperatorEvidence || hasAttribution,
       hasReplayEvidence:
-        runtimeEvents > 0 ||
-        fabricRecords > 0 ||
-        Boolean(envelopeStages?.length) ||
-        hasOperatorEvidence,
-      hasFabricEvidence: fabricRecords > 0,
-      hasAttribution,
+        runtimeEvents > 0 || fabricRecords > 0 || Boolean(envelopeStages?.length) || hasOperatorEvidence,
       hasDesignSpace: Boolean(
-        design && design.manifest_validation_status !== "not_applicable" && Number.isFinite(designCount) && designCount > 0,
+        design &&
+        design.manifest_validation_status !== "not_applicable" &&
+        Number.isFinite(designCount) &&
+        designCount > 0,
       ),
       hasEvidenceLab: !operator.value,
     });

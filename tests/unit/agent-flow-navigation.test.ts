@@ -36,17 +36,27 @@ describe("agent navigation executor", () => {
 
   it("accepts only published, authorized and unvisited page ids", () => {
     expect(
-      selectAgentNavigationCandidate(["https://example.invalid", "metrics", "fabric"], {
-        allowedPages: ["metrics", "fabric"],
-        requiredCapabilities: ["fabric"],
+      selectAgentNavigationCandidate(["https://example.invalid", "metrics", "execution"], {
+        allowedPages: ["metrics", "execution"],
+        requiredCapabilities: ["execution"],
         visitedPages: [],
       }),
-    ).toBe("fabric");
+    ).toBe("execution");
     expect(
-      selectAgentNavigationCandidate(["metrics", "fabric"], {
-        allowedPages: ["metrics", "fabric"],
+      selectAgentNavigationCandidate(["metrics", "execution"], {
+        allowedPages: ["metrics", "execution"],
         requiredCapabilities: [],
-        visitedPages: ["metrics", "fabric"],
+        visitedPages: ["metrics", "execution"],
+      }),
+    ).toBeNull();
+  });
+
+  it("excludes retired page identities even when a legacy grant lists them", () => {
+    expect(
+      selectAgentNavigationCandidate(["fabric", "attribution"], {
+        allowedPages: ["fabric", "attribution"],
+        requiredCapabilities: [],
+        visitedPages: [],
       }),
     ).toBeNull();
   });
@@ -79,14 +89,14 @@ describe("agent navigation executor", () => {
         capabilities: [],
       })
       .mockResolvedValueOnce({
-        page_id: "fabric",
+        page_id: "execution",
         context_revision: "ctx-1",
         run_ref: { run_id: "run-1", revision: "ctx-1" },
-        capabilities: ["fabric"],
+        capabilities: ["execution"],
       });
 
-    const result = await recoverAgentNavigation(["metrics", "fabric"], {
-      allowedPages: ["metrics", "fabric"],
+    const result = await recoverAgentNavigation(["metrics", "execution"], {
+      allowedPages: ["metrics", "execution"],
       allowedActions: ["navigate"],
       maxAttempts: 2,
       maxExecutionTimeMs: 30_000,
@@ -96,7 +106,7 @@ describe("agent navigation executor", () => {
       readContext,
     });
     expect(result.status).toBe("navigated");
-    expect(navigate.mock.calls.map(([page]) => page)).toEqual(["metrics", "fabric"]);
+    expect(navigate.mock.calls.map(([page]) => page)).toEqual(["metrics", "execution"]);
     expect(result.failures[0]?.failure_type).toBe("navigation_error");
   });
 
@@ -135,8 +145,8 @@ describe("agent navigation executor", () => {
       return "continue" as const;
     });
     await expect(
-      recoverAgentNavigation(["metrics", "fabric"], {
-        allowedPages: ["metrics", "fabric"],
+      recoverAgentNavigation(["metrics", "execution"], {
+        allowedPages: ["metrics", "execution"],
         allowedActions: ["navigate"],
         maxAttempts: 2,
         maxExecutionTimeMs: 30_000,
@@ -154,8 +164,8 @@ describe("agent navigation executor", () => {
     const navigate = vi.fn(async () => {
       throw new Error("fixture navigation failure");
     });
-    const result = await recoverAgentNavigation(["metrics", "fabric"], {
-      allowedPages: ["metrics", "fabric"],
+    const result = await recoverAgentNavigation(["metrics", "execution"], {
+      allowedPages: ["metrics", "execution"],
       allowedActions: ["navigate"],
       visitedPages: ["metrics"],
       navigationAttempts: 1,
@@ -170,10 +180,10 @@ describe("agent navigation executor", () => {
       }),
     });
     expect(navigate).toHaveBeenCalledTimes(1);
-    expect(navigate).toHaveBeenCalledWith("fabric");
+    expect(navigate).toHaveBeenCalledWith("execution");
     expect(result.status).toBe("waiting_user");
     expect(result.observation?.navigation_attempts).toBe(2);
-    expect(result.observation?.visited_pages).toEqual(["metrics", "fabric"]);
+    expect(result.observation?.visited_pages).toEqual(["metrics", "execution"]);
   });
 
   it("rejects an inconsistent durable navigation cursor instead of resetting it", async () => {

@@ -1,0 +1,167 @@
+/* The emblem and etched layers are decorative and reserve their own desktop space. */
+.page-emblem {
+  display: none;
+}
+@media (min-width: 1000px) and (forced-colors: none) {
+  :is(.workspace > .empty-state, .history-notice, .week7-hero, .workspace .empty-state:only-child) {
+    position: relative;
+    padding-inline-end: 128px;
+  }
+  :is(.workspace > .empty-state, .history-notice, .week7-hero, .workspace .empty-state:only-child)::after {
+    position: absolute;
+    inset-inline-end: 32px;
+    top: 50%;
+    width: 45px;
+    height: 45px;
+    content: "";
+    pointer-events: none;
+    transform: translateY(-60%) rotate(-35deg) skew(18deg);
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+    border-radius: 7px;
+    background: repeating-linear-gradient(0deg, transparent 0 7px, var(--line) 7px 8px), var(--accent-soft);
+    box-shadow:
+      -5px 5px 0 var(--panel),
+      -6px 6px 0 var(--line-strong),
+      -11px 11px 0 var(--panel),
+      -12px 12px 0 var(--line);
+  }
+}
+/* Desktop workspace. The rail remains usable at the same widths as the expanded navigation. */
+.nav-size-toggle {
+  display: none;
+}
+@media (min-width: 881px) {
+  .app-shell {
+    --sidebar-width: 210px;
+    --workspace-gutter: clamp(20px, 2.5vw, 44px);
+  }
+  .app-shell:has(> .app-sidebar.is-compact) {
+    --sidebar-width: 64px;
+  }
+  .app-shell > .app-sidebar {
+    padding: 21px 12px 12px;
+    border: 0;
+    box-shadow: none;
+    overflow: hidden;
+  }
+  .app-sidebar .sidebar-brand {
+    padding: 0 3px 20px;
+    gap: 8px;
+  }
+  .sidebar-brand .brand-wordmark {
+    line-height: 1.2;
+  }
+  .nav-size-toggle {
+    display: grid;
+    place-items: center;
+    margin-inline-start: auto;
+    width: 30px;
+    height: 32px;
+    padding: 0;
+    color: var(--nav-text-soft);
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    cursor: pointer;
+  }
+  .nav-size-toggle:hover {
+    color: var(--nav-text);
+    background: var(--nav-hover);
+  }
+  .app-sidebar .new-run-button {
+    min-height: 40px;
+    margin: 0 0 18px;
+    border: 0;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 650;
+  }
+  .app-sidebar .new-run-button:hover {
+    background: var(--accent-hover);
+  }
+  .app-sidebar nav {
+    flex: 1;
+    align-content: start;
+    overflow-y: auto;
+    gap: 14px;
+    padding: 3px;
+    margin: -3px;
+  }
+  .app-sidebar .nav-link.active {
+    color: var(--on-accent);
+    background: var(--accent-hover);
+    box-shadow: none;
+  }
+  .app-sidebar .nav-link.active svg {
+    color: currentColor;
+  }
+  .app-sidebar .bridge-card {
+    flex-shrink: 0;
+    align-items: center;
+    margin-top: 10px;
+    padding: 11px 7px 3px;
+    border-color: var(--nav-border);
+  }
+  .bridge-card .bridge-dot {
+    margin-top: 0;
+  }
+  .app-sidebar.is-compact
+    :is(
+      .brand-wordmark,
+      .brand-mark,
+      .nav-caption,
+      .nav-link strong,
+      .new-run-button span,
+      .bridge-card > span:last-child
+    ) {
+    display: none;
+  }
+  .app-sidebar.is-compact .nav-size-toggle {
+    margin-inline: auto;
+  }
+  .app-sidebar.is-compact .sidebar-brand {
+    height: 59px;
+  }
+  .app-sidebar.is-compact .nav-link,
+  .app-sidebar.is-compact .bridge-card {
+    display: grid;
+    grid-template-columns: 1fr;
+    justify-items: center;
+    padding: 9px 0;
+  }
+  .app-sidebar.is-compact .nav-group + .nav-group {
+    padding-top: 10px;
+    border-top: 1px solid var(--nav-border);
+  }
+  .app-header {
+    padding-inline: var(--workspace-gutter);
+    background: var(--panel);
+  }
+  .page-emblem {
+    display: grid;
+    place-items: center;
+    flex: 0 0 36px;
+    height: 36px;
+    color: var(--accent-ink);
+    border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--panel));
+    border-radius: 10px 10px 4px 10px;
+    background: linear-gradient(145deg, var(--panel), var(--accent-soft) 80%);
+    box-shadow: 3px 3px 0 var(--accent-soft);
+  }
+  .app-header::after {
+    content: "";
+    flex: 1 4 0%;
+    height: 30px;
+    pointer-events: none;
+    background: radial-gradient(circle, var(--accent) 1px, transparent 1.2px) right center / 9px 9px;
+    mask-image: linear-gradient(90deg, transparent, #000 70%, transparent);
+    opacity: 0.17;
+  }
+  .header-actions {
+    order: 1;
+  }
+  .workspace {
+    margin-inline: auto;
+    padding-inline: var(--workspace-gutter);
+  }
+}

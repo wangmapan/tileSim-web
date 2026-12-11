@@ -20,22 +20,22 @@ const { page, pages: pageCount, visibleRecords } = useRecordPage(recordPages);
       <span>{{ t("{count} 条窗口记录", { count: props.records.length }) }}</span>
     </header>
     <p v-if="props.truncated === true" class="week8-stream-records__warning">
-      {{ t("后端标记 stream_records_truncated = true：列表已被后端截断，前端不做静默截断。") }}
+      {{ t("报告仅列出部分窗口记录。") }}
     </p>
     <p v-else-if="props.truncated === false" class="week8-stream-records__note">
-      {{ t("后端标记 stream_records_truncated = false：列表未被后端截断。") }}
+      {{ t("报告列出了全部窗口记录。") }}
     </p>
-    <p v-else class="week8-stream-records__note">{{ t("后端未写出 stream_records_truncated。") }}</p>
+    <p v-else class="week8-stream-records__note">{{ t("报告未说明窗口记录是否齐全。") }}</p>
 
     <div v-if="props.records.length" class="table-wrap week8-stream-records__scroll" role="region" tabindex="0">
       <table>
         <thead>
           <tr>
-            <th scope="col">window_start_ps</th>
-            <th scope="col">window_end_ps</th>
-            <th scope="col">partition_id</th>
-            <th scope="col" class="numeric">committed_event_count</th>
-            <th scope="col">committed_event_digest</th>
+            <th scope="col">{{ t("窗口开始 (ps)") }}</th>
+            <th scope="col">{{ t("窗口结束 (ps)") }}</th>
+            <th scope="col">{{ t("分区标识") }}</th>
+            <th scope="col" class="numeric">{{ t("已提交事件数") }}</th>
+            <th scope="col">{{ t("已提交事件摘要") }}</th>
             <th scope="col">{{ t("证据") }}</th>
           </tr>
         </thead>
@@ -70,9 +70,9 @@ const { page, pages: pageCount, visibleRecords } = useRecordPage(recordPages);
         </tbody>
       </table>
     </div>
-    <p v-else class="week8-stream-records__note">{{ t("后端未提供逐窗口 stream_records。") }}</p>
+    <p v-else class="week8-stream-records__note">{{ t("没有可显示的窗口记录。") }}</p>
     <RecordPager v-model:page="page" :pages="pageCount" :label="t('窗口记录分页')" />
-    <ArtifactEvidenceLink v-if="props.sourcePath" :source-path="props.sourcePath" label="stream.records 证据" />
+    <ArtifactEvidenceLink v-if="props.sourcePath" :source-path="props.sourcePath" label="窗口记录证据" />
   </section>
 </template>
 

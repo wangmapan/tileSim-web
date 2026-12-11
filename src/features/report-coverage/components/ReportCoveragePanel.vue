@@ -7,19 +7,19 @@ import CoveragePanel from "./CoveragePanel.vue";
 const props = defineProps<{ section: CoverageSection; bundle: ReportBundle }>();
 
 const titles: Record<CoverageSection, string> = {
-  run: "主运行报告 · 完整字段覆盖",
-  metrics: "指标报告 · 完整字段覆盖",
-  validation: "验证报告 · 完整字段覆盖",
-  tail: "慢请求归因报告 · 完整字段覆盖",
-  execution_envelope: "执行信封 · 完整字段覆盖",
+  run: "运行结果的数据完整度",
+  metrics: "性能结果的数据完整度",
+  validation: "结果边界的数据完整度",
+  tail: "慢请求原因的数据完整度",
+  execution_envelope: "执行记录的数据完整度",
 };
 
 const descriptions: Record<CoverageSection, string> = {
-  run: "补齐 run-result.json 中此前未渲染的字段；全部来自当前 run bundle，不新增任何数据请求。",
-  metrics: "补齐 metrics.json 中此前未渲染的字段；ps 值走无损路径，显示换算保留原始整数。",
-  validation: "补齐 validation.json 中此前未渲染的字段；验证报告的误差预算与 S8 校准预算分开显示。",
-  tail: "补齐 tail-cause-chain.json 中此前未渲染的字段；贡献因子与归因排序是两层证据，分开展示。",
-  execution_envelope: "补齐 execution-envelope.json 中此前未渲染的字段；布尔采集事实如实显示，不用颜色暗示已采集。",
+  run: "查看哪些结果已经提供，以及缺少信息会影响什么判断。",
+  metrics: "查看哪些性能信息可以直接比较，以及哪些请求缺少足够样本。",
+  validation: "查看结果可以支持到什么范围，以及仍需注意的限制。",
+  tail: "查看慢请求原因的依据是否完整，以及哪些原因仍待确认。",
+  execution_envelope: "查看执行记录是否足以还原本次运行的关键过程。",
 };
 
 const groups = computed(() => buildCoverage(props.bundle, props.section));

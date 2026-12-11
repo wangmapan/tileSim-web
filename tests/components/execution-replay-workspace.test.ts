@@ -56,7 +56,6 @@ describe("ReplayWorkspace", () => {
         selectedFabricEventId: null,
         selectedCollectiveStepId: null,
         selectedStageId: null,
-        artifactShaById: {},
         visibleLayers: visibility,
       },
     });
@@ -70,20 +69,19 @@ describe("ReplayWorkspace", () => {
     expect(wrapper.find(".replay-track--stages").exists()).toBe(false);
     const collective = wrapper.get('[role="tabpanel"]');
     expect(
-      collective.get(".replay-topology").element.compareDocumentPosition(collective.get(".replay-timeline").element) &
+      collective.get(".replay-timeline").element.compareDocumentPosition(collective.get(".replay-topology").element) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(wrapper.text()).toContain("逻辑参与者");
     expect(wrapper.text()).toContain("与物理路径分开查看");
-    expect(wrapper.find(".replay-inspector").exists()).toBe(true);
+    expect(wrapper.find(".replay-details").exists()).toBe(false);
     expect(wrapper.find('[aria-label="时间游标"]').attributes("aria-valuetext")).toContain("9007199254740994000");
 
     await wrapper.get('[role="tab"]:nth-child(3)').trigger("click");
     expect(wrapper.get("[data-replay-workspace]").attributes("data-mode")).toBe("network");
-    expect(wrapper.text()).toContain("仅显示 actual_path / execution_events");
+    expect(wrapper.text()).not.toContain("actual_path / execution_events");
     expect(wrapper.get(".replay-topology h3").text()).toBe("实际路径");
     expect(wrapper.find(".replay-network-routes").exists()).toBe(false);
-    expect(wrapper.text()).toContain("画在上方拓扑里");
     expect(wrapper.findAll(".replay-topology__flow-token").length).toBeGreaterThan(0);
   });
 

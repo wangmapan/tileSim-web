@@ -15,12 +15,6 @@ import {
 import { executionLayerName } from "../presentation";
 import type { LayerVisualization, VisualizationRow } from "./types";
 
-const palette = {
-  primary: "#3f7868",
-  queue: "#d89a45",
-  congestion: "#bd6457",
-  secondary: "#567fb0",
-};
 const decimalPattern = /^-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
 
 function localized(visualization: LayerVisualization): LayerVisualization {
@@ -174,13 +168,6 @@ export function buildRequestLatencyVisualization(metrics: MetricsReport | null |
       requestLatencySampleState(request, "tpot_ps", traceMode),
       requestLatencySampleState(request, "end_to_end_latency_ps", traceMode),
     ],
-    detail:
-      "TTFT/TPOT/端到端样本状态：" +
-      [
-        requestLatencySampleState(request, "ttft_ps", traceMode),
-        requestLatencySampleState(request, "tpot_ps", traceMode),
-        requestLatencySampleState(request, "end_to_end_latency_ps", traceMode),
-      ].join(" / "),
   }));
   if (!rows.length)
     return unavailable(
@@ -193,7 +180,7 @@ export function buildRequestLatencyVisualization(metrics: MetricsReport | null |
     id: "metrics-request-latency",
     kind: "bar",
     title: "请求延迟比较",
-    description: "并列比较每个请求的 TTFT、TPOT 与端到端延迟；图中换算为 µs，字段表保留精确 ps。",
+    description: "比较每个请求的首次响应时间、逐词生成间隔和总耗时。",
     question: "哪些请求开始响应、连续生成或全部完成得更慢？",
     firstLook: "先找端到端最长的请求，再比较它的 TTFT 与 TPOT 构成。",
     boundary: "三项均直接来自 request_metrics；前端只做 ps→µs 显示换算，不计算分位数或补造缺失指标。",
@@ -201,14 +188,53 @@ export function buildRequestLatencyVisualization(metrics: MetricsReport | null |
     unit: "µs",
     sourcePaths: ["metrics:/request_metrics/*/{ttft_ps,tpot_ps,end_to_end_latency_ps}"],
     derivation: "unit_conversion",
-    columns: ["TTFT", "TPOT", "端到端"],
+    columns: ["首次响应", "逐词间隔", "请求总耗时"],
     rawColumns: ["ttft_ps", "tpot_ps", "end_to_end_latency_ps"],
     rawUnit: "ps",
-    series: [
-      { name: "TTFT", color: palette.primary },
-      { name: "TPOT", color: palette.secondary },
-      { name: "端到端", color: palette.congestion },
-    ],
+    series: [{ name: "首次响应" }, { name: "逐词间隔" }, { name: "请求总耗时" }],
+    rows,
+  });
+}
+
+export function buildDeviceActivityVisualization(metrics: MetricsReport | null | undefined): LayerVisualization {
+  const devices = metrics?.system_summary?.device_metrics || [];
+  const rows: VisualizationRow[] = devices.map((device, index) => {
+    const ratio =
+      typeof device.active_time_ratio === "number" &&
+      Number.isFinite(device.active_time_ratio) &&
+      device.active_time_ratio >= 0 &&
+      device.active_time_ratio <= 1
+        ? device.active_time_ratio
+        : null;
+    return {
+      label: device.device_id || `device-${index + 1}`,
+      values: [ratio],
+      sourcePath: `metrics:/system_summary/device_metrics/${index}`,
+      status: device.evidence_state,
+      detail: device.group_id || undefined,
+    };
+  });
+  if (!rows.length)
+    return unavailable(
+      "metrics-device-activity",
+      "设备活动占比",
+      "没有 device_metrics 记录；这不等于设备活动为 0%。",
+      "设备活动占比只展示后端报告的 active_time_ratio；缺失、未映射和没有设备任务不会绘制成 0%。",
+    );
+  return localized({
+    id: "metrics-device-activity",
+    kind: "bar",
+    title: "设备活动占比",
+    description: "按设备显示后端报告的 active_time_ratio，帮助快速查看哪些设备有活动记录。",
+    question: "哪些设备有较高的报告活动占比？",
+    firstLook: "先看活动占比较高的设备，再结合设备状态和任务数判断记录是否完整。",
+    boundary: "这是仿真报告中的活动时间占比，不等同于真实硬件利用率、设备参与率或瓶颈排名。",
+    rationale: "设备是离散实体，单一比例适合用水平条形图比较；缺失值保持为空。",
+    unit: "%",
+    sourcePaths: ["metrics:/system_summary/device_metrics/*/active_time_ratio"],
+    derivation: "identity",
+    columns: ["活跃占比"],
+    series: [{ name: "活跃占比" }],
     rows,
   });
 }
@@ -233,11 +259,7 @@ export function buildFabricCompositionVisualizations(metrics: MetricsReport | nu
     unit: "µs",
     derivation: "identity" as const,
     columns: ["Runtime", "Queue", "Congestion"],
-    series: [
-      { name: "Runtime", color: palette.primary },
-      { name: "Queue", color: palette.queue },
-      { name: "Congestion", color: palette.congestion },
-    ],
+    series: [{ name: "Runtime" }, { name: "Queue" }, { name: "Congestion" }],
   };
   return [
     domainRows.length
@@ -293,22 +315,50 @@ export function buildDesignSpaceVisualization(
   objectiveSource: ObjectiveSource = () => null,
   candidateSource: CandidateSource = () => null,
 ): LayerVisualization {
-  const candidates = report?.candidates || report?.ranking || [];
-  const objectiveOrder = [
-    ...new Set(
-      candidates.flatMap((candidate) => (candidate.objectives || []).map((objective) => objective.objective_id)),
-    ),
-  ];
-  const availableCount = (objectiveId: string) =>
-    candidates.filter((candidate) => {
-      const objective = candidate.objectives?.find((item) => item.objective_id === objectiveId);
-      return (
-        objective?.availability === "available" &&
-        typeof objective.value === "number" &&
-        Number.isFinite(objective.value)
-      );
-    }).length;
-  const usable = objectiveOrder.filter((objectiveId) => availableCount(objectiveId) > 0);
+  // The legacy ranking is not a formal candidate collection. The callbacks resolve
+  // candidate and objective references against the current run's validated manifest.
+  const candidates = report?.schema_version === "tilesim.design_space_report.v1" ? report.candidates || [] : [];
+  type Objective = NonNullable<(typeof candidates)[number]["objectives"]>[number];
+  const dimensions = new Map<string, { objective: Objective; comparable: boolean; present: number[] }>();
+  const indexed = candidates.map((candidate, index) => {
+    const sourcePath = candidateSource(index);
+    const cells = new Map<string, { value: number | null; status: string; sourcePath: string | null }>();
+    if (sourcePath) {
+      (candidate.objectives || []).forEach((objective, objectiveIndex) => {
+        const path = objectiveSource(index, objectiveIndex);
+        const { objective_id: id, metric_kind, unit, direction } = objective;
+        if (!path) {
+          cells.set(id, { value: null, status: "invalid_reference", sourcePath: null });
+          return;
+        }
+        const dimension = dimensions.get(id) || { objective, comparable: true, present: [] };
+        dimensions.set(id, dimension);
+        if (
+          !id ||
+          !metric_kind ||
+          !unit ||
+          !["minimize", "maximize"].includes(direction) ||
+          cells.has(id) ||
+          metric_kind !== dimension.objective.metric_kind ||
+          unit !== dimension.objective.unit ||
+          direction !== dimension.objective.direction
+        )
+          dimension.comparable = false;
+        const value =
+          objective.availability === "available" &&
+          typeof objective.value === "number" &&
+          Number.isFinite(objective.value)
+            ? objective.value
+            : null;
+        if (value !== null) dimension.present.push(index);
+        const status =
+          objective.availability === "available" && value === null ? "invalid_reference" : objective.availability;
+        cells.set(id, { value, status, sourcePath: path });
+      });
+    }
+    return { candidate, sourcePath, cells };
+  });
+  const usable = [...dimensions.values()].filter((dimension) => dimension.comparable && dimension.present.length);
   if (!usable.length)
     return unavailable(
       "design-space-objectives",
@@ -316,41 +366,54 @@ export function buildDesignSpaceVisualization(
       "没有正式 objectives 可绘制；前端不会用 projected 指标重建 Pareto。",
       "Pareto membership、dominance、rank 与 promotion reason 必须来自正式后端报告。",
     );
-  const selected = usable.slice(0, 2);
-  const rows = candidates.flatMap((candidate, candidateIndex) => {
-    const resolved = selected.map((objectiveId) => {
-      const objectiveIndex = candidate.objectives?.findIndex((item) => item.objective_id === objectiveId) ?? -1;
-      const objective = objectiveIndex >= 0 ? candidate.objectives?.[objectiveIndex] : undefined;
-      return { objective, sourcePath: objectiveIndex >= 0 ? objectiveSource(candidateIndex, objectiveIndex) : null };
-    });
-    if (!resolved.some(({ objective }) => objective?.availability === "available")) return [];
+  // Choose the first pair in report order with two shared candidates. Only visit
+  // co-reported cells, so sparse reports do not generate all possible pairs.
+  const order = new Map(usable.map(({ objective }, index) => [objective.objective_id, index]));
+  let selected = [usable[0]];
+  for (const [x, dimension] of usable.entries()) {
+    if (dimension.present.length < 2) continue;
+    const seen = new Set<number>();
+    let bestY = usable.length;
+    for (const index of dimension.present) {
+      for (const [id, cell] of indexed[index].cells) {
+        const y = order.get(id);
+        if (y === undefined || y <= x || y >= bestY || cell.value === null) continue;
+        if (seen.has(y)) bestY = y;
+        else seen.add(y);
+      }
+      if (bestY === x + 1) break;
+    }
+    if (bestY < usable.length) {
+      selected = [dimension, usable[bestY]];
+      break;
+    }
+  }
+  const useScatter = selected.length === 2;
+  const columns = selected.map(
+    ({ objective }) => `${objective.objective_id} (${objective.unit}, ${objective.direction})`,
+  );
+  const rows = indexed.flatMap(({ candidate, sourcePath, cells }) => {
+    if (!sourcePath) return [];
+    const resolved = selected.map(({ objective }) => cells.get(objective.objective_id));
+    if (useScatter && resolved.some((cell) => cell?.value == null)) return [];
     return [
       {
         label: candidate.candidate_id,
-        values: resolved.map(({ objective }) =>
-          objective?.availability === "available" && typeof objective.value === "number" ? objective.value : null,
-        ),
-        valueSourcePaths: resolved.map(({ sourcePath }) => sourcePath),
-        sourcePath: candidateSource(candidateIndex),
-        status: candidate.pareto_member === true ? "pareto_member" : candidate.dominance_status || "not_evaluated",
-        detail: `final_rank=${candidate.final_rank ?? "missing"}`,
+        values: resolved.map((cell) => cell?.value ?? null),
+        valueSourcePaths: resolved.map((cell) => cell?.sourcePath ?? null),
+        valueStatuses: resolved.map((cell) => cell?.status ?? "missing"),
+        sourcePath,
+        status: candidate.pareto_member === true ? "pareto_member" : candidate.dominance_status,
+        detail: `final_rank=${candidate.final_rank ?? "missing"} · pareto_member=${candidate.pareto_member ?? "missing"}`,
       },
     ];
   });
-  const columns = selected.map((objectiveId) => {
-    const objective = candidates
-      .flatMap((candidate) => candidate.objectives || [])
-      .find((item) => item.objective_id === objectiveId);
-    return `${objectiveId}${objective?.unit ? ` (${objective.unit})` : ""}`;
-  });
-  const completeRows = rows.filter((row) => row.values.every((value) => typeof value === "number"));
-  const useScatter = selected.length === 2 && completeRows.length >= 2;
   return localized({
     id: "design-space-objectives",
     kind: useScatter ? "scatter" : "bar",
     title: "正式 Objective 候选图",
     description: useScatter
-      ? "使用后端正式 objectives 的前两个可用维度定位候选，并原样标注 Pareto membership。"
+      ? columns.join(" × ")
       : "可配对的正式 objective 不足，降级为首个可用 objective 的候选条形图。",
     question: "候选在正式 objectives 上如何权衡，哪些被后端标记为 Pareto member？",
     firstLook: "先看标记为 pareto_member 的候选，再核对方向、单位、rank 与正式 objective evidence。",
@@ -358,16 +421,13 @@ export function buildDesignSpaceVisualization(
     rationale: useScatter
       ? "两个正式定量 objective 且至少两个完整候选适合散点比较；membership 仅使用报告标签。"
       : "正式双 objective 数据不足时不伪造二维关系，改用单 objective 条形图。",
-    unit: useScatter ? columns.join(" / ") : columns[0]?.match(/\((.+)\)$/)?.[1] || "report unit",
-    sourcePaths: ["design-space-report:/candidates/*/objectives/*", "design-space-report:/candidates/*/pareto_member"],
+    unit: selected.map(({ objective }) => objective.unit).join(" / "),
+    reportedColumnUnits: selected.map(({ objective }) => objective.unit),
+    sourcePaths: ["design-space:/candidates/*/objectives/*", "design-space:/candidates/*/pareto_member"],
     derivation: "identity",
-    columns: useScatter ? columns : columns.slice(0, 1),
-    series: [{ name: "Candidate", color: palette.primary }],
-    rows: (useScatter ? completeRows : rows).map((row) => ({
-      ...row,
-      values: useScatter ? row.values : row.values.slice(0, 1),
-      valueSourcePaths: useScatter ? row.valueSourcePaths : row.valueSourcePaths?.slice(0, 1),
-    })),
+    columns,
+    series: [{ name: useScatter ? "Candidate" : columns[0] }],
+    rows,
   });
 }
 
@@ -381,7 +441,6 @@ export function buildAttributionVisualization(
     values: [safePsToMicroseconds(item.score_ps, true)],
     rawValues: [rawLossless(item.score_ps)],
     sourcePath: source(item),
-    status: item.subsystem,
     detail: item.detail,
   }));
   if (!rows.length)
@@ -406,7 +465,7 @@ export function buildAttributionVisualization(
     columns: ["score"],
     rawColumns: ["score_ps"],
     rawUnit: "ps",
-    series: [{ name: "score", color: palette.congestion }],
+    series: [{ name: "score" }],
     rows,
   });
 }

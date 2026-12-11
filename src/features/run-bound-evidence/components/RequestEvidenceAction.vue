@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ScanSearch } from "@lucide/vue";
 import { useRouter } from "vue-router";
+import { requestEvidenceSection } from "../../../entities/navigation/model";
 import { useI18n } from "../../../i18n";
 
 const props = defineProps<{ runId: string | null; requestId: string }>();
@@ -12,7 +13,7 @@ function selectRequest() {
   if (!props.runId) return;
   emit("requestSelected", props.requestId);
   void router.push({
-    name: "attribution",
+    ...requestEvidenceSection,
     query: { run: props.runId, evidence_request: props.requestId },
   });
 }

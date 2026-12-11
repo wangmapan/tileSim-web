@@ -14,6 +14,7 @@ const files = [
   "src/features/run-experiment/RuntimePolicyForm.vue",
   "src/features/run-experiment/RequestTableForm.vue",
   "src/features/run-experiment/DeviceInventoryForm.vue",
+  "src/features/run-experiment/TopologyDeviceProperties.vue",
   "src/features/run-experiment/DomainInventoryForm.vue",
   "src/features/run-experiment/TopologyGraphEditor.vue",
 ];
@@ -39,7 +40,7 @@ describe("structured input English coverage", () => {
   const labelMapFiles = [
     "src/features/run-experiment/RuntimePolicyForm.vue",
     "src/features/run-experiment/RequestTableForm.vue",
-    "src/features/run-experiment/DeviceInventoryForm.vue",
+    "src/features/run-experiment/TopologyDeviceProperties.vue",
     "src/features/run-experiment/DomainInventoryForm.vue",
     "src/features/run-experiment/TopologyGraphEditor.vue",
   ];

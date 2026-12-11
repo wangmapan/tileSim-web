@@ -8,11 +8,11 @@ const routes = [
   "experiment",
   "history",
   "execution",
-  "fabric",
   "metrics",
   "validation",
-  "attribution",
   "design-space",
+  "replay",
+  "raw-evidence",
   "evidence-agent",
   "evidence-lab",
 ];
@@ -20,7 +20,10 @@ const routes = [
 test("offline desktop review preserves demo boundaries across routes and appearances", async ({ page }) => {
   test.setTimeout(180000);
   const phase = process.env.TILESIM_VISUAL_PHASE;
-  const output = path.resolve("runtime/visual-review", phase === "before" ? "before" : "after");
+  const output = path.resolve(
+    process.env.TILESIM_VISUAL_DIR || "runtime/visual-review",
+    phase === "before" ? "before" : "after",
+  );
   if (phase) await mkdir(output, { recursive: true });
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -32,11 +35,12 @@ test("offline desktop review preserves demo boundaries across routes and appeara
       await page.evaluate((mode) => {
         localStorage.clear();
         localStorage.setItem("tilesim-web.appearance.v1", mode);
-        localStorage.setItem("tilesim-web.theme.v1", "blue");
       }, appearance);
       for (const route of routes) {
         await page.goto(`/${route}`, { waitUntil: "networkidle" });
-        await expect(page.locator("h1")).toBeVisible();
+        await expect(page).toHaveURL(new RegExp(`/${route}(?:[?#]|$)`));
+        await expect(page.locator(".app-header h1")).toBeVisible();
+        await expect(page.locator('.page-emblem[aria-hidden="true"] svg')).toBeVisible();
         await expect(page.locator("html")).toHaveAttribute("data-appearance", appearance);
         await expect(page.locator(".bridge-card")).toContainText("未连接");
         if (phase) {
@@ -48,7 +52,7 @@ test("offline desktop review preserves demo boundaries across routes and appeara
             `${route}/${width}/${appearance}`,
           ).toBeLessThanOrEqual(width);
           if (route === "overview") {
-            await expect(page.locator(".evidence-identity")).toContainText("示例数据");
+            await expect(page.locator(".overview-lead__status")).toContainText("示例数据 · 未执行");
             expect(
               await page
                 .locator(".hero-measure strong")

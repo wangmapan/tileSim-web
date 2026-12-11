@@ -272,10 +272,10 @@
   gap: 13px;
   align-items: start;
   padding: 16px 18px;
-  border: 1px solid color-mix(in srgb, var(--warning) 35%, var(--line));
+  border: 1px solid var(--line);
   border-radius: 10px;
-  color: var(--warning-ink);
-  background: var(--warning-soft);
+  color: var(--ink-soft);
+  background: var(--surface-subtle);
 }
 .design-scope-banner > svg {
   margin-top: 1px;
@@ -393,8 +393,52 @@
   font-size: var(--text-xs);
   overflow-wrap: anywhere;
 }
+.design-comparison-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px 32px;
+  padding: var(--space-panel);
+}
+.design-comparison-summary h2 {
+  margin: 4px 0;
+  font-size: clamp(20px, 2vw, 28px);
+}
+.design-comparison-summary p,
+.design-comparison-summary small,
+.design-comparison-summary dt {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.design-comparison-summary dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  max-width: 55%;
+  margin: 0;
+}
+.design-comparison-summary dd {
+  margin: 4px 0 0;
+  font: 600 var(--text-base)/1.5 var(--font-mono);
+  overflow-wrap: anywhere;
+}
 .design-space-table {
-  min-width: 1080px;
+  min-width: 600px;
+}
+.candidate-select {
+  padding: 2px 0;
+  color: var(--accent-hover);
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 650;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
 }
 .design-space-view th {
   color: var(--ink-soft);
@@ -550,19 +594,7 @@
 .candidate-detail {
   padding: 0;
   overflow: hidden;
-  animation: group-item-enter var(--motion-slow) var(--ease-emphasized) backwards;
-}
-
-.candidate-detail:nth-child(2) {
-  animation-delay: 45ms;
-}
-
-.candidate-detail:nth-child(3) {
-  animation-delay: 80ms;
-}
-
-.candidate-detail:nth-child(n + 4) {
-  animation-delay: 110ms;
+  /* Render candidate names and fidelity badges at full contrast on arrival. */
 }
 
 .candidate-detail > summary {

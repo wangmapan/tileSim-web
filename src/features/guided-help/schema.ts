@@ -4,8 +4,6 @@ export const professionalRoutedGuideIds = [
   "execution",
   "replay",
   "metrics",
-  "fabric",
-  "attribution",
   "validation",
   "design_space",
   "history",

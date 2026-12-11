@@ -2,6 +2,8 @@
 import { readFileSync } from "node:fs";
 // @ts-expect-error Vitest runs Node tests, while the browser tsconfig intentionally omits Node types.
 import { resolve } from "node:path";
+// @ts-expect-error Vitest runs Node tests, while the browser tsconfig intentionally omits Node types.
+import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   PHASE1_LOCAL_CONTRACT_REVISION,
@@ -35,8 +37,8 @@ interface FrozenFixture {
   }>;
 }
 
-const frozenFixturePath = resolve(
-  "D:/tileSim-web/tests/fixtures/phase1-agent-orchestration/frozen-current-subset.json",
+const frozenFixturePath = fileURLToPath(
+  new URL("../fixtures/phase1-agent-orchestration/frozen-current-subset.json", import.meta.url),
 );
 const frozenFixture = JSON.parse(readFileSync(frozenFixturePath, "utf8")) as FrozenFixture;
 const snapshotRevision = `sha256:${"5".repeat(64)}`;
